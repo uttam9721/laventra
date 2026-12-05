@@ -1,0 +1,151 @@
+const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
+const { ChatThread, Message } = require('../models/Chat.model');
+const Profile = require('../models/Profile.model');
+
+const AUTO_REPLIES = [
+  'Namaste! Bahut achha laga aapse baat karke. Tell me more about your hobbies and family.',
+  'That sounds wonderful! Our families value mutual respect and warmth too.',
+  'Sure, my parents and I are free this Sunday evening if you would like to speak.',
+  'Thank you for sharing! Looking forward to knowing you better.',
+];
+
+const listThreads = asyncHandler(async (req, res) => {
+  const threads = await ChatThread.find({ userId: req.user._id }).sort({
+    lastMessageAt: -1,
+  });
+
+  const hydrated = await Promise.all(
+    threads.map(async (t) => {
+      const msgs = await Message.find({ threadId: t._id }).sort({ createdAt: 1 });
+      return {
+        id: String(t._id),
+        profileId: String(t.profileId),
+        unreadCount: t.unreadCount,
+        updatedAt: (t.lastMessageAt || t.updatedAt).toISOString(),
+        messages: msgs.map((m) => ({
+          id: String(m._id),
+          threadId: String(t._id),
+          sender: m.sender,
+          text: m.text,
+          createdAt: m.createdAt.toISOString(),
+          read: m.read,
+        })),
+      };
+    }),
+  );
+
+  res.status(200).json({
+    success: true,
+    data: hydrated,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const markThreadRead = asyncHandler(async (req, res) => {
+  const thread = await ChatThread.findOneAndUpdate(
+    { userId: req.user._id, profileId: req.params.profileId },
+    { $set: { unreadCount: 0 } },
+    { new: true },
+  );
+  if (thread) {
+    await Message.updateMany({ threadId: thread._id, read: false }, { $set: { read: true } });
+  }
+  res.status(200).json({
+    success: true,
+    data: { read: true },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const sendMessage = asyncHandler(async (req, res) => {
+  const { profileId } = req.params;
+  const { text } = req.body;
+
+  const profile = await Profile.findById(profileId);
+  if (!profile) {
+    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  }
+
+  let thread = await ChatThread.findOne({ userId: req.user._id, profileId });
+  if (!thread) {
+    thread = await ChatThread.create({
+      userId: req.user._id,
+      profileId,
+      unreadCount: 0,
+      lastMessage: text,
+      lastMessageAt: new Date(),
+    });
+  }
+
+  const msg = await Message.create({
+    threadId: thread._id,
+    sender: 'me',
+    text,
+    read: true,
+  });
+
+  thread.lastMessage = text;
+  thread.lastMessageAt = msg.createdAt;
+  thread.unreadCount = 0;
+  await thread.save();
+
+  const serializedMsg = {
+    id: String(msg._id),
+    threadId: String(thread._id),
+    sender: msg.sender,
+    text: msg.text,
+    createdAt: msg.createdAt.toISOString(),
+    read: msg.read,
+  };
+
+  // Emit real-time Socket.io event if attached
+  const io = req.app.get('io');
+  if (io) {
+    io.to(`user:${String(req.user._id)}`).emit('chat:message', {
+      profileId,
+      message: serializedMsg,
+    });
+  }
+
+  // Simulate candidate reply in demo/seed mode via Socket.io + MongoDB persistence
+  if (profile.isDemoSeed) {
+    const count = await Message.countDocuments({ threadId: thread._id });
+    setTimeout(async () => {
+      try {
+        const replyText = AUTO_REPLIES[count % AUTO_REPLIES.length];
+        const reply = await Message.create({
+          threadId: thread._id,
+          sender: 'them',
+          text: replyText,
+          read: false,
+        });
+        await ChatThread.findByIdAndUpdate(thread._id, {
+          $set: { lastMessage: replyText, lastMessageAt: reply.createdAt },
+        });
+        if (io) {
+          io.to(`user:${String(req.user._id)}`).emit('chat:message', {
+            profileId,
+            message: {
+              id: String(reply._id),
+              threadId: String(thread._id),
+              sender: 'them',
+              text: replyText,
+              createdAt: reply.createdAt.toISOString(),
+              read: false,
+            },
+          });
+        }
+      } catch {
+        // Ignore background auto-reply errors
+      }
+    }, 1000);
+  }
+
+  res.status(201).json({
+    success: true,
+    data: serializedMsg,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+module.exports = { listThreads, markThreadRead, sendMessage };

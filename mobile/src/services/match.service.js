@@ -1,0 +1,182 @@
+import { ENV } from '@/constants/env';
+import { DEMO_PROFILES } from '@/data/profiles';
+import { calculateMatchPercentage } from '@/utils/matching';
+import { apiClient } from './api.client';
+
+export function attachLocalPhotos(candidate) {
+  if (!candidate) return candidate;
+  if (candidate.photos && candidate.photos.length > 0) return candidate;
+  const key = candidate.seedKey || candidate.id;
+  const localMatch = DEMO_PROFILES.find(
+    (d) => d.id === key || d.name === candidate.name,
+  );
+  return localMatch ? { ...candidate, photos: localMatch.photos } : candidate;
+}
+
+export const matchService = {
+  getDiscoverFeed(user, skippedIds, blockedIds) {
+    const userGender = user.gender ?? 'Male';
+    const targetGender = userGender === 'Male' ? 'Female' : 'Male';
+    return DEMO_PROFILES.filter(
+      (p) =>
+        p.gender === targetGender &&
+        !skippedIds.includes(p.id) &&
+        !blockedIds.includes(p.id),
+    )
+      .map((profile) => ({
+        ...profile,
+        matchPercentage: calculateMatchPercentage(profile, user),
+      }))
+      .sort((a, b) => b.matchPercentage - a.matchPercentage);
+  },
+
+  async fetchDiscoverFeedRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    const res = await apiClient.request('/matches/discover');
+    if (res.success && Array.isArray(res.data)) {
+      res.data = res.data.map(attachLocalPhotos);
+    }
+    return res;
+  },
+
+  async searchProfilesRemote(filters) {
+    if (ENV.USE_MOCK_API) return null;
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v !== '' && v !== null && v !== undefined) {
+        params.append(k, String(v));
+      }
+    });
+    const res = await apiClient.request(`/matches/search?${params.toString()}`);
+    if (res.success && Array.isArray(res.data)) {
+      res.data = res.data.map(attachLocalPhotos);
+    }
+    return res;
+  },
+
+  searchProfiles(filters, user, blockedIds) {
+    const q = filters.query.trim().toLowerCase();
+    const cityFilter = filters.city.trim().toLowerCase();
+    const communityFilter = filters.community.trim().toLowerCase();
+    const educationFilter = filters.education.trim().toLowerCase();
+    const professionFilter = filters.profession.trim().toLowerCase();
+    return DEMO_PROFILES.filter((p) => {
+      if (blockedIds.includes(p.id)) return false;
+      if (q) {
+        const haystack = `${p.name} ${p.city} ${p.state} ${p.profession} ${p.community} ${p.religion} ${p.education}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      if (filters.religion !== 'All' && p.religion !== filters.religion) return false;
+      if (filters.maritalStatus !== 'All' && p.maritalStatus !== filters.maritalStatus) return false;
+      if (cityFilter && !p.city.toLowerCase().includes(cityFilter)) return false;
+      if (communityFilter && !p.community.toLowerCase().includes(communityFilter)) return false;
+      if (
+        educationFilter &&
+        educationFilter !== 'any' &&
+        !p.education.toLowerCase().includes(educationFilter)
+      ) {
+        return false;
+      }
+      if (professionFilter && !p.profession.toLowerCase().includes(professionFilter)) return false;
+      if (p.age < filters.ageMin || p.age > filters.ageMax) return false;
+      if (p.heightInches < filters.heightMinInches || p.heightInches > filters.heightMaxInches) {
+        return false;
+      }
+      if (filters.verifiedOnly && !p.verified) return false;
+      return true;
+    })
+      .map((profile) => ({
+        ...profile,
+        matchPercentage: calculateMatchPercentage(profile, user),
+      }))
+      .sort((a, b) => b.matchPercentage - a.matchPercentage);
+  },
+
+  getProfileById(id, remotePool = []) {
+    const fromRemote = remotePool.find((p) => p.id === id || p.seedKey === id);
+    if (fromRemote) return attachLocalPhotos(fromRemote);
+    return DEMO_PROFILES.find((p) => p.id === id);
+  },
+
+  async fetchProfileByIdRemote(id) {
+    if (ENV.USE_MOCK_API) return null;
+    const res = await apiClient.request(`/matches/${id}`);
+    if (res.success && res.data) {
+      res.data = attachLocalPhotos(res.data);
+    }
+    return res;
+  },
+
+  async toggleShortlistRemote(id) {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request(`/matches/shortlist/${id}`, { method: 'POST' });
+  },
+
+  async fetchShortlistRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    const res = await apiClient.request('/matches/shortlist');
+    if (res.success && res.data?.profiles) {
+      res.data.profiles = res.data.profiles.map(attachLocalPhotos);
+    }
+    return res;
+  },
+
+  async skipProfileRemote(id) {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request(`/matches/skip/${id}`, { method: 'POST' });
+  },
+
+  async resetSkippedRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request('/matches/skip', { method: 'DELETE' });
+  },
+
+  async blockProfileRemote(id) {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request(`/matches/block/${id}`, { method: 'POST' });
+  },
+
+  async reportProfileRemote(id, reason) {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request(`/matches/report/${id}`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  async fetchInterestsRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request('/interests');
+  },
+
+  async sendInterestRemote(targetProfileId, note) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/interests', {
+        method: 'POST',
+        body: JSON.stringify({ targetProfileId, note }),
+      });
+    }
+    const now = new Date().toISOString();
+    return {
+      success: true,
+      data: {
+        id: `int_sent_${targetProfileId}_${Date.now()}`,
+        profileId: targetProfileId,
+        direction: 'sent',
+        status: 'pending',
+        note,
+        createdAt: now,
+        updatedAt: now,
+      },
+      timestamp: now,
+    };
+  },
+
+  async respondInterestRemote(interestId, action) {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request(`/interests/${interestId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ action }),
+    });
+  },
+};

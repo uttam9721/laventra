@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Laventra",
+    "slug": "laventra-matrimonial",
+    "scheme": "laventra",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#252331",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.laventra.matrimonial",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Laventra needs photo library access so you can choose your profile pictures.",
+        "NSCameraUsageDescription": "Laventra needs camera access so you can capture your profile photo."
+      }
+    },
+    "android": {
+      "package": "com.laventra.matrimonial",
+      "adaptiveIcon": {
+        "backgroundColor": "#252331",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#252331",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Laventra to access your photos to upload matrimonial profile pictures.",
+          "cameraPermission": "Allow Laventra to use your camera to take a profile picture."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#C2185B"
+        }
+      ]
+    ]
+  }
+}

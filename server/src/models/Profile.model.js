@@ -1,0 +1,70 @@
+const mongoose = require('mongoose');
+const {
+  DIET_OPTIONS,
+  FAMILY_STATUSES,
+  FAMILY_TYPES,
+  GENDERS,
+  HABIT_OPTIONS,
+  MANGLIK_OPTIONS,
+  MARITAL_STATUSES,
+  PROFILE_FOR,
+  RELIGIONS,
+  VERIFICATION_STATUSES,
+} = require('../constants/enums');
+
+const profileSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true, sparse: true },
+    seedKey: { type: String, unique: true, sparse: true },
+    isDemoSeed: { type: Boolean, default: false },
+    profileFor: { type: String, enum: PROFILE_FOR, default: 'Self' },
+    fullName: { type: String, trim: true, default: '' },
+    gender: { type: String, enum: GENDERS, default: 'Male' },
+    dob: { type: String, default: '' },
+    age: { type: Number, min: 18, max: 90, default: 25 },
+    height: { type: String, default: '5\'8"' },
+    heightInches: { type: Number, default: 68 },
+    city: { type: String, trim: true, default: '' },
+    state: { type: String, trim: true, default: '' },
+    maritalStatus: { type: String, enum: MARITAL_STATUSES, default: 'Never married' },
+    religion: { type: String, enum: RELIGIONS, default: 'Hindu' },
+    community: { type: String, trim: true, default: '' },
+    motherTongue: { type: String, default: 'Hindi' },
+    manglik: { type: String, enum: MANGLIK_OPTIONS, default: 'No' },
+    education: { type: String, default: 'Graduate' },
+    profession: { type: String, trim: true, default: '' },
+    companyOrUnit: { type: String, trim: true, default: '' },
+    annualIncome: { type: String, default: '₹10–20 LPA' },
+    familyType: { type: String, enum: FAMILY_TYPES, default: 'Nuclear' },
+    familyStatus: { type: String, enum: FAMILY_STATUSES, default: 'Upper Middle' },
+    siblings: { type: String, default: '1 Sibling' },
+    diet: { type: String, enum: DIET_OPTIONS, default: 'Vegetarian' },
+    smoking: { type: String, enum: HABIT_OPTIONS, default: 'No' },
+    drinking: { type: String, enum: HABIT_OPTIONS, default: 'No' },
+    hobbies: { type: [String], default: [] },
+    aboutMe: { type: String, trim: true, default: '' },
+    partnerAgeMin: { type: Number, min: 18, max: 75, default: 22 },
+    partnerAgeMax: { type: Number, min: 18, max: 80, default: 32 },
+    partnerReligion: { type: String, default: 'Any' },
+    partnerCity: { type: String, trim: true, default: '' },
+    partnerEducation: { type: String, default: 'Graduate' },
+    partnerSummary: { type: String, default: '' },
+    photos: { type: [String], default: [] },
+    verificationStatus: {
+      type: String,
+      enum: VERIFICATION_STATUSES,
+      default: 'unverified',
+    },
+    consentAccepted: { type: Boolean, default: false },
+    onboardingCompleted: { type: Boolean, default: false },
+    online: { type: Boolean, default: false },
+    lastActive: { type: String, default: 'Active recently' },
+    accentColor: { type: String, default: '#7B2A6B' },
+  },
+  { timestamps: true },
+);
+
+profileSchema.index({ gender: 1, religion: 1, city: 1, age: 1 });
+profileSchema.index({ onboardingCompleted: 1 });
+
+module.exports = mongoose.model('Profile', profileSchema);

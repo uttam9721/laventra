@@ -1,0 +1,677 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { ENV } from '@/constants/env';
+import {
+  INITIAL_DEMO_CHATS,
+  INITIAL_DEMO_INTERESTS,
+  INITIAL_DEMO_NOTIFICATIONS,
+} from '@/data/mockInteractions';
+import { authService } from '@/services/auth.service';
+import { chatService } from '@/services/chat.service';
+import { matchService } from '@/services/match.service';
+import { notificationService } from '@/services/notification.service';
+import { profileService } from '@/services/profile.service';
+import { subscriptionService } from '@/services/subscription.service';
+import { STORAGE_KEYS } from '@/utils/storage';
+
+export const DEFAULT_USER_PROFILE = {
+  id: 'me_demo',
+  profileFor: 'Self',
+  fullName: '',
+  gender: 'Male',
+  dob: '',
+  height: '5\'8"',
+  city: '',
+  maritalStatus: 'Never married',
+  religion: 'Hindu',
+  community: '',
+  motherTongue: 'Hindi',
+  manglik: 'No',
+  education: 'Graduate (B.Tech / B.Com / B.A. / B.Sc)',
+  profession: '',
+  annualIncome: '₹10–20 LPA',
+  familyType: 'Nuclear',
+  familyStatus: 'Upper Middle',
+  siblings: '1 Sibling',
+  diet: 'Vegetarian',
+  smoking: 'No',
+  drinking: 'No',
+  hobbies: ['Travel', 'Music'],
+  aboutMe: '',
+  partnerAgeMin: 22,
+  partnerAgeMax: 30,
+  partnerReligion: 'Any',
+  partnerCity: '',
+  partnerEducation: 'Graduate',
+  photos: [],
+  verificationStatus: 'unverified',
+  consentAccepted: false,
+  onboardingCompleted: false,
+  updatedAt: new Date().toISOString(),
+};
+
+export const DEFAULT_SEARCH_FILTERS = {
+  query: '',
+  city: '',
+  religion: 'All',
+  community: '',
+  ageMin: 20,
+  ageMax: 38,
+  heightMinInches: 56,
+  heightMaxInches: 76,
+  education: '',
+  profession: '',
+  maritalStatus: 'All',
+  verifiedOnly: false,
+};
+
+export const DEFAULT_PRIVACY = {
+  profileVisible: true,
+  photoPrivacy: 'everyone',
+  hidePhoneNumber: true,
+};
+
+export const DEFAULT_NOTIF_PREFS = {
+  pushEnabled: true,
+  newInterests: true,
+  acceptedInterests: true,
+  messages: true,
+  profileViews: true,
+};
+
+const persistState = async (state) => {
+  try {
+    const payload = {
+      userProfile: state.userProfile,
+      registrationStep: state.registrationStep,
+      shortlistedIds: state.shortlistedIds,
+      skippedIds: state.skippedIds,
+      blockedIds: state.blockedIds,
+      reportedIds: state.reportedIds,
+      interests: state.interests,
+      chatThreads: state.chatThreads,
+      notifications: state.notifications,
+      subscription: state.subscription,
+      privacy: state.privacy,
+      notificationPrefs: state.notificationPrefs,
+      themePreference: state.themePreference,
+    };
+    await AsyncStorage.setItem(STORAGE_KEYS.APP_STATE, JSON.stringify(payload));
+  } catch {
+    // Ignore storage write errors
+  }
+};
+
+export const useAppStore = create((set, get) => ({
+  isHydrated: false,
+  session: null,
+  pendingPhone: '',
+  pendingDialCode: '+91',
+  isEditingFromProfile: false,
+  searchFilters: DEFAULT_SEARCH_FILTERS,
+  toastMessage: null,
+  remoteCandidates: [],
+  userProfile: DEFAULT_USER_PROFILE,
+  registrationStep: 0,
+  shortlistedIds: ['p1', 'p4'],
+  skippedIds: [],
+  blockedIds: [],
+  reportedIds: [],
+  interests: INITIAL_DEMO_INTERESTS,
+  chatThreads: INITIAL_DEMO_CHATS,
+  notifications: INITIAL_DEMO_NOTIFICATIONS,
+  subscription: {
+    currentTier: 'free',
+    isDemoPlan: true,
+  },
+  privacy: DEFAULT_PRIVACY,
+  notificationPrefs: DEFAULT_NOTIF_PREFS,
+  themePreference: 'light',
+
+  hydrate: async () => {
+    try {
+      const [session, raw] = await Promise.all([
+        authService.restoreSession(),
+        AsyncStorage.getItem(STORAGE_KEYS.APP_STATE),
+      ]);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        set({
+          session,
+          userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile ?? {}) },
+          registrationStep: parsed.registrationStep ?? 0,
+          shortlistedIds: parsed.shortlistedIds ?? ['p1', 'p4'],
+          skippedIds: parsed.skippedIds ?? [],
+          blockedIds: parsed.blockedIds ?? [],
+          reportedIds: parsed.reportedIds ?? [],
+          interests: parsed.interests ?? INITIAL_DEMO_INTERESTS,
+          chatThreads: parsed.chatThreads ?? INITIAL_DEMO_CHATS,
+          notifications: parsed.notifications ?? INITIAL_DEMO_NOTIFICATIONS,
+          subscription: parsed.subscription ?? { currentTier: 'free', isDemoPlan: true },
+          privacy: { ...DEFAULT_PRIVACY, ...(parsed.privacy ?? {}) },
+          notificationPrefs: {
+            ...DEFAULT_NOTIF_PREFS,
+            ...(parsed.notificationPrefs ?? {}),
+          },
+          themePreference: parsed.themePreference ?? 'light',
+          isHydrated: true,
+        });
+      } else {
+        set({ session, isHydrated: true });
+      }
+
+      if (session && !ENV.USE_MOCK_API) {
+        get().syncWithServer();
+      }
+    } catch {
+      set({ isHydrated: true });
+    }
+  },
+
+  syncWithServer: async () => {
+    if (ENV.USE_MOCK_API) return;
+    try {
+      const [meRes, discoverRes, shortRes, intRes, chatsRes, notifRes] = await Promise.all([
+        authService.fetchMe(),
+        matchService.fetchDiscoverFeedRemote(),
+        matchService.fetchShortlistRemote(),
+        matchService.fetchInterestsRemote(),
+        chatService.fetchThreads(),
+        notificationService.fetchNotifications([]),
+      ]);
+
+      const patch = {};
+      if (meRes?.success && meRes.data?.profile) {
+        patch.userProfile = { ...DEFAULT_USER_PROFILE, ...meRes.data.profile };
+      }
+      if (meRes?.success && meRes.data?.user) {
+        if (meRes.data.user.privacy) patch.privacy = meRes.data.user.privacy;
+        if (meRes.data.user.notificationPrefs) {
+          patch.notificationPrefs = meRes.data.user.notificationPrefs;
+        }
+        if (meRes.data.user.themePreference) {
+          patch.themePreference = meRes.data.user.themePreference;
+        }
+        if (meRes.data.user.subscriptionTier) {
+          patch.subscription = {
+            currentTier: meRes.data.user.subscriptionTier,
+            isDemoPlan: true,
+          };
+        }
+      }
+      if (discoverRes?.success && Array.isArray(discoverRes.data)) {
+        patch.remoteCandidates = discoverRes.data;
+      }
+      if (shortRes?.success && shortRes.data?.ids) {
+        patch.shortlistedIds = shortRes.data.ids;
+        if (Array.isArray(shortRes.data.profiles)) {
+          const existing = patch.remoteCandidates || get().remoteCandidates;
+          const map = new Map(existing.map((p) => [p.id, p]));
+          shortRes.data.profiles.forEach((p) => map.set(p.id, p));
+          patch.remoteCandidates = Array.from(map.values());
+        }
+      }
+      if (intRes?.success && Array.isArray(intRes.data)) {
+        patch.interests = intRes.data;
+      }
+      if (chatsRes?.success && Array.isArray(chatsRes.data)) {
+        patch.chatThreads = chatsRes.data;
+      }
+      if (notifRes?.success && Array.isArray(notifRes.data)) {
+        patch.notifications = notifRes.data;
+      }
+
+      if (Object.keys(patch).length > 0) {
+        set(patch);
+        persistState(get());
+      }
+    } catch {
+      // Offline / unreachable server falls back to cached AsyncStorage data
+    }
+  },
+
+  applyAuthLoginPayload: async (data) => {
+    const patch = {
+      session: data.session,
+    };
+    if (data.profile) {
+      patch.userProfile = { ...DEFAULT_USER_PROFILE, ...data.profile };
+    }
+    if (data.settings) {
+      if (data.settings.privacy) patch.privacy = data.settings.privacy;
+      if (data.settings.notificationPrefs) {
+        patch.notificationPrefs = data.settings.notificationPrefs;
+      }
+      if (data.settings.themePreference) {
+        patch.themePreference = data.settings.themePreference;
+      }
+      if (data.settings.subscriptionTier) {
+        patch.subscription = {
+          currentTier: data.settings.subscriptionTier,
+          isDemoPlan: true,
+        };
+      }
+    }
+    set(patch);
+    await persistState(get());
+    if (!ENV.USE_MOCK_API) {
+      get().syncWithServer();
+    }
+  },
+
+  setPendingPhone: (dialCode, phone) => {
+    set({ pendingDialCode: dialCode, pendingPhone: phone });
+  },
+
+  setSession: (session) => {
+    set({ session });
+  },
+
+  setRegistrationStep: (step) => {
+    set({ registrationStep: Math.max(0, Math.min(6, step)) });
+    persistState(get());
+  },
+
+  setIsEditingFromProfile: (editing) => {
+    set({ isEditingFromProfile: editing });
+  },
+
+  updateUserProfile: async (partial) => {
+    const next = {
+      ...get().userProfile,
+      ...partial,
+      updatedAt: new Date().toISOString(),
+    };
+    set({ userProfile: next });
+    const res = await profileService.saveProfile(next);
+    if (res?.success && res.data && !ENV.USE_MOCK_API) {
+      set({ userProfile: { ...next, ...res.data } });
+    }
+    await persistState(get());
+  },
+
+  completeRegistration: async () => {
+    const next = {
+      ...get().userProfile,
+      onboardingCompleted: true,
+      updatedAt: new Date().toISOString(),
+    };
+    set({ userProfile: next, isEditingFromProfile: false, registrationStep: 0 });
+    await profileService.saveProfile(next);
+    await persistState(get());
+    if (!ENV.USE_MOCK_API) {
+      get().syncWithServer();
+    }
+  },
+
+  toggleShortlist: (profileId) => {
+    const current = get().shortlistedIds;
+    const exists = current.includes(profileId);
+    const updated = exists
+      ? current.filter((id) => id !== profileId)
+      : [profileId, ...current];
+    set({
+      shortlistedIds: updated,
+      toastMessage: exists ? 'Removed from Shortlist' : 'Added to Shortlist ♥',
+    });
+    persistState(get());
+    matchService.toggleShortlistRemote(profileId).catch(() => {});
+  },
+
+  skipProfile: (profileId) => {
+    const current = get().skippedIds;
+    if (current.includes(profileId)) return;
+    set({
+      skippedIds: [...current, profileId],
+      toastMessage: 'Profile skipped for today',
+    });
+    persistState(get());
+    matchService.skipProfileRemote(profileId).catch(() => {});
+  },
+
+  resetSkipped: () => {
+    set({ skippedIds: [], toastMessage: 'Skipped profiles restored' });
+    persistState(get());
+    matchService.resetSkippedRemote().catch(() => {});
+  },
+
+  blockProfile: (profileId) => {
+    const current = get().blockedIds;
+    if (current.includes(profileId)) return;
+    set({
+      blockedIds: [...current, profileId],
+      shortlistedIds: get().shortlistedIds.filter((id) => id !== profileId),
+      toastMessage: 'Profile blocked and hidden from your feed',
+    });
+    persistState(get());
+    matchService.blockProfileRemote(profileId).catch(() => {});
+  },
+
+  reportProfile: (profileId, reason) => {
+    const current = get().reportedIds;
+    set({
+      reportedIds: current.includes(profileId) ? current : [...current, profileId],
+      toastMessage: `Report submitted (${reason}). Our safety team reviews all reports.`,
+    });
+    persistState(get());
+    matchService.reportProfileRemote(profileId, reason).catch(() => {});
+  },
+
+  sendInterest: (profileId, note) => {
+    const existing = get().interests.find(
+      (item) => item.profileId === profileId && item.direction === 'sent',
+    );
+    if (existing) {
+      set({ toastMessage: 'Interest already sent to this profile' });
+      return;
+    }
+    const now = new Date().toISOString();
+    const newInterest = {
+      id: `int_sent_${profileId}_${Date.now()}`,
+      profileId,
+      direction: 'sent',
+      status: 'pending',
+      note,
+      createdAt: now,
+      updatedAt: now,
+    };
+    set({
+      interests: [newInterest, ...get().interests],
+      toastMessage: 'Interest sent! Waiting for their response.',
+    });
+    persistState(get());
+    matchService.sendInterestRemote(profileId, note).then((res) => {
+      if (res?.success && res.data?.id && !ENV.USE_MOCK_API) {
+        set({
+          interests: get().interests.map((item) =>
+            item.id === newInterest.id ? res.data : item,
+          ),
+        });
+        persistState(get());
+      }
+    }).catch(() => {});
+  },
+
+  respondToInterest: (interestId, action) => {
+    const now = new Date().toISOString();
+    const target = get().interests.find((i) => i.id === interestId);
+    if (!target) return;
+    const updatedInterests = get().interests.map((item) =>
+      item.id === interestId
+        ? {
+            ...item,
+            status: action === 'accept' ? 'accepted' : 'declined',
+            updatedAt: now,
+          }
+        : item,
+    );
+    let updatedThreads = get().chatThreads;
+    let updatedNotifs = get().notifications;
+    if (action === 'accept') {
+      const existingThread = updatedThreads.find(
+        (t) => t.profileId === target.profileId,
+      );
+      if (!existingThread) {
+        const threadId = `thread_${target.profileId}`;
+        updatedThreads = [
+          {
+            id: threadId,
+            profileId: target.profileId,
+            unreadCount: 1,
+            updatedAt: now,
+            messages: [
+              {
+                id: `welcome_${Date.now()}`,
+                threadId,
+                sender: 'them',
+                text: 'Namaste! Thank you for accepting my interest. Would love to connect with you and your family.',
+                createdAt: now,
+                read: false,
+              },
+            ],
+          },
+          ...updatedThreads,
+        ];
+      }
+      updatedNotifs = [
+        {
+          id: `notif_acc_${Date.now()}`,
+          type: 'accepted_interest',
+          title: 'Interest Accepted',
+          body: 'You accepted an interest! Your conversation thread is now open in Inbox.',
+          profileId: target.profileId,
+          read: false,
+          createdAt: now,
+        },
+        ...updatedNotifs,
+      ];
+      if (get().notificationPrefs.pushEnabled && get().notificationPrefs.acceptedInterests) {
+        notificationService.scheduleDemoLocalNotification(
+          'Laventra Match Connected',
+          'You can now message each other in Inbox.',
+        );
+      }
+    }
+    set({
+      interests: updatedInterests,
+      chatThreads: updatedThreads,
+      notifications: updatedNotifs,
+      toastMessage:
+        action === 'accept'
+          ? 'Interest accepted! Conversation started in Inbox.'
+          : 'Interest declined.',
+    });
+    persistState(get());
+    matchService.respondInterestRemote(interestId, action).catch(() => {});
+  },
+
+  ensureChatThread: (profileId) => {
+    const existing = get().chatThreads.find((t) => t.profileId === profileId);
+    if (existing) return existing.id;
+    const now = new Date().toISOString();
+    const threadId = `thread_${profileId}`;
+    const newThread = {
+      id: threadId,
+      profileId,
+      unreadCount: 0,
+      updatedAt: now,
+      messages: [
+        {
+          id: `intro_${Date.now()}`,
+          threadId,
+          sender: 'them',
+          text: 'Namaste! Glad to connect on Laventra. Feel free to start the conversation.',
+          createdAt: now,
+          read: true,
+        },
+      ],
+    };
+    set({ chatThreads: [newThread, ...get().chatThreads] });
+    persistState(get());
+    return threadId;
+  },
+
+  sendMessage: async (profileId, text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const threadId = get().ensureChatThread(profileId);
+    const res = await chatService.sendMessage({
+      threadId,
+      profileId,
+      text: trimmed,
+    });
+    if (!res?.success) return;
+    const updatedThreads = get().chatThreads.map((thread) =>
+      thread.id === threadId
+        ? {
+            ...thread,
+            messages: [...thread.messages, res.data],
+            updatedAt: res.data.createdAt,
+            unreadCount: 0,
+          }
+        : thread,
+    );
+    set({ chatThreads: updatedThreads });
+    persistState(get());
+
+    if (ENV.USE_MOCK_API) {
+      const replyCount =
+        updatedThreads.find((t) => t.id === threadId)?.messages.length ?? 0;
+      setTimeout(() => {
+        const currentThread = get().chatThreads.find((t) => t.id === threadId);
+        if (!currentThread) return;
+        const reply = chatService.createDemoAutoReply(threadId, replyCount);
+        set({
+          chatThreads: get().chatThreads.map((t) =>
+            t.id === threadId
+              ? {
+                  ...t,
+                  messages: [...t.messages, reply],
+                  updatedAt: reply.createdAt,
+                }
+              : t,
+          ),
+        });
+        persistState(get());
+      }, 1100);
+    } else {
+      setTimeout(() => {
+        chatService.fetchThreads().then((threadsRes) => {
+          if (threadsRes?.success && Array.isArray(threadsRes.data)) {
+            set({ chatThreads: threadsRes.data });
+            persistState(get());
+          }
+        }).catch(() => {});
+      }, 1400);
+    }
+  },
+
+  markThreadRead: (threadId) => {
+    const target = get().chatThreads.find((t) => t.id === threadId);
+    set({
+      chatThreads: get().chatThreads.map((t) =>
+        t.id === threadId
+          ? {
+              ...t,
+              unreadCount: 0,
+              messages: t.messages.map((m) => ({ ...m, read: true })),
+            }
+          : t,
+      ),
+    });
+    persistState(get());
+    if (target?.profileId) {
+      chatService.markThreadRead(target.profileId).catch(() => {});
+    }
+  },
+
+  markNotificationRead: (id) => {
+    set({
+      notifications: get().notifications.map((n) =>
+        n.id === id ? { ...n, read: true } : n,
+      ),
+    });
+    persistState(get());
+    notificationService.markReadRemote(id).catch(() => {});
+  },
+
+  markAllNotificationsRead: () => {
+    set({
+      notifications: get().notifications.map((n) => ({ ...n, read: true })),
+    });
+    persistState(get());
+    notificationService.markAllReadRemote().catch(() => {});
+  },
+
+  clearNotifications: () => {
+    set({
+      notifications: [],
+      toastMessage: 'All notifications cleared',
+    });
+    persistState(get());
+    notificationService.clearAllRemote().catch(() => {});
+  },
+
+  setSearchFilters: (partial) => {
+    set({ searchFilters: { ...get().searchFilters, ...partial } });
+  },
+
+  resetSearchFilters: () => {
+    set({ searchFilters: DEFAULT_SEARCH_FILTERS });
+  },
+
+  selectMembershipPlan: (tier) => {
+    set({
+      subscription: {
+        currentTier: tier,
+        activatedAt: new Date().toISOString(),
+        isDemoPlan: true,
+      },
+      toastMessage: `${tier.charAt(0).toUpperCase() + tier.slice(1)} membership selected`,
+    });
+    persistState(get());
+    subscriptionService.selectDemoPlan(tier).catch(() => {});
+  },
+
+  updatePrivacy: (partial) => {
+    const next = { ...get().privacy, ...partial };
+    set({ privacy: next });
+    persistState(get());
+    profileService.updateSettings({ privacy: next }).catch(() => {});
+  },
+
+  updateNotificationPrefs: (partial) => {
+    const next = { ...get().notificationPrefs, ...partial };
+    set({ notificationPrefs: next });
+    persistState(get());
+    profileService.updateSettings({ notificationPrefs: next }).catch(() => {});
+  },
+
+  setThemePreference: (pref) => {
+    set({ themePreference: pref });
+    persistState(get());
+    profileService.updateSettings({ themePreference: pref }).catch(() => {});
+  },
+
+  showToast: (msg) => {
+    set({ toastMessage: msg });
+  },
+
+  clearToast: () => {
+    set({ toastMessage: null });
+  },
+
+  logout: async () => {
+    await authService.logout();
+    set({
+      session: null,
+      pendingPhone: '',
+      toastMessage: 'Logged out safely',
+    });
+  },
+
+  deleteDemoAccount: async () => {
+    await profileService.deleteAccount().catch(() => {});
+    await authService.logout();
+    await AsyncStorage.removeItem(STORAGE_KEYS.APP_STATE);
+    set({
+      session: null,
+      pendingPhone: '',
+      remoteCandidates: [],
+      userProfile: DEFAULT_USER_PROFILE,
+      registrationStep: 0,
+      shortlistedIds: ['p1', 'p4'],
+      skippedIds: [],
+      blockedIds: [],
+      reportedIds: [],
+      interests: INITIAL_DEMO_INTERESTS,
+      chatThreads: INITIAL_DEMO_CHATS,
+      notifications: INITIAL_DEMO_NOTIFICATIONS,
+      subscription: { currentTier: 'free', isDemoPlan: true },
+      privacy: DEFAULT_PRIVACY,
+      notificationPrefs: DEFAULT_NOTIF_PREFS,
+      searchFilters: DEFAULT_SEARCH_FILTERS,
+      toastMessage: 'Account and data deleted',
+    });
+  },
+}));
