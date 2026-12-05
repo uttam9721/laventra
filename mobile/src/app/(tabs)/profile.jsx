@@ -285,7 +285,7 @@ export default function MyProfileScreen() {
           </SaathText>
         </View>
         <SaathText variant="body" color="rgba(255,255,255,0.9)" style={{ fontSize: 14, marginBottom: 12 }}>
-          Unlock verified contacts, unlimited interests, and profile spotlights. Illustrative demo plans from ₹499/mo.
+          Unlock verified contacts, unlimited interests, and profile spotlights. Plans starting from ₹49/mo via Stripe.
         </SaathText>
         <SaathButton
           label="Explore Plans"

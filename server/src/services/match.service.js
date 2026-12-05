@@ -6,7 +6,12 @@ function heightToInches(height) {
 
 function calculateAgeFromDob(dob) {
   if (!dob) return 25;
-  const parsed = new Date(dob);
+  let iso = dob;
+  if (/^\d{2}-\d{2}-\d{4}$/.test(String(dob))) {
+    const [dd, mm, yyyy] = String(dob).split('-');
+    iso = `${yyyy}-${mm}-${dd}`;
+  }
+  const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return 25;
   const now = new Date();
   let age = now.getFullYear() - parsed.getFullYear();

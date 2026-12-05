@@ -1,6 +1,9 @@
-const { asyncHandler } = require('../middlewares/error.middleware');
+const { env } = require('../config/env');
+const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const Notification = require('../models/Notification.model');
+const Payment = require('../models/Payment.model');
 const User = require('../models/User.model');
+const stripeService = require('../services/stripe.service');
 
 const MEMBERSHIP_PLANS = [
   {
@@ -29,8 +32,8 @@ const MEMBERSHIP_PLANS = [
     id: 'silver',
     name: 'Silver',
     tagline: 'Connect with serious families',
-    priceMonthlyInr: 499,
-    priceLabel: '₹499',
+    priceMonthlyInr: 49,
+    priceLabel: '₹49',
     durationLabel: 'per month',
     accentColor: '#64748B',
     features: [
@@ -51,8 +54,8 @@ const MEMBERSHIP_PLANS = [
     id: 'gold',
     name: 'Gold',
     tagline: 'Most loved by modern families',
-    priceMonthlyInr: 999,
-    priceLabel: '₹999',
+    priceMonthlyInr: 99,
+    priceLabel: '₹99',
     durationLabel: 'per month',
     badge: 'Most Popular',
     accentColor: '#E8A317',
@@ -74,8 +77,8 @@ const MEMBERSHIP_PLANS = [
     id: 'premium',
     name: 'Premium',
     tagline: 'Concierge-guided matchmaking',
-    priceMonthlyInr: 1999,
-    priceLabel: '₹1,999',
+    priceMonthlyInr: 199,
+    priceLabel: '₹199',
     durationLabel: 'per month',
     badge: 'Assisted VIP',
     accentColor: '#C2185B',
@@ -99,8 +102,74 @@ const getPlans = asyncHandler(async (_req, res) => {
   res.status(200).json({
     success: true,
     data: MEMBERSHIP_PLANS,
+    meta: {
+      gateway: 'stripe',
+      stripeConfigured: env.hasStripe,
+      publishableKey: env.STRIPE_PUBLISHABLE_KEY || null,
+    },
     timestamp: new Date().toISOString(),
   });
+});
+
+const createStripePaymentIntent = asyncHandler(async (req, res) => {
+  const { tier } = req.body;
+  const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+  if (!plan) {
+    throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
+  }
+
+  const intentData = await stripeService.createPaymentIntent({
+    user: req.user,
+    plan,
+  });
+
+  res.status(201).json({
+    success: true,
+    data: intentData,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const confirmStripePayment = asyncHandler(async (req, res) => {
+  const { tier, paymentIntentId } = req.body;
+  const result = await stripeService.confirmPaymentAndActivate({
+    userId: req.user._id,
+    tier,
+    paymentIntentId,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+    message: `${tier.toUpperCase()} membership activated via Stripe`,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getPaymentHistory = asyncHandler(async (req, res) => {
+  const rows = await Payment.find({ userId: req.user._id })
+    .sort({ createdAt: -1 })
+    .limit(20);
+  res.status(200).json({
+    success: true,
+    data: rows.map((p) => ({
+      id: String(p._id),
+      tier: p.tier,
+      amountInr: p.amountInr,
+      currency: p.currency,
+      stripePaymentIntentId: p.stripePaymentIntentId,
+      status: p.status,
+      mode: p.mode,
+      createdAt: p.createdAt.toISOString(),
+    })),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const stripeWebhook = asyncHandler(async (req, res) => {
+  const sig = req.headers['stripe-signature'];
+  const result = await stripeService.handleStripeWebhook(req.body, sig);
+  res.status(200).json(result);
 });
 
 const selectPlan = asyncHandler(async (req, res) => {
@@ -181,6 +250,10 @@ const clearNotifications = asyncHandler(async (req, res) => {
 
 module.exports = {
   getPlans,
+  createStripePaymentIntent,
+  confirmStripePayment,
+  getPaymentHistory,
+  stripeWebhook,
   selectPlan,
   listNotifications,
   markNotificationRead,

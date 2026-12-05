@@ -1,19 +1,147 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeft, Check, Crown, Info, X } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Check,
+  CreditCard,
+  Crown,
+  Lock,
+  ShieldCheck,
+  X,
+} from 'lucide-react-native';
 import { SaathButton } from '@/components/common/SaathButton';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { MEMBERSHIP_PLANS } from '@/data/plans';
+import { presentNativeStripeSheet } from '@/services/stripeBridge';
+import { subscriptionService } from '@/services/subscription.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { formatRelativeTime } from '@/utils/date';
 import { safeGoBack } from '@/utils/navigation';
 
 export default function MembershipScreen() {
   const { colors } = useAppTheme();
   const currentTier = useAppStore((s) => s.subscription.currentTier);
   const selectMembershipPlan = useAppStore((s) => s.selectMembershipPlan);
+  const showToast = useAppStore((s) => s.showToast);
+
+  const [plans, setPlans] = useState(MEMBERSHIP_PLANS);
+  const [stripeConfigured, setStripeConfigured] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [processingTier, setProcessingTier] = useState(null);
+  const [checkoutSheet, setCheckoutSheet] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+
+  const loadBilling = async () => {
+    const [plansRes, histRes] = await Promise.all([
+      subscriptionService.getPlans(),
+      subscriptionService.getPaymentHistory(),
+    ]);
+    if (plansRes?.success && Array.isArray(plansRes.data)) {
+      setPlans(plansRes.data);
+      setStripeConfigured(Boolean(plansRes.meta?.stripeConfigured));
+    }
+    if (histRes?.success && Array.isArray(histRes.data)) {
+      setHistory(histRes.data);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      subscriptionService.getPlans(),
+      subscriptionService.getPaymentHistory(),
+    ]).then(([plansRes, histRes]) => {
+      if (!active) return;
+      if (plansRes?.success && Array.isArray(plansRes.data)) {
+        setPlans(plansRes.data);
+        setStripeConfigured(Boolean(plansRes.meta?.stripeConfigured));
+      }
+      if (histRes?.success && Array.isArray(histRes.data)) {
+        setHistory(histRes.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSelectPlan = async (plan) => {
+    if (plan.id === currentTier) return;
+
+    if (plan.priceMonthlyInr <= 0) {
+      selectMembershipPlan('free');
+      return;
+    }
+
+    setProcessingTier(plan.id);
+    try {
+      const intentRes = await subscriptionService.createPaymentIntent(plan.id);
+      if (!intentRes?.success || !intentRes.data) {
+        showToast(intentRes?.error?.message || 'Unable to start Stripe checkout');
+        return;
+      }
+
+      const intent = intentRes.data;
+
+      if (intent.mode === 'stripe_live' && intent.clientSecret) {
+        const sheet = await presentNativeStripeSheet({
+          clientSecret: intent.clientSecret,
+          customerId: intent.customerId,
+          ephemeralKey: intent.ephemeralKey,
+        });
+
+        if (sheet.paid) {
+          const confirmRes = await subscriptionService.confirmPayment(
+            plan.id,
+            intent.paymentIntentId,
+          );
+          if (confirmRes?.success) {
+            selectMembershipPlan(plan.id);
+            showToast(`${plan.name} activated via Stripe!`);
+            loadBilling();
+            return;
+          }
+        } else if (sheet.canceled) {
+          showToast('Stripe checkout canceled');
+          return;
+        } else if (sheet.error) {
+          showToast(sheet.error);
+          return;
+        }
+      }
+
+      // Open interactive Stripe Checkout modal for test fallback / preview
+      setCheckoutSheet({ plan, intent });
+    } finally {
+      setProcessingTier(null);
+    }
+  };
+
+  const handleConfirmTestPayment = async () => {
+    if (!checkoutSheet) return;
+    setConfirming(true);
+    try {
+      const { plan, intent } = checkoutSheet;
+      const res = await subscriptionService.confirmPayment(
+        plan.id,
+        intent.paymentIntentId,
+      );
+      if (!res?.success) {
+        showToast(res?.error?.message || 'Payment confirmation failed');
+        return;
+      }
+      selectMembershipPlan(plan.id);
+      setCheckoutSheet(null);
+      showToast(`${plan.name} membership activated (Stripe Test)!`);
+      loadBilling();
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   return (
     <ScreenContainer bottomPadding={32}>
@@ -77,14 +205,15 @@ export default function MembershipScreen() {
           marginBottom: 16,
         }}
       >
-        <Info size={17} color={colors.purple} />
+        <Lock size={16} color={colors.purple} />
         <SaathText variant="caption" color={colors.purple} style={{ flex: 1 }}>
-          Illustrative Demo Pricing Only — no real Razorpay payment or charge is processed in this frontend demo.
+          {stripeConfigured
+            ? 'Powered by Stripe PaymentSheet (Live/Test keys active on server).'
+            : 'Stripe Gateway integrated — currently in Test Fallback mode until STRIPE_SECRET_KEY is added in server/.env.'}
         </SaathText>
       </View>
 
-      {/* Plan Cards */}
-      {MEMBERSHIP_PLANS.map((plan) => {
+      {plans.map((plan) => {
         const isCurrent = currentTier === plan.id;
         return (
           <View
@@ -150,10 +279,25 @@ export default function MembershipScreen() {
             </View>
 
             <SaathButton
-              label={isCurrent ? '✓ Active Demo Plan' : `Preview ${plan.name}`}
+              label={
+                isCurrent
+                  ? '✓ Active Plan'
+                  : plan.priceMonthlyInr > 0
+                    ? `Pay ${plan.priceLabel} via Stripe`
+                    : 'Switch to Free'
+              }
               variant={isCurrent ? 'muted' : plan.id === 'gold' ? 'gold' : 'primary'}
+              loading={processingTier === plan.id}
               disabled={isCurrent}
-              onPress={() => selectMembershipPlan(plan.id)}
+              leftIcon={
+                !isCurrent && plan.priceMonthlyInr > 0 ? (
+                  <CreditCard
+                    size={16}
+                    color={plan.id === 'gold' ? colors.goldBadgeText : '#FFFFFF'}
+                  />
+                ) : undefined
+              }
+              onPress={() => handleSelectPlan(plan)}
             />
           </View>
         );
@@ -168,6 +312,7 @@ export default function MembershipScreen() {
           borderWidth: 1,
           borderColor: colors.border,
           marginTop: 4,
+          marginBottom: 14,
         }}
       >
         <SaathText variant="h3" style={{ marginBottom: 12 }}>
@@ -176,23 +321,23 @@ export default function MembershipScreen() {
         {[
           {
             label: 'Daily Interests',
-            values: MEMBERSHIP_PLANS.map((p) => p.limits.dailyInterests),
+            values: plans.map((p) => p.limits.dailyInterests),
           },
           {
             label: 'Profile Boost',
-            values: MEMBERSHIP_PLANS.map((p) => p.limits.profileBoost),
+            values: plans.map((p) => p.limits.profileBoost),
           },
           {
             label: 'View Contacts',
-            values: MEMBERSHIP_PLANS.map((p) => p.limits.viewContacts),
+            values: plans.map((p) => p.limits.viewContacts),
           },
           {
             label: 'Direct Chat',
-            values: MEMBERSHIP_PLANS.map((p) => p.limits.directChat),
+            values: plans.map((p) => p.limits.directChat),
           },
           {
             label: 'VIP Advisor',
-            values: MEMBERSHIP_PLANS.map((p) => p.limits.dedicatedAdvisor),
+            values: plans.map((p) => p.limits.dedicatedAdvisor),
           },
         ].map((row) => (
           <View
@@ -207,7 +352,7 @@ export default function MembershipScreen() {
               {row.label}
             </SaathText>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {MEMBERSHIP_PLANS.map((plan, idx) => {
+              {plans.map((plan, idx) => {
                 const val = row.values[idx];
                 return (
                   <View key={plan.id} style={{ flex: 1, alignItems: 'center' }}>
@@ -232,6 +377,110 @@ export default function MembershipScreen() {
           </View>
         ))}
       </View>
+
+      {history.length > 0 ? (
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 20,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <SaathText variant="h3" style={{ marginBottom: 10 }}>
+            Stripe Payment History
+          </SaathText>
+          {history.map((item) => (
+            <View
+              key={item.id}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingVertical: 8,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <SaathText variant="bodySemibold">
+                  {item.tier.toUpperCase()} · ₹{item.amountInr}
+                </SaathText>
+                <SaathText variant="caption" numberOfLines={1}>
+                  {item.stripePaymentIntentId}
+                </SaathText>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <SaathText variant="caption" color={colors.success}>
+                  {item.status.toUpperCase()}
+                </SaathText>
+                <SaathText variant="caption">
+                  {formatRelativeTime(item.createdAt)}
+                </SaathText>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <BottomSheetModal
+        visible={checkoutSheet !== null}
+        onClose={() => setCheckoutSheet(null)}
+        title="Stripe Checkout (Test Mode)"
+      >
+        {checkoutSheet ? (
+          <View style={{ gap: 12 }}>
+            <View
+              style={{
+                backgroundColor: colors.bg,
+                borderRadius: 14,
+                padding: 14,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <SaathText variant="caption">Selected Plan</SaathText>
+              <SaathText variant="h2" style={{ marginTop: 2 }}>
+                {checkoutSheet.plan.name} · {checkoutSheet.plan.priceLabel}/mo
+              </SaathText>
+              <SaathText variant="caption" style={{ marginTop: 6 }}>
+                PaymentIntent: {checkoutSheet.intent.paymentIntentId}
+              </SaathText>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: colors.soft,
+                borderRadius: 14,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <CreditCard size={18} color={colors.purple} />
+              <View style={{ flex: 1 }}>
+                <SaathText variant="bodySemibold" style={{ fontSize: 14 }}>
+                  Stripe Test Card •••• 4242
+                </SaathText>
+                <SaathText variant="caption">
+                  Exp 12/30 · Simulated test confirmation (no real charge)
+                </SaathText>
+              </View>
+              <ShieldCheck size={18} color={colors.success} />
+            </View>
+
+            <SaathButton
+              label={`Confirm & Pay ${checkoutSheet.plan.priceLabel}`}
+              loading={confirming}
+              onPress={handleConfirmTestPayment}
+            />
+          </View>
+        ) : null}
+      </BottomSheetModal>
     </ScreenContainer>
   );
 }

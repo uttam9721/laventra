@@ -15,7 +15,7 @@ const updateProfileSchema = z.object({
   profileFor: z.enum(PROFILE_FOR).optional(),
   fullName: z.string().trim().min(1).max(80).optional(),
   gender: z.enum(GENDERS).optional(),
-  dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dob: z.string().regex(/^(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$/).optional(),
   height: z.string().max(12).optional(),
   city: z.string().trim().max(80).optional(),
   state: z.string().trim().max(80).optional(),
@@ -41,6 +41,8 @@ const updateProfileSchema = z.object({
   partnerCity: z.string().trim().max(80).optional(),
   partnerEducation: z.string().trim().max(120).optional(),
   photos: z.array(z.string()).max(10).optional(),
+  liveSelfiePhoto: z.string().optional(),
+  liveSelfieFilter: z.string().max(40).optional(),
   consentAccepted: z.boolean().optional(),
   onboardingCompleted: z.boolean().optional(),
 });

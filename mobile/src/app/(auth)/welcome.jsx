@@ -9,6 +9,11 @@ import { SaathButton } from '@/components/common/SaathButton';
 import { SaathLogo } from '@/components/common/SaathLogo';
 import { SaathText } from '@/components/common/SaathText';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import {
+  LEGAL_EFFECTIVE_DATE,
+  PRIVACY_POLICY_SECTIONS,
+  TERMS_OF_SERVICE_SECTIONS,
+} from '@/constants/legal';
 import { HERO_COUPLE_IMAGE } from '@/data/profiles';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -134,12 +139,22 @@ export default function WelcomeScreen() {
         </View>
       </ScrollView>
 
-      <BottomSheetModal visible={legalModal !== null} onClose={() => setLegalModal(null)} title={legalModal === 'terms' ? 'Terms of Service' : 'Privacy Policy'}>
-        <SaathText variant="body" style={{ lineHeight: 23, marginBottom: 12 }}>
-          {legalModal === 'terms'
-            ? 'Laventra is a family-friendly Indian matrimonial platform intended strictly for adults aged 18 and above seeking marriage matchmaking.'
-            : 'Your privacy matters. Your profile, shortlist, chats, and preferences are securely protected. No Aadhaar or PAN documents are collected in this demo.'}
+      <BottomSheetModal visible={legalModal !== null} onClose={() => setLegalModal(null)} title={legalModal === 'terms' ? 'Terms of Service' : 'Laventra Privacy Policy'}>
+        <SaathText variant="caption" style={{ marginBottom: 12 }}>
+          Effective Date: {LEGAL_EFFECTIVE_DATE}
         </SaathText>
+        <View style={{ gap: 14, marginBottom: 16 }}>
+          {(legalModal === 'terms' ? TERMS_OF_SERVICE_SECTIONS : PRIVACY_POLICY_SECTIONS).map((sec) => (
+            <View key={sec.title} style={{ gap: 4 }}>
+              <SaathText variant="bodySemibold" style={{ fontSize: 15 }}>
+                {sec.title}
+              </SaathText>
+              <SaathText variant="body" style={{ fontSize: 14, lineHeight: 21 }}>
+                {sec.body}
+              </SaathText>
+            </View>
+          ))}
+        </View>
         <SaathButton label="Close" variant="ghost" onPress={() => setLegalModal(null)}/>
       </BottomSheetModal>
     </SafeAreaView>);

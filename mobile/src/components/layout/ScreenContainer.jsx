@@ -27,7 +27,7 @@ export function ScreenContainer({ children, scroll = true, keyboardAware = false
       {children}
     </View>);
     return (<SafeAreaView edges={edges} style={{ flex: 1, backgroundColor }}>
-      {keyboardAware ? (<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
+      {keyboardAware ? (<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
           {inner}
         </KeyboardAvoidingView>) : (inner)}
     </SafeAreaView>);

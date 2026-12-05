@@ -15,12 +15,21 @@ import { SaathText } from '@/components/common/SaathText';
 import { SegmentControl } from '@/components/forms/SegmentControl';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import {
+  HELP_SUPPORT_TEXT,
+  LEGAL_EFFECTIVE_DATE,
+  PRIVACY_POLICY_SECTIONS,
+  TERMS_OF_SERVICE_SECTIONS,
+} from '@/constants/legal';
+import { useApi } from '@/context/ApiContext';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { safeGoBack } from '@/utils/navigation';
 
 export default function SettingsScreen() {
   const { colors } = useAppTheme();
+  const { baseUrl, serverStatus, checkHealth, refreshData } = useApi();
+  const showToast = useAppStore((s) => s.showToast);
   const privacy = useAppStore((s) => s.privacy);
   const notificationPrefs = useAppStore((s) => s.notificationPrefs);
   const themePreference = useAppStore((s) => s.themePreference);
@@ -221,6 +230,52 @@ export default function SettingsScreen() {
         )}
       </View>
 
+      {/* API Connection Status (Axios + Context API) */}
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: 18,
+          padding: 16,
+          borderWidth: 1,
+          borderColor: colors.border,
+          marginBottom: 12,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 4,
+          }}
+        >
+          <SaathText variant="h3">Backend API</SaathText>
+          <SaathText
+            variant="caption"
+            color={serverStatus === 'online' ? colors.success : colors.rose}
+          >
+            {serverStatus.toUpperCase()}
+          </SaathText>
+        </View>
+        <SaathText variant="caption" style={{ marginBottom: 10 }}>
+          {baseUrl}
+        </SaathText>
+        <SaathButton
+          label="Test Connection & Sync"
+          variant="ghost"
+          size="sm"
+          onPress={async () => {
+            const ok = await checkHealth();
+            if (ok) {
+              await refreshData();
+              showToast('Connected to Laventra server');
+            } else {
+              showToast('Server unreachable — check EXPO_PUBLIC_API_BASE_URL');
+            }
+          }}
+        />
+      </View>
+
       {/* Help & Legal */}
       <View
         style={{
@@ -284,16 +339,33 @@ export default function SettingsScreen() {
             ? 'Help & Support'
             : infoSheet === 'terms'
               ? 'Terms of Service'
-              : 'Privacy Policy'
+              : 'Laventra Privacy Policy'
         }
       >
-        <SaathText variant="body" style={{ lineHeight: 23, marginBottom: 14 }}>
-          {infoSheet === 'help'
-            ? 'Need assistance with your Laventra profile? Contact support anytime or update your preferences in Settings.'
-            : infoSheet === 'terms'
-              ? 'Laventra is a marriage matchmaking platform strictly for individuals aged 18+. Respectful family conduct is expected across all profiles and chats.'
-              : 'All profile details, shortlisted matches, and demo chats remain stored locally on your device in this frontend-only release. No real Aadhaar/PAN documents or payment details are collected.'}
-        </SaathText>
+        {infoSheet === 'help' ? (
+          <SaathText variant="body" style={{ lineHeight: 23, marginBottom: 14 }}>
+            {HELP_SUPPORT_TEXT}
+          </SaathText>
+        ) : (
+          <View style={{ gap: 14, marginBottom: 16 }}>
+            <SaathText variant="caption">
+              Effective Date: {LEGAL_EFFECTIVE_DATE}
+            </SaathText>
+            {(infoSheet === 'terms'
+              ? TERMS_OF_SERVICE_SECTIONS
+              : PRIVACY_POLICY_SECTIONS
+            ).map((sec) => (
+              <View key={sec.title} style={{ gap: 4 }}>
+                <SaathText variant="bodySemibold" style={{ fontSize: 15 }}>
+                  {sec.title}
+                </SaathText>
+                <SaathText variant="body" style={{ fontSize: 14, lineHeight: 21 }}>
+                  {sec.body}
+                </SaathText>
+              </View>
+            ))}
+          </View>
+        )}
         <SaathButton label="Close" variant="ghost" onPress={() => setInfoSheet(null)} />
       </BottomSheetModal>
 

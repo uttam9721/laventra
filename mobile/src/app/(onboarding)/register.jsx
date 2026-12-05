@@ -21,6 +21,7 @@ import { SegmentControl } from '@/components/forms/SegmentControl';
 import { SelectField } from '@/components/forms/SelectField';
 import { TextInputField } from '@/components/forms/TextInputField';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { LiveSelfieModal, SELFIE_FILTERS } from '@/components/modals/LiveSelfieModal';
 import {
   DIET_OPTIONS,
   EDUCATION_OPTIONS,
@@ -44,6 +45,7 @@ import { STEP_SCHEMAS } from '@/schemas';
 import { profileService } from '@/services/profile.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { formatDobDisplay, formatDobInput, parseDobToIso } from '@/utils/date';
 import { safeGoBack } from '@/utils/navigation';
 
 const TOTAL_STEPS = STEP_TITLES.length;
@@ -59,8 +61,9 @@ export default function RegisterWizardScreen() {
   const setIsEditingFromProfile = useAppStore((s) => s.setIsEditingFromProfile);
   const showToast = useAppStore((s) => s.showToast);
 
-  const { picking, pickFromLibrary, takePhoto } = usePhotoPicker();
+  const { picking, pickFromLibrary } = usePhotoPicker();
   const [verifyingDemo, setVerifyingDemo] = useState(false);
+  const [liveSelfieOpen, setLiveSelfieOpen] = useState(false);
 
   const currentSchema = STEP_SCHEMAS[step];
 
@@ -68,6 +71,7 @@ export default function RegisterWizardScreen() {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(currentSchema),
@@ -75,7 +79,7 @@ export default function RegisterWizardScreen() {
       profileFor: userProfile.profileFor,
       fullName: userProfile.fullName,
       gender: userProfile.gender,
-      dob: userProfile.dob,
+      dob: formatDobDisplay(userProfile.dob),
       height: userProfile.height,
       city: userProfile.city,
       maritalStatus: userProfile.maritalStatus,
@@ -99,6 +103,7 @@ export default function RegisterWizardScreen() {
       partnerReligion: userProfile.partnerReligion,
       partnerCity: userProfile.partnerCity,
       partnerEducation: userProfile.partnerEducation,
+      liveSelfieCaptured: Boolean(userProfile.liveSelfiePhoto),
       consentAccepted: userProfile.consentAccepted,
     },
   });
@@ -108,7 +113,7 @@ export default function RegisterWizardScreen() {
       profileFor: userProfile.profileFor,
       fullName: userProfile.fullName,
       gender: userProfile.gender,
-      dob: userProfile.dob,
+      dob: formatDobDisplay(userProfile.dob),
       height: userProfile.height,
       city: userProfile.city,
       maritalStatus: userProfile.maritalStatus,
@@ -132,6 +137,7 @@ export default function RegisterWizardScreen() {
       partnerReligion: userProfile.partnerReligion,
       partnerCity: userProfile.partnerCity,
       partnerEducation: userProfile.partnerEducation,
+      liveSelfieCaptured: Boolean(userProfile.liveSelfiePhoto),
       consentAccepted: userProfile.consentAccepted,
     });
   }, [step, reset, userProfile]);
@@ -151,6 +157,9 @@ export default function RegisterWizardScreen() {
 
   const handleStepSubmit = async (values) => {
     const patch = { ...values };
+    if (values.dob) {
+      patch.dob = parseDobToIso(values.dob) || values.dob;
+    }
     if (values.partnerAgeMin !== undefined) {
       patch.partnerAgeMin = Number(values.partnerAgeMin);
     }
@@ -174,11 +183,27 @@ export default function RegisterWizardScreen() {
     }
   };
 
-  const handleAddPhoto = async (mode) => {
-    const uri = mode === 'camera' ? await takePhoto() : await pickFromLibrary();
+  const handleAddPhoto = async () => {
+    const uri = await pickFromLibrary();
     if (!uri) return;
     await updateUserProfile({ photos: [...userProfile.photos, uri] });
     showToast('Photo added to your profile');
+  };
+
+  const handleLiveSelfieCaptured = async ({ uri, filterName }) => {
+    const uploaded = await profileService.uploadDemoPhoto(uri);
+    const finalUrl = uploaded?.success && uploaded.data?.url ? uploaded.data.url : uri;
+    const nextPhotos = userProfile.photos.includes(finalUrl)
+      ? userProfile.photos
+      : [finalUrl, ...userProfile.photos];
+    await updateUserProfile({
+      liveSelfiePhoto: finalUrl,
+      liveSelfieFilter: filterName,
+      photos: nextPhotos,
+      verificationStatus: 'verified',
+    });
+    setValue('liveSelfieCaptured', true, { shouldValidate: true });
+    showToast(`Live selfie saved (${filterName} filter) ✓`);
   };
 
   const handleRemovePhoto = async (index) => {
@@ -320,14 +345,14 @@ export default function RegisterWizardScreen() {
               name="dob"
               render={({ field: { value, onChange } }) => (
                 <TextInputField
-                  label="Date of Birth (YYYY-MM-DD)"
+                  label="Date of Birth (DD-MM-YYYY)"
                   required
-                  placeholder="1997-08-15"
-                  hint="Minimum age 18 years required"
-                  keyboardType="numbers-and-punctuation"
+                  placeholder="15-08-1997"
+                  hint="Type digits — '-' is added automatically (18+ required)"
+                  keyboardType="number-pad"
                   maxLength={10}
                   value={value}
-                  onChangeText={onChange}
+                  onChangeText={(txt) => onChange(formatDobInput(txt))}
                   error={errors.dob?.message}
                 />
               )}
@@ -692,6 +717,112 @@ export default function RegisterWizardScreen() {
 
         {step === 6 ? (
           <>
+            {/* Mandatory Live Selfie with Snapchat-style Filters */}
+            <View
+              style={{
+                backgroundColor: colors.bg,
+                borderRadius: 18,
+                padding: 16,
+                borderWidth: 1.5,
+                borderColor: errors.liveSelfieCaptured
+                  ? colors.rose
+                  : userProfile.liveSelfiePhoto
+                    ? colors.success
+                    : colors.purple,
+                marginBottom: 16,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 6,
+                }}
+              >
+                <SaathText variant="bodySemibold">
+                  Live Selfie Verification *
+                </SaathText>
+                <SaathText
+                  variant="caption"
+                  color={userProfile.liveSelfiePhoto ? colors.success : colors.rose}
+                >
+                  {userProfile.liveSelfiePhoto ? 'Captured ✓' : 'Mandatory'}
+                </SaathText>
+              </View>
+              <SaathText variant="caption" style={{ marginBottom: 12 }}>
+                Take a quick live selfie using our Snapchat-style camera filters to verify your profile and unlock matches.
+              </SaathText>
+
+              {userProfile.liveSelfiePhoto ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 }}>
+                  <View
+                    style={{
+                      width: 84,
+                      height: 108,
+                      borderRadius: 16,
+                      overflow: 'hidden',
+                      position: 'relative',
+                      backgroundColor: colors.soft,
+                    }}
+                  >
+                    <Image
+                      source={{ uri: userProfile.liveSelfiePhoto }}
+                      style={{ width: '100%', height: '100%' }}
+                    />
+                    {(() => {
+                      const f = SELFIE_FILTERS.find(
+                        (item) => item.id === userProfile.liveSelfieFilter,
+                      );
+                      if (!f || f.overlayColor === 'transparent') return null;
+                      return (
+                        <View
+                          pointerEvents="none"
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            backgroundColor: f.overlayColor,
+                          }}
+                        />
+                      );
+                    })()}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <SaathText variant="bodySemibold">Live Selfie Ready</SaathText>
+                    <SaathText variant="caption" color={colors.purple} style={{ marginTop: 2 }}>
+                      Filter: {userProfile.liveSelfieFilter || 'Natural'}
+                    </SaathText>
+                  </View>
+                </View>
+              ) : null}
+
+              <SaathButton
+                label={
+                  userProfile.liveSelfiePhoto
+                    ? 'Retake Live Selfie (with Filters)'
+                    : 'Take Mandatory Live Selfie'
+                }
+                variant={userProfile.liveSelfiePhoto ? 'ghost' : 'primary'}
+                size="sm"
+                leftIcon={
+                  <Camera
+                    size={16}
+                    color={userProfile.liveSelfiePhoto ? colors.purple : '#FFFFFF'}
+                  />
+                }
+                onPress={() => setLiveSelfieOpen(true)}
+              />
+
+              {errors.liveSelfieCaptured?.message ? (
+                <SaathText variant="caption" color={colors.rose} style={{ marginTop: 6 }}>
+                  {errors.liveSelfieCaptured.message}
+                </SaathText>
+              ) : null}
+            </View>
+
             <View
               style={{
                 backgroundColor: colors.bg,
@@ -703,10 +834,10 @@ export default function RegisterWizardScreen() {
               }}
             >
               <SaathText variant="bodySemibold" style={{ marginBottom: 4 }}>
-                Profile Photos ({userProfile.photos.length})
+                Additional Gallery Photos ({userProfile.photos.length})
               </SaathText>
               <SaathText variant="caption" style={{ marginBottom: 12 }}>
-                Profiles with a clear, smiling photo receive significantly higher family responses.
+                Add extra photos from your gallery so families can get to know you better.
               </SaathText>
 
               {userProfile.photos.length > 0 ? (
@@ -743,28 +874,14 @@ export default function RegisterWizardScreen() {
                 </View>
               ) : null}
 
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <SaathButton
-                    label="Choose Photo"
-                    variant="ghost"
-                    size="sm"
-                    loading={picking}
-                    leftIcon={<ImagePlus size={16} color={colors.purple} />}
-                    onPress={() => handleAddPhoto('library')}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <SaathButton
-                    label="Take Photo"
-                    variant="outline"
-                    size="sm"
-                    loading={picking}
-                    leftIcon={<Camera size={16} color={colors.purple} />}
-                    onPress={() => handleAddPhoto('camera')}
-                  />
-                </View>
-              </View>
+              <SaathButton
+                label="Add Gallery Photo"
+                variant="ghost"
+                size="sm"
+                loading={picking}
+                leftIcon={<ImagePlus size={16} color={colors.purple} />}
+                onPress={handleAddPhoto}
+              />
             </View>
 
             <View
@@ -892,6 +1009,12 @@ export default function RegisterWizardScreen() {
           </View>
         </View>
       </Animated.View>
+
+      <LiveSelfieModal
+        visible={liveSelfieOpen}
+        onClose={() => setLiveSelfieOpen(false)}
+        onCapture={handleLiveSelfieCaptured}
+      />
     </ScreenContainer>
   );
 }

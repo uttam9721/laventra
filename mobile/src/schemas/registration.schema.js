@@ -11,8 +11,8 @@ export const step1Schema = z.object({
     dob: z
         .string()
         .trim()
-        .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format (e.g. 1997-08-15)')
-        .refine(isAtLeast18, 'Minimum age must be 18 years (and valid date)'),
+        .regex(/^\d{2}-\d{2}-\d{4}$/, 'Use DD-MM-YYYY format (e.g. 15-08-1997)')
+        .refine(isAtLeast18, 'Minimum age must be 18 years (and valid calendar date)'),
     height: z.string().min(2, 'Please select height'),
     city: z.string().trim().min(2, 'Please enter your city'),
     maritalStatus: z.enum(['Never married', 'Divorced', 'Widowed']),
@@ -82,6 +82,9 @@ export const step6Schema = z
     path: ['partnerAgeMax'],
 });
 export const step7Schema = z.object({
+    liveSelfieCaptured: z
+        .boolean()
+        .refine((v) => v === true, 'Live selfie is mandatory to create your profile'),
     consentAccepted: z
         .boolean()
         .refine((v) => v === true, 'Please accept the profile authenticity & privacy consent'),

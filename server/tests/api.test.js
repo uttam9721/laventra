@@ -129,6 +129,29 @@ describe('SAATH Backend Integration Suite', () => {
     const plansRes = await reqJson('/subscriptions/plans');
     assert.equal(plansRes.status, 200);
     assert.equal(plansRes.body.data.length, 4);
+    assert.equal(plansRes.body.meta.gateway, 'stripe');
+
+    const piRes = await reqJson('/subscriptions/create-payment-intent', {
+      method: 'POST',
+      body: JSON.stringify({ tier: 'gold' }),
+    });
+    assert.equal(piRes.status, 201);
+    assert.equal(piRes.body.data.amountInr, 99);
+    assert.ok(piRes.body.data.paymentIntentId);
+
+    const confirmRes = await reqJson('/subscriptions/confirm-payment', {
+      method: 'POST',
+      body: JSON.stringify({
+        tier: 'gold',
+        paymentIntentId: piRes.body.data.paymentIntentId,
+      }),
+    });
+    assert.equal(confirmRes.status, 200);
+    assert.equal(confirmRes.body.data.currentTier, 'gold');
+
+    const histRes = await reqJson('/subscriptions/history');
+    assert.equal(histRes.status, 200);
+    assert.equal(histRes.body.data.length, 1);
 
     const notifRes = await reqJson('/notifications');
     assert.equal(notifRes.status, 200);

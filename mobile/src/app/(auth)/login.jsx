@@ -11,14 +11,15 @@ import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { ENV } from '@/constants/env';
 import { COUNTRY_CODES } from '@/constants/options';
+import { useApi } from '@/context/ApiContext';
 import { phoneLoginSchema } from '@/schemas';
-import { authService } from '@/services/auth.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/theme/typography';
 import { safeGoBack } from '@/utils/navigation';
 export default function LoginScreen() {
     const { colors } = useAppTheme();
+    const { sendOtp } = useApi();
     const pendingPhone = useAppStore((s) => s.pendingPhone);
     const pendingDialCode = useAppStore((s) => s.pendingDialCode);
     const setPendingPhone = useAppStore((s) => s.setPendingPhone);
@@ -44,7 +45,7 @@ export default function LoginScreen() {
         }
         setLoading(true);
         try {
-            const res = await authService.sendOtp({
+            const res = await sendOtp({
                 dialCode: selectedCountry.dialCode,
                 phone: digits,
             });

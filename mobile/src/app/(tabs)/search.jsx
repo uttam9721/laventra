@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Search as SearchIcon, SlidersHorizontal, X } from 'lucide-react-native';
@@ -9,6 +9,7 @@ import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { FilterBottomSheet } from '@/components/modals/FilterBottomSheet';
 import { ENV } from '@/constants/env';
 import { RELIGION_OPTIONS } from '@/constants/options';
+import { useApi } from '@/context/ApiContext';
 import { matchService } from '@/services/match.service';
 import { DEFAULT_SEARCH_FILTERS, useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -16,6 +17,7 @@ import { FONT_FAMILIES } from '@/theme/typography';
 
 export default function SearchScreen() {
   const { colors } = useAppTheme();
+  const { searchMatches, useMockApi } = useApi();
   const userProfile = useAppStore((s) => s.userProfile);
   const remoteCandidates = useAppStore((s) => s.remoteCandidates);
   const filters = useAppStore((s) => s.searchFilters);
@@ -28,8 +30,27 @@ export default function SearchScreen() {
   const sendInterest = useAppStore((s) => s.sendInterest);
 
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [serverResults, setServerResults] = useState(null);
+
+  useEffect(() => {
+    if (useMockApi) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const res = await searchMatches(filters);
+      if (active && res?.success && Array.isArray(res.data)) {
+        setServerResults(res.data);
+      }
+    }, 260);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [filters, useMockApi, searchMatches]);
 
   const results = useMemo(() => {
+    if (!ENV.USE_MOCK_API && Array.isArray(serverResults)) {
+      return serverResults.filter((p) => !blockedIds.includes(p.id));
+    }
     if (!ENV.USE_MOCK_API && remoteCandidates.length > 0) {
       const q = filters.query.trim().toLowerCase();
       const cityFilter = filters.city.trim().toLowerCase();
@@ -55,7 +76,7 @@ export default function SearchScreen() {
       });
     }
     return matchService.searchProfiles(filters, userProfile, blockedIds);
-  }, [remoteCandidates, filters, userProfile, blockedIds]);
+  }, [serverResults, remoteCandidates, filters, userProfile, blockedIds]);
 
   const sentIds = useMemo(
     () =>

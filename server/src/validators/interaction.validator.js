@@ -21,10 +21,21 @@ const selectPlanSchema = z.object({
   tier: z.enum(['free', 'silver', 'gold', 'premium']),
 });
 
+const createPaymentIntentSchema = z.object({
+  tier: z.enum(['free', 'silver', 'gold', 'premium']),
+});
+
+const confirmPaymentSchema = z.object({
+  tier: z.enum(['free', 'silver', 'gold', 'premium']),
+  paymentIntentId: z.string().min(1),
+});
+
 module.exports = {
   sendInterestSchema,
   respondInterestSchema,
   sendMessageSchema,
   reportSchema,
   selectPlanSchema,
+  createPaymentIntentSchema,
+  confirmPaymentSchema,
 };

@@ -35,6 +35,9 @@ async function bootstrap() {
             : `Local Dev Fallback (OTP=${env.DEV_OTP_CODE})`
       }`,
     );
+    if (env.twilioConfigError) {
+      logger.error('Twilio configuration issue', { issue: env.twilioConfigError });
+    }
   });
 
   const shutdown = async (signal) => {

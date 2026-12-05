@@ -17,6 +17,7 @@ import { SaathLogo } from '@/components/common/SaathLogo';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ENV } from '@/constants/env';
+import { useApi } from '@/context/ApiContext';
 import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -24,6 +25,7 @@ import { calculateProfileCompletion } from '@/utils/matching';
 
 export default function HomeDiscoverScreen() {
   const { colors } = useAppTheme();
+  const { serverStatus, isSyncing, refreshData } = useApi();
   const userProfile = useAppStore((s) => s.userProfile);
   const remoteCandidates = useAppStore((s) => s.remoteCandidates);
   const shortlistedIds = useAppStore((s) => s.shortlistedIds);
@@ -78,6 +80,8 @@ export default function HomeDiscoverScreen() {
         data={matches}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
+        refreshing={isSyncing}
+        onRefresh={refreshData}
         contentContainerStyle={{ paddingBottom: 24 }}
         ListHeaderComponent={
           <View>
@@ -93,7 +97,7 @@ export default function HomeDiscoverScreen() {
               <View>
                 <SaathLogo />
                 <SaathText variant="muted" style={{ fontSize: 13.5, marginTop: 1 }}>
-                  Namaste, {firstName}
+                  Namaste, {firstName} · {isSyncing ? 'Syncing...' : serverStatus === 'online' ? 'Live API' : 'Local Mode'}
                 </SaathText>
               </View>
 

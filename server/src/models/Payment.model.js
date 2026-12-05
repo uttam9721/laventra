@@ -1,0 +1,26 @@
+const mongoose = require('mongoose');
+const { MEMBERSHIP_TIERS } = require('../constants/enums');
+
+const paymentSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    tier: { type: String, enum: MEMBERSHIP_TIERS, required: true },
+    amountInr: { type: Number, required: true, min: 0 },
+    currency: { type: String, default: 'inr' },
+    stripePaymentIntentId: { type: String, required: true, unique: true, index: true },
+    stripeCustomerId: { type: String },
+    status: {
+      type: String,
+      enum: ['requires_payment_method', 'processing', 'succeeded', 'failed'],
+      default: 'requires_payment_method',
+    },
+    mode: {
+      type: String,
+      enum: ['stripe_live', 'stripe_test_fallback'],
+      default: 'stripe_test_fallback',
+    },
+  },
+  { timestamps: true },
+);
+
+module.exports = mongoose.model('Payment', paymentSchema);

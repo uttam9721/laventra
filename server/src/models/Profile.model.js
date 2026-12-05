@@ -50,6 +50,8 @@ const profileSchema = new mongoose.Schema(
     partnerEducation: { type: String, default: 'Graduate' },
     partnerSummary: { type: String, default: '' },
     photos: { type: [String], default: [] },
+    liveSelfiePhoto: { type: String, default: '' },
+    liveSelfieFilter: { type: String, default: 'Natural' },
     verificationStatus: {
       type: String,
       enum: VERIFICATION_STATUSES,

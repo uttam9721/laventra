@@ -2,11 +2,28 @@ const express = require('express');
 const subNotifController = require('../controllers/subscriptionNotification.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
 const { validate } = require('../middlewares/validate.middleware');
-const { selectPlanSchema } = require('../validators/interaction.validator');
+const {
+  confirmPaymentSchema,
+  createPaymentIntentSchema,
+  selectPlanSchema,
+} = require('../validators/interaction.validator');
 
 const router = express.Router();
 
 router.get('/subscriptions/plans', subNotifController.getPlans);
+router.post(
+  '/subscriptions/create-payment-intent',
+  requireAuth,
+  validate(createPaymentIntentSchema),
+  subNotifController.createStripePaymentIntent,
+);
+router.post(
+  '/subscriptions/confirm-payment',
+  requireAuth,
+  validate(confirmPaymentSchema),
+  subNotifController.confirmStripePayment,
+);
+router.get('/subscriptions/history', requireAuth, subNotifController.getPaymentHistory);
 router.post(
   '/subscriptions/select',
   requireAuth,

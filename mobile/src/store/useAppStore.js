@@ -44,6 +44,8 @@ export const DEFAULT_USER_PROFILE = {
   partnerCity: '',
   partnerEducation: 'Graduate',
   photos: [],
+  liveSelfiePhoto: '',
+  liveSelfieFilter: 'Natural',
   verificationStatus: 'unverified',
   consentAccepted: false,
   onboardingCompleted: false,
@@ -117,9 +119,9 @@ export const useAppStore = create((set, get) => ({
   skippedIds: [],
   blockedIds: [],
   reportedIds: [],
-  interests: INITIAL_DEMO_INTERESTS,
-  chatThreads: INITIAL_DEMO_CHATS,
-  notifications: INITIAL_DEMO_NOTIFICATIONS,
+  interests: ENV.USE_MOCK_API ? INITIAL_DEMO_INTERESTS : [],
+  chatThreads: ENV.USE_MOCK_API ? INITIAL_DEMO_CHATS : [],
+  notifications: ENV.USE_MOCK_API ? INITIAL_DEMO_NOTIFICATIONS : [],
   subscription: {
     currentTier: 'free',
     isDemoPlan: true,
@@ -140,13 +142,13 @@ export const useAppStore = create((set, get) => ({
           session,
           userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile ?? {}) },
           registrationStep: parsed.registrationStep ?? 0,
-          shortlistedIds: parsed.shortlistedIds ?? ['p1', 'p4'],
+          shortlistedIds: parsed.shortlistedIds ?? (ENV.USE_MOCK_API ? ['p1', 'p4'] : []),
           skippedIds: parsed.skippedIds ?? [],
           blockedIds: parsed.blockedIds ?? [],
           reportedIds: parsed.reportedIds ?? [],
-          interests: parsed.interests ?? INITIAL_DEMO_INTERESTS,
-          chatThreads: parsed.chatThreads ?? INITIAL_DEMO_CHATS,
-          notifications: parsed.notifications ?? INITIAL_DEMO_NOTIFICATIONS,
+          interests: parsed.interests ?? (ENV.USE_MOCK_API ? INITIAL_DEMO_INTERESTS : []),
+          chatThreads: parsed.chatThreads ?? (ENV.USE_MOCK_API ? INITIAL_DEMO_CHATS : []),
+          notifications: parsed.notifications ?? (ENV.USE_MOCK_API ? INITIAL_DEMO_NOTIFICATIONS : []),
           subscription: parsed.subscription ?? { currentTier: 'free', isDemoPlan: true },
           privacy: { ...DEFAULT_PRIVACY, ...(parsed.privacy ?? {}) },
           notificationPrefs: {
@@ -366,27 +368,58 @@ export const useAppStore = create((set, get) => ({
       return;
     }
     const now = new Date().toISOString();
+    const reverseReceived = get().interests.find(
+      (item) =>
+        item.profileId === profileId &&
+        item.direction === 'received' &&
+        item.status !== 'declined',
+    );
+    const isLocalMatch = Boolean(reverseReceived);
     const newInterest = {
       id: `int_sent_${profileId}_${Date.now()}`,
       profileId,
       direction: 'sent',
-      status: 'pending',
+      status: isLocalMatch ? 'accepted' : 'pending',
       note,
       createdAt: now,
       updatedAt: now,
     };
+    const updatedInterests = [
+      newInterest,
+      ...get().interests.map((item) =>
+        reverseReceived && item.id === reverseReceived.id
+          ? { ...item, status: 'accepted', updatedAt: now }
+          : item,
+      ),
+    ];
     set({
-      interests: [newInterest, ...get().interests],
-      toastMessage: 'Interest sent! Waiting for their response.',
+      interests: updatedInterests,
+      toastMessage: isLocalMatch
+        ? "It's a Match! You both liked each other."
+        : 'Interest sent! Waiting for their response.',
     });
+    if (isLocalMatch) {
+      get().ensureChatThread(profileId);
+    }
     persistState(get());
     matchService.sendInterestRemote(profileId, note).then((res) => {
       if (res?.success && res.data?.id && !ENV.USE_MOCK_API) {
+        const isRemoteMatch = Boolean(res.data.isMatch || res.data.status === 'accepted');
         set({
           interests: get().interests.map((item) =>
-            item.id === newInterest.id ? res.data : item,
+            item.id === newInterest.id
+              ? res.data
+              : isRemoteMatch && item.profileId === profileId
+                ? { ...item, status: 'accepted' }
+                : item,
           ),
+          ...(isRemoteMatch
+            ? { toastMessage: "It's a Match! You both liked each other." }
+            : {}),
         });
+        if (isRemoteMatch) {
+          get().syncWithServer();
+        }
         persistState(get());
       }
     }).catch(() => {});

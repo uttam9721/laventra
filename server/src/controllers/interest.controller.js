@@ -52,13 +52,72 @@ const sendInterest = asyncHandler(async (req, res) => {
     });
   }
 
+  const myProfile = await Profile.findOne({ userId: req.user._id });
+  const reverseReceived = await Interest.findOne({
+    userId: req.user._id,
+    profileId: targetProfileId,
+    direction: 'received',
+    status: { $ne: 'declined' },
+  });
+  const reverseSent =
+    myProfile && profile.userId
+      ? await Interest.findOne({
+          userId: profile.userId,
+          profileId: myProfile._id,
+          direction: 'sent',
+          status: { $ne: 'declined' },
+        })
+      : null;
+
+  const isMutualMatch = Boolean(reverseReceived || reverseSent);
+
   const created = await Interest.create({
     userId: req.user._id,
     profileId: targetProfileId,
     direction: 'sent',
-    status: 'pending',
+    status: isMutualMatch ? 'accepted' : 'pending',
     note,
   });
+
+  if (isMutualMatch) {
+    if (reverseReceived) {
+      reverseReceived.status = 'accepted';
+      await reverseReceived.save();
+    }
+    if (reverseSent) {
+      reverseSent.status = 'accepted';
+      await reverseSent.save();
+    }
+
+    let thread = await ChatThread.findOne({
+      userId: req.user._id,
+      profileId: targetProfileId,
+    });
+    if (!thread) {
+      thread = await ChatThread.create({
+        userId: req.user._id,
+        profileId: targetProfileId,
+        unreadCount: 1,
+        lastMessage: `It's a Match! You and ${profile.fullName} liked each other.`,
+        lastMessageAt: new Date(),
+      });
+      await Message.create({
+        threadId: thread._id,
+        sender: 'them',
+        text: `Namaste! We matched on Laventra. Would love to connect with you and your family.`,
+        read: false,
+      });
+    }
+
+    await Notification.create({
+      userId: req.user._id,
+      type: 'accepted_interest',
+      title: "It's a Match!",
+      body: `You and ${profile.fullName} liked each other. Start chatting in Matches or Inbox!`,
+      profileId: targetProfileId,
+      read: false,
+    });
+  }
 
   res.status(201).json({
     success: true,
@@ -67,6 +126,7 @@ const sendInterest = asyncHandler(async (req, res) => {
       profileId: String(created.profileId),
       direction: created.direction,
       status: created.status,
+      isMatch: isMutualMatch,
       note: created.note,
       createdAt: created.createdAt.toISOString(),
       updatedAt: created.updatedAt.toISOString(),

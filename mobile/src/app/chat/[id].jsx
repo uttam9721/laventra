@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowLeft, Send } from 'lucide-react-native';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar';
 import { SaathText } from '@/components/common/SaathText';
+import { ENV } from '@/constants/env';
 import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -32,6 +34,7 @@ export default function ChatThreadScreen() {
   const sendMessage = useAppStore((s) => s.sendMessage);
 
   const [draft, setDraft] = useState('');
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const listRef = useRef(null);
 
   const profile = matchService.getProfileById(profileId, remoteCandidates);
@@ -42,6 +45,22 @@ export default function ChatThreadScreen() {
     const threadId = ensureChatThread(profile.id);
     markThreadRead(threadId);
   }, [profile, ensureChatThread, markThreadRead]);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+      setTimeout(() => {
+        listRef.current?.scrollToEnd({ animated: true });
+      }, 60);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const messages = thread?.messages ?? [];
 
@@ -69,6 +88,8 @@ export default function ChatThreadScreen() {
       </SafeAreaView>
     );
   }
+
+  const chatModeLabel = ENV.USE_MOCK_API ? 'Demo Chat' : 'Laventra Chat';
 
   return (
     <SafeAreaView
@@ -118,8 +139,13 @@ export default function ChatThreadScreen() {
             <SaathText variant="bodySemibold" numberOfLines={1}>
               {profile.name}
             </SaathText>
-            <SaathText variant="caption" color={profile.online ? colors.success : colors.muted}>
-              {profile.online ? 'Online · Demo Chat' : `${profile.lastActive} · Demo Chat`}
+            <SaathText
+              variant="caption"
+              color={profile.online ? colors.success : colors.muted}
+            >
+              {profile.online
+                ? `Online · ${chatModeLabel}`
+                : `${profile.lastActive} · ${chatModeLabel}`}
             </SaathText>
           </View>
         </Pressable>
@@ -127,16 +153,23 @@ export default function ChatThreadScreen() {
 
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: colors.bg }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
         <FlatList
           ref={listRef}
           data={messages}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: 16,
+            gap: 10,
+            flexGrow: 1,
+            justifyContent: 'flex-end',
+          }}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
           renderItem={({ item }) => {
             const isMe = item.sender === 'me';
             return (
@@ -181,7 +214,7 @@ export default function ChatThreadScreen() {
             gap: 10,
             paddingHorizontal: 14,
             paddingTop: 10,
-            paddingBottom: Math.max(insets.bottom, 12),
+            paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 12),
             backgroundColor: colors.surface,
             borderTopWidth: 1,
             borderTopColor: colors.border,

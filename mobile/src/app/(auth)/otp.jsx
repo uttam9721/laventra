@@ -8,17 +8,17 @@ import { SaathButton } from '@/components/common/SaathButton';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ENV } from '@/constants/env';
+import { useApi } from '@/context/ApiContext';
 import { otpVerifySchema } from '@/schemas';
-import { authService } from '@/services/auth.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/theme/typography';
 import { safeGoBack } from '@/utils/navigation';
 export default function OtpScreen() {
     const { colors } = useAppTheme();
+    const { sendOtp, verifyOtp } = useApi();
     const pendingPhone = useAppStore((s) => s.pendingPhone);
     const pendingDialCode = useAppStore((s) => s.pendingDialCode);
-    const onboardingCompleted = useAppStore((s) => s.userProfile.onboardingCompleted);
     const applyAuthLoginPayload = useAppStore((s) => s.applyAuthLoginPayload);
     const showToast = useAppStore((s) => s.showToast);
     const [verifying, setVerifying] = useState(false);
@@ -39,7 +39,7 @@ export default function OtpScreen() {
             return;
         setResending(true);
         try {
-            await authService.sendOtp({
+            await sendOtp({
                 dialCode: pendingDialCode,
                 phone: pendingPhone || '9876543210',
             });
@@ -53,11 +53,11 @@ export default function OtpScreen() {
     const onSubmit = async (values) => {
         setVerifying(true);
         try {
-            const res = await authService.verifyOtp({
+            const res = await verifyOtp({
                 dialCode: pendingDialCode,
                 phone: pendingPhone || '9876543210',
                 otp: values.otp,
-            }, onboardingCompleted);
+            });
             if (!res.success) {
                 setError('otp', {
                     message: res.error?.message ?? `Incorrect OTP. Demo OTP is ${ENV.DEMO_OTP}.`,
@@ -106,31 +106,29 @@ export default function OtpScreen() {
         OTP daalein
       </SaathText>
       <SaathText variant="muted" style={{ marginBottom: 18 }}>
-        Sent to {pendingDialCode} {pendingPhone || '9876543210'}. This is a frontend demo — enter{' '}
-        <SaathText variant="bodySemibold" color={colors.rose}>
-          {ENV.DEMO_OTP}
-        </SaathText>{' '}
-        to continue.
+        Enter the 4-digit OTP sent via SMS to {pendingDialCode} {pendingPhone || '9876543210'}.
       </SaathText>
 
-      <Pressable onPress={() => setValue('otp', ENV.DEMO_OTP, { shouldValidate: true })} style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            alignSelf: 'flex-start',
-            backgroundColor: colors.soft,
-            paddingHorizontal: 12,
-            paddingVertical: 7,
-            borderRadius: 99,
-            marginBottom: 20,
-            borderWidth: 1,
-            borderColor: colors.border,
-        }}>
-        <Sparkles size={14} color={colors.rose}/>
-        <SaathText variant="caption" color={colors.purple}>
-          Tap to autofill Demo OTP ({ENV.DEMO_OTP})
-        </SaathText>
-      </Pressable>
+      {ENV.USE_MOCK_API ? (
+        <Pressable onPress={() => setValue('otp', ENV.DEMO_OTP, { shouldValidate: true })} style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              alignSelf: 'flex-start',
+              backgroundColor: colors.soft,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 99,
+              marginBottom: 20,
+              borderWidth: 1,
+              borderColor: colors.border,
+          }}>
+          <Sparkles size={14} color={colors.rose}/>
+          <SaathText variant="caption" color={colors.purple}>
+            Tap to autofill Demo OTP ({ENV.DEMO_OTP})
+          </SaathText>
+        </Pressable>
+      ) : null}
 
       <Controller control={control} name="otp" render={({ field: { value, onChange } }) => (<View style={{ marginBottom: 16 }}>
             <TextInput value={value} onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} placeholder="• • • •" placeholderTextColor={colors.muted} style={{

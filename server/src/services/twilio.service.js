@@ -9,7 +9,13 @@ let twilioClient = null;
 
 function getTwilioClient() {
   if (!twilioClient && (env.hasTwilioVerify || env.hasTwilioSms)) {
-    twilioClient = twilio(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN);
+    if (env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET) {
+      twilioClient = twilio(env.TWILIO_API_KEY_SID, env.TWILIO_API_KEY_SECRET, {
+        accountSid: env.TWILIO_ACCOUNT_SID,
+      });
+    } else {
+      twilioClient = twilio(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN);
+    }
   }
   return twilioClient;
 }
@@ -35,9 +41,9 @@ function formatE164(dialCode, phone) {
 
 /**
  * Industry-standard Twilio OTP service:
- * 1. If TWILIO_VERIFY_SERVICE_SID is configured -> uses Twilio Verify v2 API.
- * 2. Else if TWILIO_PHONE_NUMBER is configured -> sends Programmable SMS with hashed OTP in MongoDB TTL collection.
- * 3. Else if TWILIO_DEV_FALLBACK=true in development -> stores hashed DEV_OTP_CODE (1234) so local dev/testing works without paid keys.
+ * 1. Validates Twilio credentials format cleanly.
+ * 2. Uses Twilio Verify v2 (VA...) if configured, else Twilio Programmable SMS (+1...).
+ * 3. In development with TWILIO_DEV_FALLBACK=true and no partial misconfigured keys, falls back to DEV_OTP_CODE.
  */
 async function sendOtp({ dialCode, phone }) {
   const e164Phone = formatE164(dialCode, phone);
@@ -46,40 +52,62 @@ async function sendOtp({ dialCode, phone }) {
   await OtpSession.deleteMany({ e164Phone });
 
   if (env.hasTwilioVerify) {
-    const client = getTwilioClient();
-    await client.verify.v2
-      .services(env.TWILIO_VERIFY_SERVICE_SID)
-      .verifications.create({ to: e164Phone, channel: 'sms' });
+    try {
+      const client = getTwilioClient();
+      await client.verify.v2
+        .services(env.TWILIO_VERIFY_SERVICE_SID)
+        .verifications.create({ to: e164Phone, channel: 'sms' });
 
-    await OtpSession.create({
-      e164Phone,
-      channel: 'twilio_verify',
-      expiresAt,
-    });
+      await OtpSession.create({
+        e164Phone,
+        channel: 'twilio_verify',
+        expiresAt,
+      });
 
-    logger.info('OTP dispatched via Twilio Verify', { to: e164Phone });
-    return { channel: 'twilio_verify', expiresInSeconds: env.OTP_TTL_SECONDS };
+      logger.info('OTP dispatched via Twilio Verify', { to: e164Phone });
+      return { channel: 'twilio_verify', expiresInSeconds: env.OTP_TTL_SECONDS };
+    } catch (err) {
+      logger.error('Twilio Verify dispatch failed', { message: err.message });
+      throw new ApiError(
+        502,
+        'TWILIO_DELIVERY_FAILED',
+        `Twilio Verify error: ${err.message}`,
+      );
+    }
   }
 
   if (env.hasTwilioSms) {
-    const otpCode = generateNumericOtp(4);
-    const client = getTwilioClient();
+    try {
+      const otpCode = generateNumericOtp(4);
+      const client = getTwilioClient();
 
-    await client.messages.create({
-      body: `Your Laventra verification OTP is ${otpCode}. Valid for ${Math.round(env.OTP_TTL_SECONDS / 60)} minutes. Do not share with anyone.`,
-      from: env.TWILIO_PHONE_NUMBER,
-      to: e164Phone,
-    });
+      await client.messages.create({
+        body: `Your Laventra verification OTP is ${otpCode}. Valid for ${Math.round(env.OTP_TTL_SECONDS / 60)} minutes. Do not share with anyone.`,
+        from: env.TWILIO_PHONE_NUMBER,
+        to: e164Phone,
+      });
 
-    await OtpSession.create({
-      e164Phone,
-      otpHash: hashOtp(otpCode, e164Phone),
-      channel: 'twilio_sms',
-      expiresAt,
-    });
+      await OtpSession.create({
+        e164Phone,
+        otpHash: hashOtp(otpCode, e164Phone),
+        channel: 'twilio_sms',
+        expiresAt,
+      });
 
-    logger.info('OTP dispatched via Twilio SMS', { to: e164Phone });
-    return { channel: 'twilio_sms', expiresInSeconds: env.OTP_TTL_SECONDS };
+      logger.info('OTP dispatched via Twilio SMS', { to: e164Phone });
+      return { channel: 'twilio_sms', expiresInSeconds: env.OTP_TTL_SECONDS };
+    } catch (err) {
+      logger.error('Twilio SMS dispatch failed', { message: err.message });
+      throw new ApiError(
+        502,
+        'TWILIO_DELIVERY_FAILED',
+        `Twilio SMS error: ${err.message}`,
+      );
+    }
+  }
+
+  if (env.twilioConfigError && !env.TWILIO_DEV_FALLBACK) {
+    throw new ApiError(503, 'TWILIO_CONFIG_INVALID', env.twilioConfigError);
   }
 
   if (!env.TWILIO_DEV_FALLBACK || env.NODE_ENV === 'production') {
@@ -90,6 +118,16 @@ async function sendOtp({ dialCode, phone }) {
     );
   }
 
+  if (env.twilioConfigError) {
+    logger.warn('Twilio key format issue — falling back to DEV OTP', {
+      issue: env.twilioConfigError,
+    });
+  } else {
+    logger.warn('Twilio keys not set — using local DEV fallback OTP', {
+      to: e164Phone,
+    });
+  }
+
   const devOtp = env.DEV_OTP_CODE;
   await OtpSession.create({
     e164Phone,
@@ -98,15 +136,12 @@ async function sendOtp({ dialCode, phone }) {
     expiresAt,
   });
 
-  logger.warn('Twilio keys not set — using local DEV fallback OTP', {
-    to: e164Phone,
-    devOtp,
-  });
-
   return {
     channel: 'dev_fallback',
     expiresInSeconds: env.OTP_TTL_SECONDS,
-    demoHint: `Dev OTP is ${devOtp} (configure TWILIO_* in server/.env for live SMS)`,
+    demoHint: env.twilioConfigError
+      ? `Twilio needs AC.../VA... keys (using Dev OTP ${devOtp} meanwhile)`
+      : `Dev OTP is ${devOtp}`,
   };
 }
 

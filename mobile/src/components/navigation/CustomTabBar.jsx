@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
   Compass,
+  HeartHandshake,
   MessageCircleHeart,
   Search,
   UserRound,
@@ -16,6 +17,7 @@ import { FONT_FAMILIES } from '@/theme/typography';
 const TAB_CONFIG = {
   index: { label: 'Home', Icon: Compass },
   search: { label: 'Search', Icon: Search },
+  matches: { label: 'Matches', Icon: HeartHandshake },
   shortlist: { label: 'Shortlist', Icon: Bookmark },
   inbox: { label: 'Inbox', Icon: MessageCircleHeart },
   profile: { label: 'Profile', Icon: UserRound },

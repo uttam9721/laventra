@@ -12,12 +12,11 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   }).select('profileId');
 
   const excludedIds = excluded.map((e) => e.profileId);
-  const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
 
   const candidates = await Profile.find({
     _id: { $nin: excludedIds },
     userId: { $ne: req.user._id },
-    gender: targetGender,
+    gender: 'Female',
     onboardingCompleted: true,
   }).limit(50);
 
@@ -58,6 +57,7 @@ const searchProfiles = asyncHandler(async (req, res) => {
   const filter = {
     _id: { $nin: blockedIds },
     userId: { $ne: req.user._id },
+    gender: 'Female',
     onboardingCompleted: true,
   };
 

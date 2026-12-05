@@ -54,6 +54,19 @@
         {
           "color": "#C2185B"
         }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.laventra.matrimonial",
+          "enableGooglePay": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Laventra to access your camera for live selfie verification with filters."
+        }
       ]
     ]
   }

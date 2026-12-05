@@ -10,8 +10,62 @@ export const subscriptionService = {
     return {
       success: true,
       data: MEMBERSHIP_PLANS,
+      meta: { gateway: 'stripe', stripeConfigured: false },
       timestamp: new Date().toISOString(),
     };
+  },
+
+  async createPaymentIntent(tier) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/subscriptions/create-payment-intent', {
+        method: 'POST',
+        body: JSON.stringify({ tier }),
+      });
+    }
+
+    const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+    const id = `pi_mock_${Date.now()}`;
+    return {
+      success: true,
+      data: {
+        mode: 'stripe_test_fallback',
+        tier,
+        amountInr: plan?.priceMonthlyInr ?? 0,
+        currency: 'inr',
+        paymentIntentId: id,
+        clientSecret: `${id}_secret_mock`,
+        demoHint: 'Local offline Stripe test preview',
+      },
+      timestamp: new Date().toISOString(),
+    };
+  },
+
+  async confirmPayment(tier, paymentIntentId) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/subscriptions/confirm-payment', {
+        method: 'POST',
+        body: JSON.stringify({ tier, paymentIntentId }),
+      });
+    }
+
+    return {
+      success: true,
+      data: {
+        currentTier: tier,
+        activatedAt: new Date().toISOString(),
+        paymentIntentId,
+        paymentStatus: 'succeeded',
+        isDemoPlan: true,
+      },
+      timestamp: new Date().toISOString(),
+    };
+  },
+
+  async getPaymentHistory() {
+    if (ENV.USE_MOCK_API) {
+      return { success: true, data: [] };
+    }
+    return apiClient.request('/subscriptions/history');
   },
 
   async selectDemoPlan(tier) {
@@ -28,7 +82,6 @@ export const subscriptionService = {
         activatedAt: new Date().toISOString(),
         isDemoPlan: true,
       },
-      message: `${tier.toUpperCase()} demo plan preview activated (no payment charged).`,
       timestamp: new Date().toISOString(),
     };
   },

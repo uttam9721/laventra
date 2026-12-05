@@ -4,6 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { env } = require('./config/env');
+const { stripeWebhook } = require('./controllers/subscriptionNotification.controller');
 const { errorHandler, notFoundHandler } = require('./middlewares/error.middleware');
 const { apiLimiter } = require('./middlewares/rateLimit.middleware');
 const { UPLOAD_DIR } = require('./middlewares/upload.middleware');
@@ -21,6 +22,14 @@ function createApp() {
     }),
   );
   app.use(compression());
+
+  // Stripe webhook requires raw body for signature verification before express.json()
+  app.post(
+    '/api/v1/subscriptions/webhook',
+    express.raw({ type: 'application/json' }),
+    stripeWebhook,
+  );
+
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true }));
 
