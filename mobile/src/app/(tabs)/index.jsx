@@ -34,9 +34,9 @@ export default function HomeDiscoverScreen() {
   const toggleShortlist = useAppStore((s) => s.toggleShortlist);
   const skipProfile = useAppStore((s) => s.skipProfile);
   const sendInterest = useAppStore((s) => s.sendInterest);
+  const resetSkipped = useAppStore((s) => s.resetSkipped);
   const setRegistrationStep = useAppStore((s) => s.setRegistrationStep);
   const setIsEditingFromProfile = useAppStore((s) => s.setIsEditingFromProfile);
-  const showToast = useAppStore((s) => s.showToast);
 
   const firstName = (userProfile.fullName || 'Member').trim().split(' ')[0];
   const completionPct = calculateProfileCompletion(userProfile);
@@ -336,10 +336,7 @@ export default function HomeDiscoverScreen() {
                   label="Reset Skipped Profiles"
                   variant="ghost"
                   leftIcon={<RotateCcw size={15} color={colors.purple} />}
-                  onPress={() => {
-                    useAppStore.setState({ skippedIds: [] });
-                    showToast('Skipped profiles restored');
-                  }}
+                  onPress={resetSkipped}
                 />
               </View>
             ) : null}
