@@ -103,10 +103,10 @@ export default function OtpScreen() {
       </View>
 
       <SaathText variant="h1" style={{ marginBottom: 6 }}>
-        OTP daalein
+        Enter OTP
       </SaathText>
       <SaathText variant="muted" style={{ marginBottom: 18 }}>
-        Enter the 4-digit OTP sent via SMS to {pendingDialCode} {pendingPhone || '9876543210'}.
+        Enter the 6-digit OTP sent via SMS to {pendingDialCode} {pendingPhone || '9876543210'}.
       </SaathText>
 
       {ENV.USE_MOCK_API ? (
@@ -131,7 +131,7 @@ export default function OtpScreen() {
       ) : null}
 
       <Controller control={control} name="otp" render={({ field: { value, onChange } }) => (<View style={{ marginBottom: 16 }}>
-            <TextInput value={value} onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} placeholder="• • • •" placeholderTextColor={colors.muted} style={{
+            <TextInput value={value} onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} placeholder="• • • • • •" placeholderTextColor={colors.muted} style={{
                 backgroundColor: colors.bg,
                 borderWidth: 1.5,
                 borderColor: errors.otp ? colors.rose : colors.border,
@@ -139,8 +139,8 @@ export default function OtpScreen() {
                 height: 62,
                 textAlign: 'center',
                 fontFamily: FONT_FAMILIES.bold,
-                fontSize: 28,
-                letterSpacing: 16,
+                fontSize: 26,
+                letterSpacing: 12,
                 color: colors.ink,
             }}/>
             {errors.otp?.message ? (<SaathText variant="caption" color={colors.rose} style={{ marginTop: 6 }}>

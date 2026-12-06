@@ -10,7 +10,18 @@ export function attachLocalPhotos(candidate) {
   const localMatch = DEMO_PROFILES.find(
     (d) => d.id === key || d.name === candidate.name,
   );
-  return localMatch ? { ...candidate, photos: localMatch.photos } : candidate;
+  if (localMatch) {
+    return { ...candidate, photos: localMatch.photos };
+  }
+  const femalePool = DEMO_PROFILES.filter(
+    (d) => d.gender === 'Female' && d.photos && d.photos.length > 0,
+  );
+  if (femalePool.length > 0) {
+    const numMatch = String(key).match(/\d+/);
+    const idx = numMatch ? Number(numMatch[0]) % femalePool.length : 0;
+    return { ...candidate, photos: femalePool[idx].photos };
+  }
+  return candidate;
 }
 
 export const matchService = {

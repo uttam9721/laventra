@@ -76,7 +76,7 @@ export default function LoginScreen() {
       </View>
 
       <SaathText variant="h1" style={{ marginBottom: 6 }}>
-        Apna mobile number dalein
+        Enter your mobile number
       </SaathText>
       <SaathText variant="muted" style={{ marginBottom: 22 }}>
         Sign in or create your Laventra profile. Your number remains private until you choose to share it.
