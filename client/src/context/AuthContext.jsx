@@ -39,9 +39,8 @@ export function AuthProvider({ children }) {
     return authApi.sendOtp(phone, dialCode);
   }, []);
 
-  const verifyOtp = useCallback(
-    async (phone, otp, dialCode = '+91') => {
-      const res = await authApi.verifyOtp(phone, otp, dialCode);
+  const applyAuthResponse = useCallback(
+    (res, fallbackLabel = 'Member') => {
       const d = res?.data || res || {};
       const token =
         res?.accessToken ||
@@ -77,17 +76,42 @@ export function AuthProvider({ children }) {
           profileObj?.fullName ||
           userObj?.name ||
           userObj?.fullName ||
+          userObj?.email ||
           userObj?.phone ||
-          phone ||
-          'Member',
-        phone: userObj?.phone || profileObj?.phone || phone || '',
-        plan: d?.subscription?.tier || userObj?.plan || profileObj?.plan || 'Free',
+          fallbackLabel,
+        email: d?.session?.email || userObj?.email || profileObj?.email || '',
+        phone: d?.session?.phone || userObj?.phone || profileObj?.phone || '',
+        plan: d?.settings?.subscriptionTier || d?.subscription?.tier || userObj?.plan || profileObj?.plan || 'Free',
       };
       queryClient.setQueryData(['user'], normalizedUser);
       queryClient.invalidateQueries();
       return { ...res, normalizedUser };
     },
     [queryClient]
+  );
+
+  const registerWithEmail = useCallback(
+    async (payload) => {
+      const res = await authApi.register(payload);
+      return applyAuthResponse(res, payload?.fullName || payload?.email || 'Member');
+    },
+    [applyAuthResponse]
+  );
+
+  const loginWithEmail = useCallback(
+    async (email, password) => {
+      const res = await authApi.login(email, password);
+      return applyAuthResponse(res, email || 'Member');
+    },
+    [applyAuthResponse]
+  );
+
+  const verifyOtp = useCallback(
+    async (phone, otp, dialCode = '+91') => {
+      const res = await authApi.verifyOtp(phone, otp, dialCode);
+      return applyAuthResponse(res, phone || 'Member');
+    },
+    [applyAuthResponse]
   );
 
   const logout = useCallback(async () => {
@@ -110,7 +134,9 @@ export function AuthProvider({ children }) {
         accessToken,
         isAuthenticated,
         sendOtp,
-        verifyOtp,
+        registerWithEmail,
+      loginWithEmail,
+      verifyOtp,
         logout,
       }}
     >

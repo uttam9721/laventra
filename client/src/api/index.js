@@ -5,6 +5,18 @@ export const healthApi = {
 };
 
 export const authApi = {
+  register: (payload) =>
+    apiRequest('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: payload,
+    }),
+  login: (email, password) =>
+    apiRequest('/auth/login', {
+      method: 'POST',
+      auth: false,
+      body: { email, password },
+    }),
   sendOtp: (phone, dialCode = '+91') =>
     apiRequest('/auth/send-otp', {
       method: 'POST',

@@ -280,18 +280,46 @@ export default function HomePage({
                         {p.bio}
                       </p>
                       <div
-                        className="mt-4 pt-3 border-t flex gap-2"
+                        className="mt-4 pt-3 border-t flex items-center gap-1.5"
                         style={{ borderColor: 'var(--border-soft)' }}
                       >
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpenDetail(p.id);
+                            onToggleLike(p.id);
                           }}
-                          className="px-3.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
+                          title="Like Profile"
+                          className={`px-2.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1 ${
+                            p.liked ? 'text-pink-600' : ''
+                          }`}
                         >
-                          View Page
+                          <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-pink-600 text-pink-600' : ''}`} />
+                          Like
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenChat(p.id);
+                          }}
+                          title="Chat"
+                          className="p-2.5 rounded-xl surface-subtle hover:bg-pink-50 dark:hover:bg-pink-950/30 transition flex items-center justify-center"
+                          style={{ color: 'var(--brand-primary)' }}
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSendInterest(p.id);
+                          }}
+                          title="Super Like"
+                          className="px-2.5 py-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition text-xs font-semibold flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Super Like
                         </button>
                         <button
                           type="button"

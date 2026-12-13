@@ -3,7 +3,9 @@ const cors = require('cors');
 const express = require('express');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const swaggerUi = require('swagger-ui-express');
 const { env } = require('./config/env');
+const swaggerSpec = require('./config/swagger');
 const { stripeWebhook } = require('./controllers/subscriptionNotification.controller');
 const { errorHandler, notFoundHandler } = require('./middlewares/error.middleware');
 const { apiLimiter } = require('./middlewares/rateLimit.middleware');
@@ -38,6 +40,8 @@ function createApp() {
   }
 
   app.use('/uploads', express.static(UPLOAD_DIR));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   app.use('/api/v1', apiLimiter, apiRoutes);
 
   app.use(notFoundHandler);

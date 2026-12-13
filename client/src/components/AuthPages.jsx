@@ -10,8 +10,8 @@ import {
 } from '../data/registrationSteps';
 
 export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
-  const { sendOtp, verifyOtp } = useAuth();
-  const [mode, setMode] = useState('otp');
+  const { sendOtp, verifyOtp, loginWithEmail } = useAuth();
+  const [mode, setMode] = useState('password');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [identifier, setIdentifier] = useState('');
@@ -48,11 +48,18 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
     }
   };
 
-  const handlePasswordLogin = (e) => {
+  const handlePasswordLogin = async (e) => {
     e.preventDefault();
-    setError(
-      'Laventra uses Twilio Mobile OTP for verified login. Please use the Mobile OTP tab.'
-    );
+    setError('');
+    setLoading(true);
+    try {
+      const res = await loginWithEmail(identifier.trim(), password);
+      onLoginSuccess?.(res);
+    } catch (err) {
+      setError(err.message || 'Invalid email or password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -79,7 +86,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           Welcome Back to Laventra
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Sign in securely with your verified mobile number
+          Sign in with your registered email and password
         </p>
       </div>
 
@@ -502,8 +509,8 @@ export function RegisterPage({
     : ((idx + 1) / (STEPS.length + 1)) * 100;
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-lg surface-card rounded-[32px] flex flex-col overflow-hidden relative animate-fade-up">
+    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-4xl surface-card rounded-[32px] flex flex-col overflow-hidden relative animate-fade-up shadow-xl">
         {/* Top Bar matching LoginPage */}
         <div className="px-6 pt-6 pb-3 space-y-4">
           <div className="flex items-center justify-between">

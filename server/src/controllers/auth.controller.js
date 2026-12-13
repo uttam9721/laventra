@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { env } = require('../config/env');
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const { ChatThread, Message } = require('../models/Chat.model');
@@ -230,4 +231,132 @@ const getMe = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { sendOtp, verifyOtp, refreshSession, logout, getMe };
+function hashPassword(password) {
+  const salt = randomBytesHex(16);
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function randomBytesHex(size) {
+  return crypto.randomBytes(size).toString('hex');
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  const derivedBuf = crypto.scryptSync(password, salt, 64);
+  if (keyBuf.length !== derivedBuf.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derivedBuf);
+}
+
+const registerWithEmail = asyncHandler(async (req, res) => {
+  const { fullName, email, password, phone, dialCode = '+91' } = req.body;
+  const existingEmail = await User.findOne({ email });
+  if (existingEmail) {
+    throw new ApiError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
+  }
+
+  let e164Phone;
+  if (phone) {
+    e164Phone = `${dialCode}${phone}`;
+    const existingPhone = await User.findOne({ e164Phone });
+    if (existingPhone) {
+      throw new ApiError(409, 'PHONE_EXISTS', 'An account with this mobile number already exists');
+    }
+  }
+
+  const user = await User.create({
+    email,
+    passwordHash: hashPassword(password),
+    ...(phone ? { phone, dialCode, e164Phone } : {}),
+    lastLoginAt: new Date(),
+  });
+
+  const profile = await Profile.create({
+    userId: user._id,
+    fullName,
+    onboardingCompleted: false,
+  });
+
+  await seedUserStarterExperience(user._id);
+
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+  user.refreshTokenHash = hashToken(refreshToken);
+  await user.save();
+
+  res.status(201).json({
+    success: true,
+    data: {
+      session: {
+        accessToken,
+        refreshToken,
+        userId: String(user._id),
+        email: user.email,
+        phone: user.phone || '',
+        dialCode: user.dialCode || '+91',
+        isLoggedIn: true,
+        onboardingCompleted: Boolean(profile.onboardingCompleted),
+      },
+      profile,
+      settings: {
+        privacy: user.privacy,
+        notificationPrefs: user.notificationPrefs,
+        themePreference: user.themePreference,
+        subscriptionTier: user.subscriptionTier,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const loginWithEmail = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email }).select('+passwordHash');
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+
+  user.lastLoginAt = new Date();
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+  user.refreshTokenHash = hashToken(refreshToken);
+  await user.save();
+
+  const profile = await Profile.findOne({ userId: user._id });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      session: {
+        accessToken,
+        refreshToken,
+        userId: String(user._id),
+        email: user.email,
+        phone: user.phone || '',
+        dialCode: user.dialCode || '+91',
+        isLoggedIn: true,
+        onboardingCompleted: Boolean(profile?.onboardingCompleted),
+      },
+      profile: profile || null,
+      settings: {
+        privacy: user.privacy,
+        notificationPrefs: user.notificationPrefs,
+        themePreference: user.themePreference,
+        subscriptionTier: user.subscriptionTier,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+module.exports = {
+  sendOtp,
+  verifyOtp,
+  registerWithEmail,
+  loginWithEmail,
+  refreshSession,
+  logout,
+  getMe,
+};

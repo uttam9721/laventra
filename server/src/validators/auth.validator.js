@@ -20,8 +20,31 @@ const verifyOtpSchema = z.object({
     .regex(/^\d{4,6}$/, 'Enter the 4-6 digit OTP'),
 });
 
+const registerEmailSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(80),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Enter a valid 10-digit mobile number')
+    .optional(),
+  dialCode: z.string().trim().min(2).max(6).default('+91'),
+});
+
+const loginEmailSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+});
+
 const refreshTokenSchema = z.object({
   refreshToken: z.string().min(10, 'Refresh token is required'),
 });
 
-module.exports = { sendOtpSchema, verifyOtpSchema, refreshTokenSchema };
+module.exports = {
+  sendOtpSchema,
+  verifyOtpSchema,
+  registerEmailSchema,
+  loginEmailSchema,
+  refreshTokenSchema,
+};

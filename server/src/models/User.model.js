@@ -3,9 +3,11 @@ const { MEMBERSHIP_TIERS } = require('../constants/enums');
 
 const userSchema = new mongoose.Schema(
   {
-    dialCode: { type: String, required: true, trim: true, default: '+91' },
-    phone: { type: String, required: true, trim: true },
-    e164Phone: { type: String, required: true, unique: true, index: true },
+    dialCode: { type: String, trim: true, default: '+91' },
+    phone: { type: String, trim: true },
+    e164Phone: { type: String, unique: true, sparse: true, index: true },
+    email: { type: String, trim: true, lowercase: true, unique: true, sparse: true, index: true },
+    passwordHash: { type: String, select: false },
     isPhoneVerified: { type: Boolean, default: false },
     refreshTokenHash: { type: String, select: false },
     lastLoginAt: { type: Date },
