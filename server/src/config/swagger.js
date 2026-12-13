@@ -7,8 +7,9 @@ const swaggerSpec = {
       'Complete REST API documentation for Laventra Matrimonial (Auth, Profiles, Matches, Interests, Chat, Stripe Subscriptions, and Notifications).',
   },
   servers: [
-    { url: 'https://laventra.onrender.com/api/v1', description: 'Production (Render)' },
+    { url: '/api/v1', description: 'Current Server (Same-Origin)' },
     { url: 'http://localhost:5000/api/v1', description: 'Local Development' },
+    { url: 'https://laventra.onrender.com/api/v1', description: 'Production (Render)' },
   ],
   components: {
     securitySchemes: {

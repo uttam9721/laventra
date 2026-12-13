@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getSocket } from '../api/socket';
 import {
   authApi,
   profilesApi,
@@ -31,7 +33,7 @@ export function normalizeProfile(p = {}) {
     state: p.state || p.location?.state || '',
     height: p.height || "5'5\"",
     profession: p.profession || p.occupation || 'Professional',
-    org: p.org || p.organization || p.company || '—',
+    org: p.org || p.organization || p.companyOrUnit || p.company || '—',
     education: p.education || p.highestQualification || 'Graduate',
     income: p.income || p.annualIncome || '—',
     religion: p.religion || 'Hindu',
@@ -39,7 +41,7 @@ export function normalizeProfile(p = {}) {
     motherTongue: p.motherTongue || 'Hindi',
     manglik: p.manglik || 'No',
     maritalStatus: p.maritalStatus || 'Never married',
-    profileFor: p.profileFor || p.createdFor || 'Self',
+    profileFor: p.profileFor || p.profileCreatedFor || p.createdFor || 'Self',
     familyType: p.familyType || 'Nuclear',
     familyStatus: p.familyStatus || 'Middle Class',
     siblings: p.siblings || '—',
@@ -156,6 +158,23 @@ export function useUserQuery() {
 
 export function useConversationsQuery() {
   const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const socket = getSocket();
+    if (!socket) return;
+    const onNewMessage = () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    };
+    socket.on('chat:message', onNewMessage);
+    socket.on('message:new', onNewMessage);
+    return () => {
+      socket.off('chat:message', onNewMessage);
+      socket.off('message:new', onNewMessage);
+    };
+  }, [isAuthenticated, queryClient]);
+
   return useQuery({
     queryKey: ['conversations'],
     enabled: isAuthenticated,
@@ -193,6 +212,21 @@ export function useToggleLikeMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id) => matchesApi.toggleShortlist(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['profiles'] });
+      const previous = queryClient.getQueryData(['profiles']);
+      queryClient.setQueryData(['profiles'], (old) =>
+        Array.isArray(old)
+          ? old.map((p) => (p.id === id ? { ...p, liked: !p.liked } : p))
+          : old,
+      );
+      return { previous };
+    },
+    onError: (_err, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['profiles'], context.previous);
+      }
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
       queryClient.invalidateQueries({ queryKey: ['shortlist'] });

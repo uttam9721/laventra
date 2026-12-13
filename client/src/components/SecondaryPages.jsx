@@ -39,7 +39,7 @@ export function MatchesPage({
   onResetSkips,
   onNavigate,
 }) {
-  const [viewMode, setViewMode] = useState('swipe');
+  const [viewMode, setViewMode] = useState('grid');
   const [deckIndex, setDeckIndex] = useState(0);
   const [photoIdx, setPhotoIdx] = useState(0);
   const [dragX, setDragX] = useState(0);

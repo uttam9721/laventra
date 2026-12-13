@@ -289,13 +289,13 @@ export default function HomePage({
                             e.stopPropagation();
                             onToggleLike(p.id);
                           }}
-                          title="Like Profile"
+                          title={p.liked ? 'Unlike Profile' : 'Like Profile'}
                           className={`px-2.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1 ${
-                            p.liked ? 'text-pink-600' : ''
+                            p.liked ? 'text-red-500 border-red-200 bg-red-50/70' : ''
                           }`}
                         >
-                          <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-pink-600 text-pink-600' : ''}`} />
-                          Like
+                          <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-red-500 text-red-500' : ''}`} />
+                          {p.liked ? 'Liked' : 'Like'}
                         </button>
                         <button
                           type="button"
