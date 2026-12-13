@@ -1,5 +1,6 @@
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const Profile = require('../models/Profile.model');
+const Interest = require('../models/Interest.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const { serializeCandidate } = require('../services/match.service');
@@ -213,14 +214,73 @@ const reportProfile = asyncHandler(async (req, res) => {
   });
 });
 
+const getMutualMatches = asyncHandler(async (req, res) => {
+  const userProfile = await Profile.findOne({ userId: req.user._id });
+  const accepted = await Interest.find({
+    userId: req.user._id,
+    status: 'accepted',
+  }).populate('profileId');
+
+  const seen = new Set();
+  const items = [];
+  for (const row of accepted) {
+    if (!row.profileId) continue;
+    const pid = String(row.profileId._id);
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    items.push(serializeCandidate(row.profileId, userProfile));
+  }
+
+  res.status(200).json({
+    success: true,
+    data: items,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getBlockedProfiles = asyncHandler(async (req, res) => {
+  const userProfile = await Profile.findOne({ userId: req.user._id });
+  const rows = await SkipBlock.find({
+    userId: req.user._id,
+    action: 'block',
+  }).populate('profileId');
+
+  const items = rows
+    .filter((r) => r.profileId)
+    .map((r) => serializeCandidate(r.profileId, userProfile));
+
+  res.status(200).json({
+    success: true,
+    data: items,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const unblockProfile = asyncHandler(async (req, res) => {
+  await SkipBlock.deleteOne({
+    userId: req.user._id,
+    profileId: req.params.id,
+    action: 'block',
+  });
+  res.status(200).json({
+    success: true,
+    data: { unblocked: true, profileId: req.params.id },
+    message: 'Profile unblocked',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   getDiscoverFeed,
   searchProfiles,
-  getProfileById,
+  getMutualMatches,
   getShortlist,
   toggleShortlist,
   skipProfile,
   resetSkipped,
+  getBlockedProfiles,
   blockProfile,
+  unblockProfile,
   reportProfile,
+  getProfileById,
 };

@@ -17,6 +17,8 @@ router.put('/me', validate(updateProfileSchema), profileController.upsertMyProfi
 router.post('/me/photos', uploadPhotoMiddleware.single('photo'), profileController.uploadPhoto);
 router.post('/me/verify', profileController.requestVerification);
 router.patch('/me/settings', validate(updateSettingsSchema), profileController.updateSettings);
+router.get('/me/views', profileController.getProfileViews);
+router.post('/:id/view', profileController.recordProfileView);
 router.delete('/me', profileController.deleteMyAccount);
 
 module.exports = router;

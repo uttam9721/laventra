@@ -3,6 +3,7 @@ const { ChatThread, Message } = require('../models/Chat.model');
 const Interest = require('../models/Interest.model');
 const Notification = require('../models/Notification.model');
 const Profile = require('../models/Profile.model');
+const ProfileView = require('../models/ProfileView.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const User = require('../models/User.model');
@@ -136,6 +137,43 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
   });
 });
 
+const recordProfileView = asyncHandler(async (req, res) => {
+  await ProfileView.findOneAndUpdate(
+    { viewerUserId: req.user._id, targetProfileId: req.params.id },
+    { $set: { updatedAt: new Date() } },
+    { upsert: true, new: true },
+  );
+  res.status(200).json({
+    success: true,
+    data: { viewed: true, profileId: req.params.id },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getProfileViews = asyncHandler(async (req, res) => {
+  const myProfile = await Profile.findOne({ userId: req.user._id });
+  if (!myProfile) {
+    return res.status(200).json({ success: true, data: [], timestamp: new Date().toISOString() });
+  }
+  const views = await ProfileView.find({ targetProfileId: myProfile._id })
+    .sort({ updatedAt: -1 })
+    .limit(50);
+
+  const viewerUserIds = views.map((v) => v.viewerUserId);
+  const viewerProfiles = await Profile.find({ userId: { $in: viewerUserIds } });
+  const profileMap = new Map(viewerProfiles.map((p) => [String(p.userId), p]));
+
+  const items = views
+    .map((v) => profileMap.get(String(v.viewerUserId)))
+    .filter(Boolean);
+
+  res.status(200).json({
+    success: true,
+    data: items,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   getMyProfile,
   upsertMyProfile,
@@ -143,4 +181,6 @@ module.exports = {
   requestVerification,
   updateSettings,
   deleteMyAccount,
+  recordProfileView,
+  getProfileViews,
 };

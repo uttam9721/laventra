@@ -54,11 +54,14 @@ export const profilesApi = {
   verifyMe: () => apiRequest('/profiles/me/verify', { method: 'POST' }),
   updateSettings: (settings) =>
     apiRequest('/profiles/me/settings', { method: 'PATCH', body: settings }),
+  recordView: (id) => apiRequest(`/profiles/${id}/view`, { method: 'POST' }),
+  getViews: () => apiRequest('/profiles/me/views'),
   deleteMe: () => apiRequest('/profiles/me', { method: 'DELETE' }),
 };
 
 export const matchesApi = {
   discover: () => apiRequest('/matches/discover'),
+  mutual: () => apiRequest('/matches/mutual'),
   search: (params = {}) => {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
@@ -72,7 +75,9 @@ export const matchesApi = {
     apiRequest(`/matches/shortlist/${id}`, { method: 'POST' }),
   skip: (id) => apiRequest(`/matches/skip/${id}`, { method: 'POST' }),
   resetSkips: () => apiRequest('/matches/skip', { method: 'DELETE' }),
+  getBlocked: () => apiRequest('/matches/blocked'),
   block: (id) => apiRequest(`/matches/block/${id}`, { method: 'POST' }),
+  unblock: (id) => apiRequest(`/matches/block/${id}`, { method: 'DELETE' }),
   report: (id, reason) =>
     apiRequest(`/matches/report/${id}`, { method: 'POST', body: { reason } }),
   getById: (id) => apiRequest(`/matches/${id}`),

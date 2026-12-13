@@ -10,11 +10,14 @@ router.use(requireAuth);
 
 router.get('/discover', matchController.getDiscoverFeed);
 router.get('/search', matchController.searchProfiles);
+router.get('/mutual', matchController.getMutualMatches);
 router.get('/shortlist', matchController.getShortlist);
 router.post('/shortlist/:id', matchController.toggleShortlist);
 router.post('/skip/:id', matchController.skipProfile);
 router.delete('/skip', matchController.resetSkipped);
+router.get('/blocked', matchController.getBlockedProfiles);
 router.post('/block/:id', matchController.blockProfile);
+router.delete('/block/:id', matchController.unblockProfile);
 router.post('/report/:id', validate(reportSchema), matchController.reportProfile);
 router.get('/:id', matchController.getProfileById);
 
