@@ -108,7 +108,12 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!res.ok) {
-    const err = new Error(data?.message || data?.error || `Request failed (${res.status})`);
+    const errMsg =
+      (typeof data?.message === 'string' && data.message) ||
+      (typeof data?.error?.message === 'string' && data.error.message) ||
+      (typeof data?.error === 'string' && data.error) ||
+      `Request failed (${res.status})`;
+    const err = new Error(errMsg);
     err.status = res.status;
     err.data = data;
     throw err;

@@ -186,6 +186,16 @@ export function useConversationsQuery() {
   });
 }
 
+export function useRegistrationStepsQuery() {
+  return useQuery({
+    queryKey: ['registrationSteps'],
+    queryFn: async () => {
+      const res = await profilesApi.getRegistrationSteps();
+      return Array.isArray(res?.data) ? res.data : [];
+    },
+  });
+}
+
 export function usePlansQuery() {
   return useQuery({
     queryKey: ['plans'],

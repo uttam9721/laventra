@@ -10,6 +10,8 @@ const {
 
 const router = express.Router();
 
+router.get('/registration-steps', profileController.getRegistrationSteps);
+
 router.use(requireAuth);
 
 router.get('/me', profileController.getMyProfile);

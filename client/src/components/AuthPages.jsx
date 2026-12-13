@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Heart, ArrowLeft, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useRegistrationStepsQuery } from '../hooks/useLaventraData';
 import {
   MIN_AGE,
   DRAFT_KEY,
   range,
   MONTHS,
-  REGISTRATION_STEPS as STEPS,
+  REGISTRATION_STEPS as FALLBACK_STEPS,
 } from '../data/registrationSteps';
 
 export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
@@ -247,8 +248,11 @@ export function RegisterPage({
   onGoLogin,
   onBackHome,
   onLogout,
+  onToast,
 }) {
-  const { sendOtp, verifyOtp, isAuthenticated } = useAuth();
+  const { sendOtp, verifyOtp, registerWithEmail, isAuthenticated } = useAuth();
+  const { data: apiSteps = [] } = useRegistrationStepsQuery();
+  const STEPS = apiSteps.length > 0 ? apiSteps : FALLBACK_STEPS;
 
   const [data, setData] = useState(() => {
     try {
@@ -348,6 +352,12 @@ export function RegisterPage({
         return Boolean(data[s.id]);
       case 'multi':
         return (data[s.id] || []).length >= s.min;
+      case 'email_auth':
+        return (
+          String(data.fullName || '').trim().length >= 2 &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email || '').trim()) &&
+          String(data.password || '').length >= 6
+        );
       case 'phone':
         return /^[6-9]\d{9}$/.test(data.phone || '');
       case 'otp':
@@ -459,6 +469,33 @@ export function RegisterPage({
   const handleNext = async () => {
     if (!isValid() || submitting) return;
     setErr('');
+
+    if (s.type === 'email_auth') {
+      setSubmitting(true);
+      try {
+        await registerWithEmail({
+          fullName: String(data.fullName || '').trim(),
+          email: String(data.email || '').trim(),
+          password: data.password,
+          ...(data.phone && /^[6-9]\d{9}$/.test(data.phone)
+            ? { phone: data.phone }
+            : {}),
+        });
+        onToast?.('Account created! Now complete your profile.', 'check-circle-2');
+        setDir('next');
+        setIdx((i) => i + 1);
+      } catch (e) {
+        const msg =
+          e?.status === 409
+            ? 'Account already exists! Please go to Login.'
+            : e?.message || 'Registration failed. Please try again.';
+        setErr(msg);
+        onToast?.(msg, 'alert-circle');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     if (s.type === 'phone') {
       setSubmitting(true);
@@ -739,6 +776,57 @@ export function RegisterPage({
                     </option>
                   ))}
                 </select>
+              )}
+
+              {/* EMAIL & PASSWORD REGISTER */}
+              {s.type === 'email_auth' && (
+                <div className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">Full Name *</label>
+                    <input
+                      type="text"
+                      value={data.fullName || ''}
+                      onChange={(e) => setData((prev) => ({ ...prev, fullName: e.target.value }))}
+                      placeholder="Rahul Sharma"
+                      className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">Email Address *</label>
+                    <input
+                      type="email"
+                      value={data.email || ''}
+                      onChange={(e) => setData((prev) => ({ ...prev, email: e.target.value }))}
+                      placeholder="rahul@example.com"
+                      className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">Password (min 6 chars) *</label>
+                    <input
+                      type="password"
+                      value={data.password || ''}
+                      onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
+                      placeholder="••••••••"
+                      className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">Mobile Number (Optional)</label>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={data.phone || ''}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                        setData((prev) => ({ ...prev, phone: val }));
+                      }}
+                      placeholder="9876543210"
+                      className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+                    />
+                  </div>
+                </div>
               )}
 
               {/* PHONE */}
@@ -1089,13 +1177,13 @@ export function RegisterPage({
                 ? 'Profile banayein 🎉'
                 : s.type === 'otp'
                 ? 'Verify karein'
-                : 'Aage badhein'}
+                : 'Continue'}
             </button>
             <div
               className="text-center text-[11.5px] mt-2.5"
               style={{ color: 'var(--text-muted)' }}
             >
-              🔒 100% private &amp; verified — spam bilkul nahi
+              🔒 100% private &amp; verified — zero spam
             </div>
           </div>
         )}

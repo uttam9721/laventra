@@ -1176,6 +1176,8 @@ export function ProfilePage({
   onVerifyProfile,
   isUploadingPhoto,
   isVerifying,
+  theme,
+  onToggleTheme,
 }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, ...(user || {}) });
 

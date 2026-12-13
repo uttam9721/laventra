@@ -40,6 +40,7 @@ export const authApi = {
 };
 
 export const profilesApi = {
+  getRegistrationSteps: () => apiRequest('/profiles/registration-steps', { auth: false }),
   getMe: () => apiRequest('/profiles/me'),
   updateMe: (payload) =>
     apiRequest('/profiles/me', { method: 'PUT', body: payload }),

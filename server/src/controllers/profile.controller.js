@@ -174,7 +174,37 @@ const getProfileViews = asyncHandler(async (req, res) => {
   });
 });
 
+const getRegistrationSteps = asyncHandler(async (_req, res) => {
+  const steps = [
+    {
+      id: 'createdBy',
+      type: 'single',
+      title: 'Who is creating this profile?',
+      sub: 'We will personalize your experience accordingly.',
+      options: [
+        ['👤', 'Myself', 'Self'],
+        ['👦', 'Son', 'Son'],
+        ['👧', 'Daughter', 'Daughter'],
+        ['🧑', 'Brother', 'Brother'],
+        ['👩', 'Sister', 'Sister'],
+      ],
+    },
+    {
+      id: 'emailAuth',
+      type: 'email_auth',
+      title: 'Create your account',
+      sub: 'Register with your email and password to continue.',
+    },
+  ];
+  res.status(200).json({
+    success: true,
+    data: steps,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
+  getRegistrationSteps,
   getMyProfile,
   upsertMyProfile,
   uploadPhoto,

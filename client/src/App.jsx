@@ -416,6 +416,8 @@ export default function App() {
                   <ProfilePage
                     user={user}
                     isAuthenticated={isAuthenticated}
+                    theme={theme}
+                    onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
                     onSaveUser={(updated) => updateUserMutation.mutate(updated)}
                     onUploadPhoto={(file) => uploadPhotoMutation.mutate(file)}
                     onVerifyProfile={() => verifyProfileMutation.mutate()}
@@ -461,6 +463,7 @@ export default function App() {
                 <Navigate to="/matches" replace />
               ) : (
                 <RegisterPage
+                  onToast={showToast}
                   onSaveProfile={(data) => updateUserMutation.mutateAsync(data)}
                   onUploadPhoto={(file) => uploadPhotoMutation.mutateAsync(file)}
                   onRegisterComplete={() => {

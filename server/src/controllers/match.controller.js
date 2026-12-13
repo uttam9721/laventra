@@ -7,12 +7,16 @@ const { serializeCandidate } = require('../services/match.service');
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
   const userProfile = await Profile.findOne({ userId: req.user._id });
-  const excluded = await SkipBlock.find({
-    userId: req.user._id,
-    action: { $in: ['skip', 'block'] },
-  }).select('profileId');
+  const [excluded, shortlistedRows] = await Promise.all([
+    SkipBlock.find({
+      userId: req.user._id,
+      action: { $in: ['skip', 'block'] },
+    }).select('profileId'),
+    Shortlist.find({ userId: req.user._id }).select('profileId'),
+  ]);
 
   const excludedIds = excluded.map((e) => e.profileId);
+  const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
 
   const candidates = await Profile.find({
     _id: { $nin: excludedIds },
@@ -22,7 +26,11 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   }).limit(50);
 
   const items = candidates
-    .map((doc) => serializeCandidate(doc, userProfile))
+    .map((doc) => {
+      const serialized = serializeCandidate(doc, userProfile);
+      const isLiked = shortlistedSet.has(serialized.id);
+      return { ...serialized, liked: isLiked, isShortlisted: isLiked };
+    })
     .sort((a, b) => b.matchPercentage - a.matchPercentage);
 
   res.status(200).json({
@@ -97,9 +105,17 @@ const searchProfiles = asyncHandler(async (req, res) => {
     ];
   }
 
-  const docs = await Profile.find(filter).limit(60);
+  const [docs, shortlistedRows] = await Promise.all([
+    Profile.find(filter).limit(60),
+    Shortlist.find({ userId: req.user._id }).select('profileId'),
+  ]);
+  const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
   const items = docs
-    .map((doc) => serializeCandidate(doc, userProfile))
+    .map((doc) => {
+      const serialized = serializeCandidate(doc, userProfile);
+      const isLiked = shortlistedSet.has(serialized.id);
+      return { ...serialized, liked: isLiked, isShortlisted: isLiked };
+    })
     .sort((a, b) => b.matchPercentage - a.matchPercentage);
 
   res.status(200).json({
@@ -115,9 +131,13 @@ const getProfileById = asyncHandler(async (req, res) => {
   if (!doc) {
     throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Candidate profile not found');
   }
+  const isShortlisted = Boolean(
+    await Shortlist.exists({ userId: req.user._id, profileId: doc._id }),
+  );
+  const serialized = serializeCandidate(doc, userProfile);
   res.status(200).json({
     success: true,
-    data: serializeCandidate(doc, userProfile),
+    data: { ...serialized, liked: isShortlisted, isShortlisted },
     timestamp: new Date().toISOString(),
   });
 });
