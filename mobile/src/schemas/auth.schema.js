@@ -14,3 +14,13 @@ export const otpVerifySchema = z.object({
         .trim()
         .regex(/^\d{4,6}$/, 'Enter the 6-digit OTP'),
 });
+export const emailLoginSchema = z.object({
+    email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+    password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+export const emailRegisterSchema = z.object({
+    fullName: z.string().trim().min(2, 'Enter your full name'),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+    password: z.string().min(6, 'Password must be at least 6 characters'),
+    phone: z.string().trim().optional(),
+});

@@ -23,6 +23,8 @@ const ApiContext = createContext({
   refreshData: async () => {},
   sendOtp: async () => null,
   verifyOtp: async () => null,
+  registerWithEmail: async () => null,
+  loginWithEmail: async () => null,
   saveProfile: async () => null,
   searchMatches: async () => null,
 });
@@ -92,6 +94,8 @@ export function ApiProvider({ children }) {
       refreshData,
       sendOtp: (payload) => authService.sendOtp(payload),
       verifyOtp: (payload) => authService.verifyOtp(payload, onboardingCompleted),
+      registerWithEmail: (payload) => authService.registerWithEmail(payload),
+      loginWithEmail: (payload) => authService.loginWithEmail(payload),
       saveProfile: (profile) => profileService.saveProfile(profile),
       searchMatches: (filters) => matchService.searchProfilesRemote(filters),
     }),

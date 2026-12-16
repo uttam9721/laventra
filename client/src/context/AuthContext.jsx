@@ -9,8 +9,8 @@ import {
 
 export function isProfileComplete(user) {
   if (!user) return false;
-  if (user.isNewUser === true) return false;
-  if (user.isProfileComplete === true || user.profileCompleted === true) return true;
+  if (user.onboardingCompleted === false || user.isNewUser === true) return false;
+  if (user.onboardingCompleted === true || user.isProfileComplete === true || user.profileCompleted === true) return true;
   const hasName = Boolean(
     user.name && user.name !== 'Member' && user.name !== user.phone
   );

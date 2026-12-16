@@ -228,7 +228,7 @@ export default function Sidebar({
         >
           <button
             type="button"
-            onClick={() => onJump('#membership')}
+            onClick={() => onNavigate('membership')}
             className="w-full p-3 rounded-2xl brand-gradient text-white text-left shadow-md hover:brightness-105 transition group"
           >
             <div className="flex items-center justify-between">

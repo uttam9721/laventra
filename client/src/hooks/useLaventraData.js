@@ -149,7 +149,13 @@ export function useUserQuery() {
         ...userObj,
         ...profileObj,
         name: profileObj.name || profileObj.fullName || userObj.name || userObj.fullName || '',
+        email: userObj.email || profileObj.email || '',
         phone: userObj.phone || profileObj.phone || '',
+        income: profileObj.annualIncome || profileObj.income || '',
+        about: profileObj.aboutMe || profileObj.about || '',
+        hobbies: Array.isArray(profileObj.hobbies)
+          ? profileObj.hobbies.join(', ')
+          : profileObj.hobbies || '',
         plan: d.subscription?.tier || userObj.plan || profileObj.plan || 'Free',
       };
     },
@@ -365,6 +371,27 @@ export function useResetSkipsMutation(onSuccessToast) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
       onSuccessToast?.('Skipped profiles restored!', 'rotate-ccw');
+    },
+  });
+}
+
+export function useBlockProfileMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => matchesApi.block(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      onSuccessToast?.('Profile blocked successfully.', 'ban');
+    },
+  });
+}
+
+export function useReportProfileMutation(onSuccessToast) {
+  return useMutation({
+    mutationFn: ({ id, reason }) => matchesApi.report(id, reason),
+    onSuccess: () => {
+      onSuccessToast?.('Report submitted. Our safety team will review it.', 'flag');
     },
   });
 }

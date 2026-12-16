@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Heart, ArrowLeft, LogOut } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useRegistrationStepsQuery } from '../hooks/useLaventraData';
 import {
@@ -11,16 +12,18 @@ import {
 } from '../data/registrationSteps';
 
 export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
-  const { sendOtp, verifyOtp, loginWithEmail } = useAuth();
-  const [mode, setMode] = useState('password');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
+  const { loginWithEmail } = useAuth();
+  // const { sendOtp, verifyOtp } = useAuth();
+  // const [mode, setMode] = useState('otp');
+  // const [phone, setPhone] = useState('');
+  // const [otp, setOtp] = useState('');
+  // const [otpSent, setOtpSent] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  /* Twilio Mobile OTP handlers commented out for now
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setError('');
@@ -48,6 +51,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
       setLoading(false);
     }
   };
+  */
 
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
@@ -64,166 +68,92 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6">
-      <div className="max-w-lg w-full surface-card rounded-[32px] p-6 sm:p-8 space-y-5 animate-fade-up">
-        {onBackHome && (
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold hover:text-pink-600 transition"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Home
-            </button>
+    <div
+      className="min-h-screen w-full relative flex items-center justify-center p-4 sm:p-6 bg-cover bg-center"
+      style={{ backgroundImage: "url('/hero-couple-banner.jpg')" }}
+    >
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      {onBackHome && (
+        <button
+          type="button"
+          onClick={onBackHome}
+          aria-label="Close"
+          className="absolute top-5 right-5 z-20 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-lg transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      )}
+      <div className="relative z-10 max-w-md w-full bg-white text-slate-900 rounded-3xl p-7 sm:p-8 space-y-5 shadow-2xl animate-fade-up">
+        <div className="text-center space-y-2">
+          <img
+            src="/laventra-logo.png"
+            alt="Laventra"
+            className="w-16 h-16 rounded-2xl mx-auto shadow-md object-cover"
+          />
+          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900">
+            Welcome Back
+          </h1>
+          <p className="text-sm text-slate-500">
+            Sign in with your registered email and password
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-medium">
+            {error}
           </div>
         )}
-        <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl brand-gradient text-amber-300 flex items-center justify-center mx-auto shadow-md">
-          <Heart className="w-6 h-6" />
-        </div>
-        <h1 className="font-serif-brand text-3xl font-bold">
-          Welcome Back to Laventra
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Sign in with your registered email and password
-        </p>
-      </div>
 
-      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl surface-subtle">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('otp');
-            setError('');
-          }}
-          className={`py-2.5 rounded-xl text-xs font-bold transition ${
-            mode === 'otp' ? 'btn-primary' : ''
-          }`}
-        >
-          Mobile OTP
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode('password');
-            setError('');
-          }}
-          className={`py-2.5 rounded-xl text-xs font-bold transition ${
-            mode === 'password' ? 'btn-primary' : ''
-          }`}
-        >
-          Email / Password
-        </button>
-      </div>
-
-      {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-medium">
-          {error}
-        </div>
-      )}
-
-      {mode === 'otp' ? (
-        !otpSent ? (
-          <form onSubmit={handleSendOtp} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold block mb-1.5">
-                Mobile Number (+91)
-              </label>
-              <input
-                type="tel"
-                maxLength={10}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="9876543210"
-                className="w-full px-4 py-3 rounded-xl input-surface text-sm"
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
-            >
-              {loading ? 'Sending OTP...' : 'Send OTP'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Enter the 6-digit OTP sent to +91 {phone}.
-            </p>
+        <form onSubmit={handlePasswordLogin} className="space-y-4">
+          <div>
+            <label className="text-xs font-semibold block mb-1.5">
+              Email Address
+            </label>
             <input
-              type="text"
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="6-digit OTP"
-              className="w-full px-4 py-3 rounded-xl input-surface text-sm tracking-widest font-bold"
+              type="email"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full px-4 py-3 rounded-xl input-surface text-sm"
               required
             />
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
-            >
-              {loading ? 'Verifying...' : 'Verify & Login'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOtpSent(false);
-                setOtp('');
-                setError('');
-              }}
-              className="w-full py-2.5 rounded-xl btn-secondary text-xs font-semibold"
-            >
-              Change Number
-            </button>
-          </form>
-        )
-      ) : (
-        <form onSubmit={handlePasswordLogin} className="space-y-4">
-          <input
-            type="text"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Email or Mobile Number"
-            className="w-full px-4 py-3 rounded-xl input-surface text-sm"
-            required
-          />
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="w-full px-4 py-3 rounded-xl input-surface text-sm"
-            required
-          />
+          </div>
+          <div>
+            <label className="text-xs font-semibold block mb-1.5">
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+              required
+            />
+          </div>
           <button
             type="submit"
-            className="w-full py-3 rounded-xl btn-primary text-sm font-bold"
+            disabled={loading}
+            className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
           >
-            Login
+            {loading ? 'Signing in...' : 'Sign In with Email'}
           </button>
         </form>
-      )}
 
-      <div
-        className="pt-4 border-t text-center text-xs"
-        style={{ borderColor: 'var(--border-soft)', color: 'var(--text-muted)' }}
-      >
-        New to Laventra?{' '}
-        <button
-          type="button"
-          onClick={onGoRegister}
-          className="font-bold underline"
-          style={{ color: 'var(--brand-primary)' }}
+        <div
+          className="pt-4 border-t text-center text-xs"
+          style={{ borderColor: 'var(--border-soft)', color: 'var(--text-muted)' }}
         >
-          Register Free Profile
-        </button>
-      </div>
+          {/* New to Laventra?{' '} */}
+          <button
+            type="button"
+            onClick={onGoRegister}
+            className="font-bold underline"
+            style={{ color: 'var(--brand-primary)' }}
+          >
+            Registration
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -252,7 +182,10 @@ export function RegisterPage({
 }) {
   const { sendOtp, verifyOtp, registerWithEmail, isAuthenticated } = useAuth();
   const { data: apiSteps = [] } = useRegistrationStepsQuery();
-  const STEPS = apiSteps.length > 0 ? apiSteps : FALLBACK_STEPS;
+  const STEPS =
+    apiSteps.length >= 10 && apiSteps[0]?.type === 'email_auth'
+      ? apiSteps
+      : FALLBACK_STEPS;
 
   const [data, setData] = useState(() => {
     try {
@@ -264,13 +197,13 @@ export function RegisterPage({
   });
 
   const [idx, setIdx] = useState(() => {
+    if (!isAuthenticated) return 0;
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
-      const savedIdx = Math.min(saved.idx || 0, STEPS.length - 1);
-      if (isAuthenticated && (savedIdx === 1 || savedIdx === 2)) return 3;
-      return savedIdx;
+      const savedIdx = Math.min(saved.idx || 1, STEPS.length - 1);
+      return savedIdx === 0 ? 1 : savedIdx;
     } catch {
-      return 0;
+      return 1;
     }
   });
 
@@ -281,13 +214,15 @@ export function RegisterPage({
   const [activeSlot, setActiveSlot] = useState(0);
   const [err, setErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [completedSummary, setCompletedSummary] = useState(null);
 
   const otpRefs = useRef([]);
   const fileRef = useRef(null);
   const stageRef = useRef(null);
 
-  const s = STEPS[idx];
+  const s = STEPS[idx] || STEPS[0];
 
   // Persist draft
   useEffect(() => {
@@ -299,12 +234,12 @@ export function RegisterPage({
     }
   }, [data, idx, completedSummary]);
 
-  // If user is already authenticated, skip phone & otp steps automatically
+  // If user is already authenticated, skip emailAuth step automatically
   useEffect(() => {
-    if (isAuthenticated && (idx === 1 || idx === 2)) {
-      queueMicrotask(() => setIdx(3));
+    if (isAuthenticated && STEPS[idx]?.type === 'email_auth') {
+      queueMicrotask(() => setIdx(1));
     }
-  }, [isAuthenticated, idx]);
+  }, [isAuthenticated, idx, STEPS]);
 
   // Scroll stage to top on step change
   useEffect(() => {
@@ -356,7 +291,9 @@ export function RegisterPage({
         return (
           String(data.fullName || '').trim().length >= 2 &&
           /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email || '').trim()) &&
-          String(data.password || '').length >= 6
+          /^\d{10}$/.test(String(data.phone || '').trim()) &&
+          String(data.password || '').length >= 6 &&
+          agreedTerms
         );
       case 'phone':
         return /^[6-9]\d{9}$/.test(data.phone || '');
@@ -403,29 +340,39 @@ export function RegisterPage({
     setErr('');
     const computedAge = ageOf(data.dob);
     const fullName = `${data.firstName || ''} ${data.lastName || ''}`.trim();
+    const normalizeProfileFor = (val) => {
+      if (['Self', 'Son', 'Daughter', 'Brother', 'Sister'].includes(val)) return val;
+      if (val === 'Son / Daughter') return 'Son';
+      return 'Self';
+    };
+    const normalizeMarital = (val) => {
+      if (val === 'Never Married') return 'Never married';
+      if (val === 'Awaiting Divorce') return 'Awaiting divorce';
+      if (['Never married', 'Divorced', 'Widowed', 'Awaiting divorce'].includes(val)) return val;
+      return 'Never married';
+    };
+    const normalizeFamily = (val) => {
+      if (val === 'Joint Family' || val === 'Joint') return 'Joint';
+      return 'Nuclear';
+    };
     const payload = {
-      name: fullName,
-      firstName: data.firstName,
-      lastName: data.lastName,
-      age: computedAge,
-      dob: data.dob,
-      gender: data.gender,
-      lookingFor: data.lookingFor,
-      profileFor: data.createdBy,
-      religion: data.religion,
-      motherTongue: data.language,
-      maritalStatus: data.marital,
-      height: data.height,
-      education: data.education,
-      profession: data.profession,
-      income: data.income,
-      city: data.city,
-      state: data.state,
-      familyType: data.family,
-      familyValues: data.familyValues,
-      hobbies: (data.interests || []).join(', '),
-      about: data.bio,
-      phone: data.phone ? `+91 ${data.phone}` : undefined,
+      fullName: fullName || String(data.fullName || '').trim() || 'Member',
+      dob: data.dob || undefined,
+      gender: data.gender === 'Female' ? 'Female' : 'Male',
+      profileFor: normalizeProfileFor(data.createdBy),
+      religion: data.religion || 'Hindu',
+      motherTongue: data.language || 'Hindi',
+      maritalStatus: normalizeMarital(data.marital),
+      height: data.height || "5'8\"",
+      education: data.education || 'Graduate',
+      profession: data.profession || '',
+      annualIncome: data.income || '₹10–20 LPA',
+      city: data.city || '',
+      state: data.state || '',
+      familyType: normalizeFamily(data.family),
+      hobbies: Array.isArray(data.interests) ? data.interests : [],
+      aboutMe: data.bio || '',
+      onboardingCompleted: true,
     };
 
     try {
@@ -451,16 +398,16 @@ export function RegisterPage({
       setCompletedSummary({
         firstName: data.firstName || 'Member',
         rows: [
-          ['Naam', fullName],
-          ['Age', `${computedAge} saal`],
-          ['Dharm', data.religion || '—'],
-          ['Sheher', `${data.city || ''}${data.state ? `, ${data.state}` : ''}`],
+          ['Name', fullName],
+          ['Age', `${computedAge} yrs`],
+          ['Religion', data.religion || '—'],
+          ['City', `${data.city || ''}${data.state ? `, ${data.state}` : ''}`],
           ['Profession', data.profession || '—'],
           ['Photos', `${photos.length} uploaded`],
         ],
       });
     } catch (e) {
-      setErr(e?.message || 'Network error, dobara try karein.');
+      setErr(e?.message || 'Network error, please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -474,12 +421,11 @@ export function RegisterPage({
       setSubmitting(true);
       try {
         await registerWithEmail({
+          name: String(data.fullName || '').trim(),
           fullName: String(data.fullName || '').trim(),
           email: String(data.email || '').trim(),
+          phone: String(data.phone || '').trim(),
           password: data.password,
-          ...(data.phone && /^[6-9]\d{9}$/.test(data.phone)
-            ? { phone: data.phone }
-            : {}),
         });
         onToast?.('Account created! Now complete your profile.', 'check-circle-2');
         setDir('next');
@@ -544,6 +490,149 @@ export function RegisterPage({
   const progressPct = completedSummary
     ? 100
     : ((idx + 1) / (STEPS.length + 1)) * 100;
+
+  if (s?.type === 'email_auth' && !completedSummary) {
+    return (
+      <div
+        className="min-h-screen w-full relative flex items-center justify-center p-4 sm:p-6 bg-cover bg-center"
+        style={{ backgroundImage: "url('/hero-couple-banner.jpg')" }}
+      >
+        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+        {onBackHome && (
+          <button
+            type="button"
+            onClick={onBackHome}
+            aria-label="Close"
+            className="absolute top-5 right-5 z-20 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-lg transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
+
+        <div className="relative z-10 w-full max-w-md bg-white text-slate-900 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-5 animate-fade-up">
+          <div className="text-center space-y-1.5">
+            <img
+              src="/laventra-logo.png"
+              alt="Laventra"
+              className="w-16 h-16 rounded-2xl mx-auto shadow-md object-cover mb-2"
+            />
+            <h1 className="text-2xl font-bold text-slate-900">Create Account</h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Sign up to explore compatible matches
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <input
+              type="text"
+              value={data.fullName || ''}
+              onChange={(e) => setData((prev) => ({ ...prev, fullName: e.target.value }))}
+              placeholder="Full Name"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+            />
+            <input
+              type="email"
+              value={data.email || ''}
+              onChange={(e) => setData((prev) => ({ ...prev, email: e.target.value }))}
+              placeholder="Email address"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+            />
+            <input
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              value={data.phone || ''}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                setData((prev) => ({ ...prev, phone: val }));
+              }}
+              placeholder="Mobile Number (10 digits)"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={data.password || ''}
+                onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
+                placeholder="Password"
+                className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={agreedTerms}
+              onChange={(e) => setAgreedTerms(e.target.checked)}
+              className="mt-0.5 rounded border-slate-300 text-pink-600 focus:ring-pink-500"
+            />
+            <span>
+              I agree to the{' '}
+              <Link
+                to="/terms"
+                onClick={(e) => e.stopPropagation()}
+                className="underline font-medium text-slate-900 hover:text-pink-600"
+              >
+                Terms of Service
+              </Link>
+              ,{' '}
+              <Link
+                to="/refund-policy"
+                onClick={(e) => e.stopPropagation()}
+                className="underline font-medium text-slate-900 hover:text-pink-600"
+              >
+                Refund Policy
+              </Link>{' '}
+              and{' '}
+              <Link
+                to="/privacy-policy"
+                onClick={(e) => e.stopPropagation()}
+                className="underline font-medium text-slate-900 hover:text-pink-600"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+
+          {err && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium">
+              {err}
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={!isValid() || submitting}
+            onClick={handleNext}
+            className="w-full py-3 rounded-xl text-sm font-bold text-white transition disabled:opacity-50"
+            style={{ backgroundColor: '#C2185B' }}
+          >
+            {submitting ? 'Creating Account...' : 'Sign Up'}
+          </button>
+
+          <div className="text-center text-xs text-slate-500 pt-1">
+            Already have an account?{' '}
+            <button
+              type="button"
+              onClick={onGoLogin}
+              className="font-bold text-slate-900 underline"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-8">
@@ -619,11 +708,11 @@ export function RegisterPage({
             <div className="text-center py-4 space-y-4 animate-fade-up">
               <div className="text-5xl">🎊</div>
               <h1 className="font-serif-brand text-3xl font-bold">
-                Badhai ho, {completedSummary.firstName}!
+                Congratulations, {completedSummary.firstName}!
               </h1>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Aapki profile ban gayi. Hamari team ID verification ke baad
-                aapko notify karegi.
+                Your profile has been created! Our team will notify you once
+                verification is complete.
               </p>
               <div
                 className="mt-4 text-left rounded-2xl p-4 text-sm space-y-1 surface-subtle"
@@ -706,9 +795,8 @@ export function RegisterPage({
                         key={o}
                         type="button"
                         onClick={() => handleSingleOrChipSelect(o)}
-                        className={`px-4 py-2.5 rounded-full border text-sm font-medium transition ${
-                          selected ? 'btn-primary border-transparent' : 'btn-secondary'
-                        }`}
+                        className={`px-4 py-2.5 rounded-full border text-sm font-medium transition ${selected ? 'btn-primary border-transparent' : 'btn-secondary'
+                          }`}
                       >
                         {o}
                       </button>
@@ -735,9 +823,8 @@ export function RegisterPage({
                             else return;
                             setData((prev) => ({ ...prev, [s.id]: next }));
                           }}
-                          className={`px-3.5 py-2 rounded-full border text-xs sm:text-sm font-medium transition ${
-                            selected ? 'btn-primary border-transparent' : 'btn-secondary'
-                          }`}
+                          className={`px-3.5 py-2 rounded-full border text-xs sm:text-sm font-medium transition ${selected ? 'btn-primary border-transparent' : 'btn-secondary'
+                            }`}
                         >
                           {o}
                         </button>
@@ -748,7 +835,7 @@ export function RegisterPage({
                     className="text-xs mt-3.5"
                     style={{ color: 'var(--text-muted)' }}
                   >
-                    {(data[s.id] || []).length} / {s.max} chune gaye
+                    {(data[s.id] || []).length} / {s.max} selected
                   </div>
                 </div>
               )}
@@ -769,7 +856,7 @@ export function RegisterPage({
                   }}
                   className="w-full px-4 py-3.5 rounded-xl input-surface text-sm sm:text-base"
                 >
-                  <option value="">{s.ph || 'Chuniye'}</option>
+                  <option value="">{s.ph || 'Select'}</option>
                   {s.options.map((o) => (
                     <option key={o} value={o}>
                       {o}
@@ -802,17 +889,7 @@ export function RegisterPage({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1.5">Password (min 6 chars) *</label>
-                    <input
-                      type="password"
-                      value={data.password || ''}
-                      onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
-                      placeholder="••••••••"
-                      className="w-full px-4 py-3 rounded-xl input-surface text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold mb-1.5">Mobile Number (Optional)</label>
+                    <label className="block text-xs font-semibold mb-1.5">Mobile Number (10 digits) *</label>
                     <input
                       type="tel"
                       inputMode="numeric"
@@ -823,6 +900,16 @@ export function RegisterPage({
                         setData((prev) => ({ ...prev, phone: val }));
                       }}
                       placeholder="9876543210"
+                      className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1.5">Password (min 6 chars) *</label>
+                    <input
+                      type="password"
+                      value={data.password || ''}
+                      onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
+                      placeholder="••••••••"
                       className="w-full px-4 py-3 rounded-xl input-surface text-sm"
                     />
                   </div>
@@ -1172,12 +1259,12 @@ export function RegisterPage({
               className="w-full py-3.5 rounded-2xl btn-primary text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {submitting
-                ? 'Ruko…'
+                ? 'Please wait…'
                 : idx === STEPS.length - 1
-                ? 'Profile banayein 🎉'
-                : s.type === 'otp'
-                ? 'Verify karein'
-                : 'Continue'}
+                  ? 'Create Profile 🎉'
+                  : s.type === 'otp'
+                    ? 'Verify'
+                    : 'Continue'}
             </button>
             <div
               className="text-center text-[11.5px] mt-2.5"

@@ -109,7 +109,25 @@ export default function ProfileDetailScreen() {
                 />
               </View>
             ))}
-          </ScrollView>
+            <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 18, marginTop: 6, marginBottom: 18 }}>
+          <View style={{ flex: 1 }}>
+            <SaathButton
+              label="Report Profile"
+              variant="ghost"
+              size="sm"
+              onPress={() => setSafetyOpen(true)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <SaathButton
+              label="Block Profile"
+              variant="ghost"
+              size="sm"
+              onPress={() => setSafetyOpen(true)}
+            />
+          </View>
+        </View>
+      </ScrollView>
 
           {/* Overlay Top Navigation */}
           <View
@@ -299,6 +317,24 @@ export default function ProfileDetailScreen() {
             title="Partner Preferences"
             rows={[{ label: 'Looking For', value: profile.partnerSummary }]}
           />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 18, marginTop: 6, marginBottom: 18 }}>
+          <View style={{ flex: 1 }}>
+            <SaathButton
+              label="Report Profile"
+              variant="ghost"
+              size="sm"
+              onPress={() => setSafetyOpen(true)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <SaathButton
+              label="Block Profile"
+              variant="ghost"
+              size="sm"
+              onPress={() => setSafetyOpen(true)}
+            />
+          </View>
         </View>
       </ScrollView>
 

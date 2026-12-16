@@ -13,8 +13,8 @@ const {
 
 const router = express.Router();
 
-router.post('/register', validate(registerEmailSchema), authController.registerWithEmail);
-router.post('/login', validate(loginEmailSchema), authController.loginWithEmail);
+router.post('/register', validate(registerEmailSchema), authController.registerUser);
+router.post('/login', validate(loginEmailSchema), authController.loginUser);
 
 // Twilio OTP routes commented out for now
 // router.post('/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendOtp);
@@ -23,5 +23,8 @@ router.post('/login', validate(loginEmailSchema), authController.loginWithEmail)
 router.post('/refresh', validate(refreshTokenSchema), authController.refreshSession);
 router.post('/logout', requireAuth, authController.logout);
 router.get('/me', requireAuth, authController.getMe);
+router.get('/users', requireAuth, authController.getAllUsers);
+router.put('/users/:id', requireAuth, authController.updatebyID);
+router.delete('/users/:id', requireAuth, authController.deletebyId);
 
 module.exports = router;

@@ -20,17 +20,23 @@ const verifyOtpSchema = z.object({
     .regex(/^\d{4,6}$/, 'Enter the 4-6 digit OTP'),
 });
 
-const registerEmailSchema = z.object({
-  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(80),
-  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Enter a valid 10-digit mobile number')
-    .optional(),
-  dialCode: z.string().trim().min(2).max(6).default('+91'),
-});
+const registerEmailSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    fullName: z.string().trim().min(2).max(80).optional(),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+    password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\d{10}$/, 'Enter a valid 10-digit mobile number')
+      .optional(),
+    dialCode: z.string().trim().min(2).max(6).default('+91'),
+  })
+  .refine((data) => Boolean(data.name || data.fullName), {
+    message: 'Name is required',
+    path: ['name'],
+  });
 
 const loginEmailSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),

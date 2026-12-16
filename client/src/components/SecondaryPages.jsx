@@ -831,10 +831,13 @@ export function ChatPage({
   // Support both array of threads (from /chats API) and object map
   const threads = Array.isArray(conversations)
     ? conversations.map((c) => {
-        const rawP = c.profile || c.partner || c.participant || {};
+        const pid = String(c.profile?.id || c.profile?._id || c.profileId || c.id || c._id || '');
+        const matchedFromList = profiles.find((x) => String(x.id) === pid) || {};
+        const rawP = c.profile || c.partner || c.participant || matchedFromList;
         const p = normalizeProfile({
+          ...matchedFromList,
           ...rawP,
-          id: rawP.id || rawP._id || c.profileId || c.id || c._id,
+          id: pid,
         });
         const msgs = Array.isArray(c.messages) ? c.messages : [];
         return {
@@ -916,10 +919,10 @@ export function ChatPage({
           </p>
         </div>
       ) : (
-        <div className="surface-card rounded-3xl overflow-hidden grid lg:grid-cols-12 min-h-[600px] lg:h-[620px]">
+        <div className="surface-card rounded-3xl overflow-hidden grid lg:grid-cols-12 h-[calc(100vh-150px)] min-h-[420px] max-h-[680px]">
           {/* Left Threads Pane */}
           <div
-            className="lg:col-span-4 border-b lg:border-b-0 lg:border-r flex flex-col max-h-[280px] lg:max-h-none"
+            className="lg:col-span-4 border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 max-h-[220px] lg:max-h-none overflow-hidden"
             style={{ borderColor: 'var(--border-soft)' }}
           >
             <div className="p-4 border-b space-y-3" style={{ borderColor: 'var(--border-soft)' }}>
@@ -1010,7 +1013,7 @@ export function ChatPage({
           </div>
 
           {/* Right Active Chat Pane */}
-          <div className="lg:col-span-8 flex flex-col min-h-[420px] lg:h-full">
+          <div className="lg:col-span-8 flex flex-col min-h-0 h-full overflow-hidden">
             {activeProfile && (
               <>
                 <div
@@ -1093,7 +1096,15 @@ export function ChatPage({
                     </div>
                   ) : (
                     msgs.map((m, idx) => {
-                      const isMe = m.from === 'me' || m.isMine;
+                      const isMe = m.sender === 'me' || m.from === 'me' || m.isMine;
+                      const formattedTime =
+                        m.time ||
+                        (m.createdAt
+                          ? new Date(m.createdAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '');
                       return (
                         <div
                           key={m.id || m._id || idx}
@@ -1110,7 +1121,7 @@ export function ChatPage({
                           >
                             <div className="leading-relaxed">{m.text}</div>
                             <div className="text-[10px] mt-1 flex items-center justify-end gap-1 opacity-75">
-                              <span>{m.time || ''}</span>
+                              <span>{formattedTime}</span>
                               {isMe && <CheckCheck className="w-3 h-3" />}
                             </div>
                           </div>
@@ -1251,11 +1262,47 @@ export function ProfilePage({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSaveUser(form);
+    const hobbiesList = Array.isArray(form.hobbies)
+      ? form.hobbies
+      : String(form.hobbies || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+    onSaveUser({
+      fullName: (form.name || form.fullName || '').trim() || undefined,
+      city: form.city || undefined,
+      height: form.height || undefined,
+      religion: form.religion || undefined,
+      community: form.community || undefined,
+      education: form.education || undefined,
+      profession: form.profession || undefined,
+      annualIncome: form.income || form.annualIncome || undefined,
+      familyType: form.familyType === 'Joint Family' ? 'Joint' : form.familyType === 'Nuclear Family' ? 'Nuclear' : form.familyType || undefined,
+      diet: form.diet || undefined,
+      hobbies: hobbiesList,
+      aboutMe: form.about || form.aboutMe || undefined,
+    });
   };
 
   return (
     <div className="space-y-6 animate-fade-up max-w-5xl mx-auto">
+      {onToggleTheme && (
+        <div className="surface-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold">Appearance / Theme</p>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Current mode: {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="px-4 py-2 rounded-xl btn-secondary text-xs font-semibold"
+          >
+            {theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
+          </button>
+        </div>
+      )}
       {/* Full Profile Header Card */}
       <div className="surface-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">

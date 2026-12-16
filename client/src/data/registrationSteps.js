@@ -30,6 +30,12 @@ export const MONTHS = [
 
 export const REGISTRATION_STEPS = [
   {
+    id: 'emailAuth',
+    type: 'email_auth',
+    title: 'Create your account',
+    sub: 'Enter your name, email, mobile number, and password to register.',
+  },
+  {
     id: 'createdBy',
     type: 'single',
     title: 'Who is creating this profile?',
@@ -41,12 +47,6 @@ export const REGISTRATION_STEPS = [
       ['🧑', 'Brother', 'Brother'],
       ['👩', 'Sister', 'Sister'],
     ],
-  },
-  {
-    id: 'emailAuth',
-    type: 'email_auth',
-    title: 'Create your account',
-    sub: 'Register with your email and password to continue.',
   },
   {
     id: 'name',
@@ -61,34 +61,34 @@ export const REGISTRATION_STEPS = [
   {
     id: 'dob',
     type: 'dob',
-    title: 'Aapka janm-din?',
-    sub: `Profile par sirf aapki age dikhegi. Minimum age ${MIN_AGE}.`,
+    title: 'When is your birthday?',
+    sub: `Only your age will be visible on your profile. Minimum age ${MIN_AGE}.`,
   },
   {
     id: 'gender',
     type: 'single',
-    title: 'Aap kaun hain?',
+    title: 'Who are you?',
     sub: '',
     options: [
-      ['👨', 'Dulha (Groom)', 'Male'],
-      ['👩', 'Dulhan (Bride)', 'Female'],
+      ['👨', 'Groom (Male)', 'Male'],
+      ['👩', 'Bride (Female)', 'Female'],
     ],
   },
   {
     id: 'lookingFor',
     type: 'single',
-    title: 'Aap kise dhoondh rahe hain?',
-    sub: 'Aapko usi ke profiles dikhenge.',
+    title: 'Who are you looking for?',
+    sub: 'We will show matches based on your preference.',
     options: [
-      ['👩', 'Dulhan (Bride)', 'Female'],
-      ['👨', 'Dulha (Groom)', 'Male'],
+      ['👩', 'Bride (Female)', 'Female'],
+      ['👨', 'Groom (Male)', 'Male'],
     ],
   },
   {
     id: 'religion',
     type: 'chips',
-    title: 'Aapka dharm?',
-    sub: 'Sahi match ke liye zaroori hai.',
+    title: 'What is your religion?',
+    sub: 'Helps us find the best compatible matches.',
     options: [
       'Hindu',
       'Muslim',
@@ -103,9 +103,9 @@ export const REGISTRATION_STEPS = [
   {
     id: 'language',
     type: 'select',
-    title: 'Aapki matri-bhasha?',
+    title: 'What is your mother tongue?',
     sub: '',
-    ph: 'Bhasha chuniye',
+    ph: 'Select language',
     options: [
       'Hindi',
       'Bengali',
@@ -127,28 +127,28 @@ export const REGISTRATION_STEPS = [
   {
     id: 'marital',
     type: 'single',
-    title: 'Aapka vaivahik status?',
+    title: 'What is your marital status?',
     sub: '',
     options: [
-      ['💍', 'Kabhi shaadi nahi hui', 'Never Married'],
-      ['💔', 'Talaakshuda', 'Divorced'],
-      ['🕊️', 'Vidhur / Vidhwa', 'Widowed'],
+      ['💍', 'Never Married', 'Never Married'],
+      ['💔', 'Divorced', 'Divorced'],
+      ['🕊️', 'Widowed', 'Widowed'],
     ],
   },
   {
     id: 'height',
     type: 'select',
-    title: 'Aapki height?',
+    title: 'What is your height?',
     sub: '',
-    ph: 'Height chuniye',
+    ph: 'Select height',
     options: HEIGHTS,
   },
   {
     id: 'education',
     type: 'select',
-    title: 'Aapki padhai?',
+    title: 'Highest qualification',
     sub: '',
-    ph: 'Highest qualification',
+    ph: 'Select qualification',
     options: [
       '10th / 12th',
       'Diploma',
@@ -165,8 +165,8 @@ export const REGISTRATION_STEPS = [
   {
     id: 'work',
     type: 'fields',
-    title: 'Aap kya karte hain?',
-    sub: 'Naukri, business ya kuch aur.',
+    title: 'What do you do?',
+    sub: 'Job, business, or profession.',
     fields: [
       {
         key: 'profession',
@@ -176,12 +176,12 @@ export const REGISTRATION_STEPS = [
       },
       {
         key: 'income',
-        label: 'Salana income',
+        label: 'Annual Income',
         type: 'select',
-        ph: 'Chuniye',
+        ph: 'Select income',
         req: false,
         options: [
-          'Income nahi',
+          'Not earning',
           'Up to ₹2 Lakh',
           '₹2–5 Lakh',
           '₹5–10 Lakh',
@@ -195,15 +195,15 @@ export const REGISTRATION_STEPS = [
   {
     id: 'location',
     type: 'fields',
-    title: 'Aap kahan rehte hain?',
-    sub: 'Apne sheher mein rishte pehle dikhenge.',
+    title: 'Where do you live?',
+    sub: 'Matches near your city will appear first.',
     fields: [
-      { key: 'city', label: 'Sheher', ph: 'Jaipur, Bengaluru…', req: true },
+      { key: 'city', label: 'City', ph: 'Jaipur, Bengaluru…', req: true },
       {
         key: 'state',
-        label: 'Rajya',
+        label: 'State',
         type: 'select',
-        ph: 'State chuniye',
+        ph: 'Select state',
         req: true,
         options: [
           'Andhra Pradesh',
@@ -236,29 +236,29 @@ export const REGISTRATION_STEPS = [
   {
     id: 'family',
     type: 'single',
-    title: 'Aapka parivaar?',
-    sub: 'Laventra family-first hai — yeh jaankari zaroori hai.',
+    title: 'Family type',
+    sub: 'Laventra is family-first — share your family setup.',
     options: [
-      ['🏡', 'Nuclear Family'],
-      ['🏘️', 'Joint Family'],
+      ['🏡', 'Nuclear Family', 'Nuclear Family'],
+      ['🏘️', 'Joint Family', 'Joint Family'],
     ],
   },
   {
     id: 'familyValues',
     type: 'single',
-    title: 'Parivaar ke sanskaar?',
+    title: 'Family values',
     sub: '',
     options: [
-      ['🪔', 'Traditional'],
-      ['⚖️', 'Moderate'],
-      ['🌿', 'Liberal'],
+      ['🪔', 'Traditional', 'Traditional'],
+      ['⚖️', 'Moderate', 'Moderate'],
+      ['🌿', 'Liberal', 'Liberal'],
     ],
   },
   {
     id: 'interests',
     type: 'multi',
-    title: 'Aapki ruchiyan?',
-    sub: 'Kam se kam 3 chuniye (max 5).',
+    title: 'Your hobbies & interests',
+    sub: 'Select at least 3 (up to 5).',
     min: 3,
     max: 5,
     options: [
@@ -283,18 +283,18 @@ export const REGISTRATION_STEPS = [
   {
     id: 'photos',
     type: 'photos',
-    title: 'Apni photos jodiye',
-    sub: 'Kam se kam 2 photos. Pehli photo aapki main photo hogi.',
+    title: 'Add your photos',
+    sub: 'At least 2 photos. First photo will be your main profile photo.',
     min: 2,
     max: 6,
   },
   {
     id: 'bio',
     type: 'textarea',
-    title: 'Apne baare mein likhiye',
-    sub: 'Apni soch, parivaar aur apne life-partner se umeed ke baare mein.',
+    title: 'Write about yourself',
+    sub: 'Share your thoughts, family values, and partner expectations.',
     min: 30,
     max: 400,
-    ph: 'Main ek simple aur family-oriented insaan hu…',
+    ph: 'I am a family-oriented person looking for...',
   },
 ];

@@ -14,6 +14,34 @@ const delay = (ms) => new Promise((res) => setTimeout(res, ms));
  * Uses real Express /auth endpoints when ENV.USE_MOCK_API is false.
  */
 export const authService = {
+  async registerWithEmail(payload) {
+    const res = await apiClient.request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.success && res.data?.session) {
+      const { session } = res.data;
+      await setSecureItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+      apiClient.setTokens(session.accessToken, session.refreshToken);
+    }
+    return res;
+  },
+
+  async loginWithEmail(payload) {
+    const res = await apiClient.request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.success && res.data?.session) {
+      const { session } = res.data;
+      await setSecureItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+      apiClient.setTokens(session.accessToken, session.refreshToken);
+    }
+    return res;
+  },
+
+  /* Twilio OTP methods kept for future use
+  */
   async sendOtp(payload) {
     if (!ENV.USE_MOCK_API) {
       return apiClient.request('/auth/send-otp', {

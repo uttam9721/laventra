@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useProfileDetailQuery } from '../hooks/useLaventraData';
+import {
+  useProfileDetailQuery,
+  useBlockProfileMutation,
+  useReportProfileMutation,
+} from '../hooks/useLaventraData';
 import {
   ArrowLeft,
   BadgeCheck,
+  Ban,
+  Flag,
   MapPin,
   Briefcase,
   GraduationCap,
@@ -32,6 +38,8 @@ export default function ProfileDetailPage({
 }) {
   const { id } = useParams();
   const { data: fetchedProfile, isLoading } = useProfileDetailQuery(id);
+  const blockMutation = useBlockProfileMutation();
+  const reportMutation = useReportProfileMutation();
   const [photoIdx, setPhotoIdx] = useState(0);
 
   const p =
@@ -318,6 +326,36 @@ export default function ProfileDetailPage({
                 <Send className="w-4 h-4" /> Send Interest
               </button>
             )}
+          </div>
+
+          <div className="flex items-center gap-3 pt-2">
+            <button
+              type="button"
+              disabled={reportMutation.isPending}
+              onClick={() =>
+                reportMutation.mutate({
+                  id: p.id,
+                  reason: 'Inappropriate profile or behaviour',
+                })
+              }
+              className="px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold flex items-center gap-1.5 text-amber-600 hover:bg-amber-500/10 transition"
+            >
+              <Flag className="w-3.5 h-3.5" />
+              {reportMutation.isSuccess ? 'Reported' : 'Report Profile'}
+            </button>
+            <button
+              type="button"
+              disabled={blockMutation.isPending}
+              onClick={() =>
+                blockMutation.mutate(p.id, {
+                  onSuccess: () => onBack?.(),
+                })
+              }
+              className="px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold flex items-center gap-1.5 text-red-600 hover:bg-red-500/10 transition"
+            >
+              <Ban className="w-3.5 h-3.5" />
+              {blockMutation.isPending ? 'Blocking...' : 'Block Profile'}
+            </button>
           </div>
         </div>
       </div>

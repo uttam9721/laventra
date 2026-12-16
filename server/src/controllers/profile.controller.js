@@ -175,7 +175,21 @@ const getProfileViews = asyncHandler(async (req, res) => {
 });
 
 const getRegistrationSteps = asyncHandler(async (_req, res) => {
+  const heights = [];
+  for (let f = 4; f <= 6; f += 1) {
+    for (let i = 0; i <= 11; i += 1) {
+      const total = f * 12 + i;
+      if (total >= 54 && total <= 80) heights.push(`${f}'${i}"`);
+    }
+  }
+
   const steps = [
+    {
+      id: 'emailAuth',
+      type: 'email_auth',
+      title: 'Create your account',
+      sub: 'Enter your name, email, mobile number, and password to register.',
+    },
     {
       id: 'createdBy',
       type: 'single',
@@ -190,10 +204,178 @@ const getRegistrationSteps = asyncHandler(async (_req, res) => {
       ],
     },
     {
-      id: 'emailAuth',
-      type: 'email_auth',
-      title: 'Create your account',
-      sub: 'Register with your email and password to continue.',
+      id: 'name',
+      type: 'fields',
+      title: 'What is your name?',
+      sub: 'This will be displayed on your profile.',
+      fields: [
+        { key: 'firstName', label: 'First Name', ph: 'Rahul', req: true },
+        { key: 'lastName', label: 'Last Name', ph: 'Sharma', req: true },
+      ],
+    },
+    {
+      id: 'dob',
+      type: 'dob',
+      title: 'When is your birthday?',
+      sub: 'Only your age will be visible on your profile. Minimum age 18.',
+    },
+    {
+      id: 'gender',
+      type: 'single',
+      title: 'Who are you?',
+      sub: '',
+      options: [
+        ['👨', 'Groom (Male)', 'Male'],
+        ['👩', 'Bride (Female)', 'Female'],
+      ],
+    },
+    {
+      id: 'lookingFor',
+      type: 'single',
+      title: 'Who are you looking for?',
+      sub: 'We will show matches based on your preference.',
+      options: [
+        ['👩', 'Bride (Female)', 'Female'],
+        ['👨', 'Groom (Male)', 'Male'],
+      ],
+    },
+    {
+      id: 'religion',
+      type: 'chips',
+      title: 'What is your religion?',
+      sub: 'Helps us find the best compatible matches.',
+      options: ['Hindu', 'Muslim', 'Sikh', 'Christian', 'Jain', 'Buddhist', 'Parsi', 'Other'],
+    },
+    {
+      id: 'language',
+      type: 'select',
+      title: 'What is your mother tongue?',
+      sub: '',
+      ph: 'Select language',
+      options: [
+        'Hindi', 'Bengali', 'Punjabi', 'Gujarati', 'Marathi', 'Tamil', 'Telugu',
+        'Kannada', 'Malayalam', 'Urdu', 'Odia', 'Assamese', 'Rajasthani', 'Bhojpuri', 'Other',
+      ],
+    },
+    {
+      id: 'marital',
+      type: 'single',
+      title: 'What is your marital status?',
+      sub: '',
+      options: [
+        ['💍', 'Never Married', 'Never Married'],
+        ['💔', 'Divorced', 'Divorced'],
+        ['🕊️', 'Widowed', 'Widowed'],
+      ],
+    },
+    {
+      id: 'height',
+      type: 'select',
+      title: 'What is your height?',
+      sub: '',
+      ph: 'Select height',
+      options: heights,
+    },
+    {
+      id: 'education',
+      type: 'select',
+      title: 'Highest qualification',
+      sub: '',
+      ph: 'Select qualification',
+      options: [
+        '10th / 12th', 'Diploma', 'Graduate (B.A/B.Sc/B.Com)', 'B.Tech / B.E.',
+        'MBBS / BDS', 'Post Graduate (M.A/M.Sc/M.Com)', 'M.Tech / MBA', 'CA / CS', 'PhD', 'Other',
+      ],
+    },
+    {
+      id: 'work',
+      type: 'fields',
+      title: 'What do you do?',
+      sub: 'Job, business, or profession.',
+      fields: [
+        { key: 'profession', label: 'Profession', ph: 'Software Engineer, Doctor, Business…', req: true },
+        {
+          key: 'income',
+          label: 'Annual Income',
+          type: 'select',
+          ph: 'Select income',
+          req: false,
+          options: ['Not earning', 'Up to ₹2 Lakh', '₹2–5 Lakh', '₹5–10 Lakh', '₹10–20 Lakh', '₹20–50 Lakh', '₹50 Lakh+'],
+        },
+      ],
+    },
+    {
+      id: 'location',
+      type: 'fields',
+      title: 'Where do you live?',
+      sub: 'Matches near your city will appear first.',
+      fields: [
+        { key: 'city', label: 'City', ph: 'Jaipur, Bengaluru…', req: true },
+        {
+          key: 'state',
+          label: 'State',
+          type: 'select',
+          ph: 'Select state',
+          req: true,
+          options: [
+            'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat',
+            'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh',
+            'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana',
+            'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Other',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'family',
+      type: 'single',
+      title: 'Family type',
+      sub: 'Laventra is family-first — share your family setup.',
+      options: [
+        ['🏡', 'Nuclear Family', 'Nuclear Family'],
+        ['🏘️', 'Joint Family', 'Joint Family'],
+      ],
+    },
+    {
+      id: 'familyValues',
+      type: 'single',
+      title: 'Family values',
+      sub: '',
+      options: [
+        ['🪔', 'Traditional', 'Traditional'],
+        ['⚖️', 'Moderate', 'Moderate'],
+        ['🌿', 'Liberal', 'Liberal'],
+      ],
+    },
+    {
+      id: 'interests',
+      type: 'multi',
+      title: 'Your hobbies & interests',
+      sub: 'Select at least 3 (up to 5).',
+      min: 3,
+      max: 5,
+      options: [
+        '🎵 Music', '🍳 Cooking', '✈️ Travel', '📚 Reading', '🎬 Movies', '🏏 Cricket',
+        '🧘 Yoga', '🎨 Art', '💃 Dance', '🌱 Gardening', '📷 Photography', '🙏 Spirituality',
+        '🎮 Gaming', '🏋️ Fitness', '🐶 Pets', '✍️ Writing',
+      ],
+    },
+    {
+      id: 'photos',
+      type: 'photos',
+      title: 'Add your photos',
+      sub: 'At least 2 photos. First photo will be your main profile photo.',
+      min: 2,
+      max: 6,
+    },
+    {
+      id: 'bio',
+      type: 'textarea',
+      title: 'Write about yourself',
+      sub: 'Share your thoughts, family values, and partner expectations.',
+      min: 30,
+      max: 400,
+      ph: 'I am a family-oriented person looking for...',
     },
   ];
   res.status(200).json({

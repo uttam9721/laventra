@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const { env } = require('../config/env');
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const { ChatThread, Message } = require('../models/Chat.model');
@@ -231,18 +232,12 @@ const getMe = asyncHandler(async (req, res) => {
   });
 });
 
-function hashPassword(password) {
-  const salt = randomBytesHex(16);
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
-}
-
-function randomBytesHex(size) {
-  return crypto.randomBytes(size).toString('hex');
-}
-
-function verifyPassword(password, storedHash) {
-  if (!storedHash || !storedHash.includes(':')) return false;
+async function verifyPassword(password, storedHash) {
+  if (!storedHash) return false;
+  if (storedHash.startsWith('$2')) {
+    return bcrypt.compare(password, storedHash);
+  }
+  if (!storedHash.includes(':')) return false;
   const [salt, keyHex] = storedHash.split(':');
   const keyBuf = Buffer.from(keyHex, 'hex');
   const derivedBuf = crypto.scryptSync(password, salt, 64);
@@ -250,32 +245,37 @@ function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(keyBuf, derivedBuf);
 }
 
-const registerWithEmail = asyncHandler(async (req, res) => {
-  const { fullName, email, password, phone, dialCode = '+91' } = req.body;
+const registerUser = asyncHandler(async (req, res) => {
+  const { name, fullName, email, password, phone, dialCode = '+91' } = req.body;
+  const resolvedName = (name || fullName || '').trim();
+  const e164Phone = phone ? `${dialCode}${phone}` : undefined;
+
   const existingEmail = await User.findOne({ email });
   if (existingEmail) {
     throw new ApiError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
   }
-
-  let e164Phone;
-  if (phone) {
-    e164Phone = `${dialCode}${phone}`;
-    const existingPhone = await User.findOne({ e164Phone });
+  if (e164Phone) {
+    const existingPhone = await User.findOne({ $or: [{ e164Phone }, { phone }] });
     if (existingPhone) {
       throw new ApiError(409, 'PHONE_EXISTS', 'An account with this mobile number already exists');
     }
   }
 
+  const hashedPassword = await bcrypt.hash(password, 10);
   const user = await User.create({
+    name: resolvedName,
     email,
-    passwordHash: hashPassword(password),
+    password: hashedPassword,
+    passwordHash: hashedPassword,
     ...(phone ? { phone, dialCode, e164Phone } : {}),
     lastLoginAt: new Date(),
   });
 
   const profile = await Profile.create({
     userId: user._id,
-    fullName,
+    fullName: resolvedName,
+    email,
+    ...(phone ? { phone } : {}),
     onboardingCompleted: false,
   });
 
@@ -286,8 +286,18 @@ const registerWithEmail = asyncHandler(async (req, res) => {
   user.refreshTokenHash = hashToken(refreshToken);
   await user.save();
 
+  const safeUser = {
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone || '',
+  };
+
   res.status(201).json({
     success: true,
+    message: 'User registered successfully',
+    token: accessToken,
+    user: safeUser,
     data: {
       session: {
         accessToken,
@@ -311,10 +321,15 @@ const registerWithEmail = asyncHandler(async (req, res) => {
   });
 });
 
-const loginWithEmail = asyncHandler(async (req, res) => {
+const loginUser = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email }).select('+passwordHash');
-  if (!user || !verifyPassword(password, user.passwordHash)) {
+  const user = await User.findOne({ email }).select('+password +passwordHash');
+  if (!user) {
+    throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  const validPassword = await verifyPassword(password, user.password || user.passwordHash);
+  if (!validPassword) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
@@ -325,9 +340,18 @@ const loginWithEmail = asyncHandler(async (req, res) => {
   await user.save();
 
   const profile = await Profile.findOne({ userId: user._id });
+  const safeUser = {
+    _id: user._id,
+    name: user.name || profile?.fullName || '',
+    email: user.email,
+    phone: user.phone || '',
+  };
 
   res.status(200).json({
     success: true,
+    message: 'Login successful',
+    token: accessToken,
+    user: safeUser,
     data: {
       session: {
         accessToken,
@@ -351,11 +375,57 @@ const loginWithEmail = asyncHandler(async (req, res) => {
   });
 });
 
+const updatebyID = asyncHandler(async (req, res) => {
+  const allowed = { ...req.body };
+  delete allowed.password;
+  delete allowed.passwordHash;
+  delete allowed.refreshTokenHash;
+  const user = await User.findByIdAndUpdate(req.params.id, allowed, { new: true });
+  if (!user) {
+    throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+  res.status(200).json({
+    success: true,
+    message: 'User updated successfully',
+    user,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getAllUsers = asyncHandler(async (_req, res) => {
+  const users = await User.find().sort({ createdAt: -1 });
+  res.status(200).json({
+    success: true,
+    message: 'Users fetched successfully',
+    users,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const deletebyId = asyncHandler(async (req, res) => {
+  const user = await User.findByIdAndDelete(req.params.id);
+  if (!user) {
+    throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+  await Profile.deleteOne({ userId: user._id });
+  res.status(200).json({
+    success: true,
+    message: 'User deleted successfully',
+    user,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   sendOtp,
   verifyOtp,
-  registerWithEmail,
-  loginWithEmail,
+  registerUser,
+  loginUser,
+  registerWithEmail: registerUser,
+  loginWithEmail: loginUser,
+  updatebyID,
+  getAllUsers,
+  deletebyId,
   refreshSession,
   logout,
   getMe,

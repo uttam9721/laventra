@@ -39,6 +39,8 @@ import {
   LoggedOutPage,
 } from './components/SecondaryPages';
 import { LoginPage, RegisterPage } from './components/AuthPages';
+import LegalPage from './components/LegalPages';
+import MembershipPage from './components/MembershipPage';
 import Modal, {
   OtpLoginModal,
   PlanModal,
@@ -52,9 +54,13 @@ const ROUTE_TO_PAGE = {
   '/liked': 'liked',
   '/chat': 'chat',
   '/profile': 'profile',
+  '/membership': 'membership',
   '/login': 'login',
   '/register': 'register',
   '/loggedout': 'loggedout',
+  '/terms': 'terms',
+  '/refund-policy': 'refund',
+  '/privacy-policy': 'privacy',
 };
 
 const PAGE_TO_ROUTE = {
@@ -63,9 +69,13 @@ const PAGE_TO_ROUTE = {
   liked: '/liked',
   chat: '/chat',
   profile: '/profile',
+  membership: '/membership',
   login: '/login',
   register: '/register',
   loggedout: '/loggedout',
+  terms: '/terms',
+  refund: '/refund-policy',
+  privacy: '/privacy-policy',
 };
 
 class AppErrorBoundary extends Component {
@@ -230,6 +240,9 @@ export default function App() {
   const isAuthScreen =
     currentPage === 'login' ||
     currentPage === 'register' ||
+    currentPage === 'terms' ||
+    currentPage === 'refund' ||
+    currentPage === 'privacy' ||
     (isAuthenticated && !profileCompleted);
 
   const matchCount = interests?.mutual?.length || profiles.length;
@@ -253,7 +266,7 @@ export default function App() {
           matchCount={matchCount}
           likedCount={likedCount}
           chatCount={chatCount}
-          onOpenOtpModal={() => setModalState({ type: 'otp' })}
+          onOpenOtpModal={() => goToPage('login')}
           onLogoutClick={handleLogoutClick}
         />
       )}
@@ -281,7 +294,7 @@ export default function App() {
             onJump={handleJump}
             onNavigate={goToPage}
             likedCount={likedCount}
-            onOpenOtpModal={() => setModalState({ type: 'otp' })}
+            onOpenOtpModal={() => goToPage('login')}
           />
           ))}
 
@@ -302,7 +315,7 @@ export default function App() {
                 userPlan={user?.plan || 'Free'}
                 theme={theme}
                 onSetTheme={setTheme}
-                onOpenOtpModal={() => setModalState({ type: 'otp' })}
+                onOpenOtpModal={() => goToPage('login')}
                 onOpenDetail={openProfileDetailPage}
                 onToggleLike={(id) => toggleLikeMutation.mutate(id)}
                 onSendInterest={(id) => sendInterestMutation.mutate(id)}
@@ -433,7 +446,7 @@ export default function App() {
             element={
               <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
                 <LoggedOutPage
-                  onOpenOtpModal={() => setModalState({ type: 'otp' })}
+                  onOpenOtpModal={() => goToPage('login')}
                   onBackHome={() => goToPage('home')}
                 />
               </main>
@@ -480,6 +493,28 @@ export default function App() {
               )
             }
           />
+          <Route
+            path="/membership"
+            element={
+              !isAuthenticated ? (
+                <Navigate to="/login" replace />
+              ) : (
+                <MembershipPage
+                  plans={plans}
+                  plansLoading={plansLoading}
+                  plansError={plansError}
+                  onRetryPlans={refetchPlans}
+                  userPlan={user?.plan || 'Free'}
+                  onOpenPlanModal={(planId) =>
+                    setModalState({ type: 'plan', planId, billing: 'monthly' })
+                  }
+                />
+              )
+            }
+          />
+          <Route path="/terms" element={<LegalPage type="terms" />} />
+          <Route path="/refund-policy" element={<LegalPage type="refund" />} />
+          <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

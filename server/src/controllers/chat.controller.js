@@ -10,16 +10,34 @@ const AUTO_REPLIES = [
 ];
 
 const listThreads = asyncHandler(async (req, res) => {
-  const threads = await ChatThread.find({ userId: req.user._id }).sort({
-    lastMessageAt: -1,
-  });
+  const threads = await ChatThread.find({ userId: req.user._id })
+    .populate('profileId')
+    .sort({ lastMessageAt: -1 });
 
   const hydrated = await Promise.all(
     threads.map(async (t) => {
       const msgs = await Message.find({ threadId: t._id }).sort({ createdAt: 1 });
+      const pDoc = t.profileId && typeof t.profileId === 'object' && t.profileId._id ? t.profileId : null;
+      const pid = pDoc ? String(pDoc._id) : String(t.profileId);
       return {
         id: String(t._id),
-        profileId: String(t.profileId),
+        profileId: pid,
+        profile: pDoc
+          ? {
+              id: pid,
+              seedKey: pDoc.seedKey,
+              name: pDoc.fullName,
+              age: pDoc.age,
+              city: pDoc.city,
+              state: pDoc.state || '',
+              profession: pDoc.profession,
+              education: pDoc.education,
+              photos: pDoc.photos || [],
+              online: Boolean(pDoc.online),
+              lastActive: pDoc.lastActive || 'Recently active',
+              verified: pDoc.verificationStatus === 'verified',
+            }
+          : undefined,
         unreadCount: t.unreadCount,
         updatedAt: (t.lastMessageAt || t.updatedAt).toISOString(),
         messages: msgs.map((m) => ({
