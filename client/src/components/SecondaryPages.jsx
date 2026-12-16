@@ -26,6 +26,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { normalizeProfile } from '../hooks/useLaventraData';
+import { getSocket } from '../api/socket';
 import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
 
 export function MatchesPage({
@@ -828,7 +829,9 @@ export function ChatPage({
 }) {
   const [text, setText] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [typingMap, setTypingMap] = useState({});
   const scrollRef = useRef(null);
+  const typingTimerRef = useRef(null);
 
   // Support both array of threads (from /chats API) and object map
   const threads = Array.isArray(conversations)
@@ -869,17 +872,58 @@ export function ChatPage({
     threads.find((t) => t.id === activeChatId) || threads[0] || null;
   const activeProfile = activeThread?.profile || null;
   const msgs = activeThread?.messages || [];
+  const isPartnerTyping = Boolean(activeProfile && typingMap[activeProfile.id]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const timers = {};
+    const onTyping = ({ profileId, isTyping } = {}) => {
+      if (!profileId) return;
+      const pid = String(profileId);
+      setTypingMap((prev) => ({ ...prev, [pid]: Boolean(isTyping) }));
+      if (timers[pid]) clearTimeout(timers[pid]);
+      if (isTyping) {
+        timers[pid] = setTimeout(() => {
+          setTypingMap((prev) => ({ ...prev, [pid]: false }));
+        }, 3500);
+      }
+    };
+    socket.on('chat:typing', onTyping);
+    return () => {
+      socket.off('chat:typing', onTyping);
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [msgs.length, activeChatId]);
+  }, [msgs.length, activeChatId, isPartnerTyping]);
+
+  const emitTyping = (isTyping) => {
+    const socket = getSocket();
+    if (!socket || !activeProfile?.id) return;
+    socket.emit('chat:typing', { profileId: activeProfile.id, isTyping });
+  };
+
+  const handleTextChange = (e) => {
+    const val = e.target.value;
+    setText(val);
+    emitTyping(Boolean(val.trim()));
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    if (val.trim()) {
+      typingTimerRef.current = setTimeout(() => emitTyping(false), 1500);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed || !activeProfile) return;
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    emitTyping(false);
     onSendMessage(activeProfile.id, trimmed);
     setText('');
   };
@@ -1049,8 +1093,14 @@ export function ChatPage({
                         className="text-xs truncate"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {activeProfile.profession || 'Verified Member'} ·{' '}
-                        {activeProfile.city || 'India'}
+                        {isPartnerTyping ? (
+                          <span className="text-emerald-500 font-semibold">typing...</span>
+                        ) : (
+                          <>
+                            {activeProfile.profession || 'Verified Member'} ·{' '}
+                            {activeProfile.city || 'India'}
+                          </>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -1122,14 +1172,29 @@ export function ChatPage({
                             }`}
                           >
                             <div className="leading-relaxed">{m.text}</div>
-                            <div className="text-[10px] mt-1 flex items-center justify-end gap-1 opacity-75">
+                            <div className="text-[10px] mt-1 flex items-center justify-end gap-1 opacity-85">
                               <span>{formattedTime}</span>
-                              {isMe && <CheckCheck className="w-3 h-3" />}
+                              {isMe &&
+                                (m.read ? (
+                                  <CheckCheck className="w-3.5 h-3.5 text-sky-300" />
+                                ) : (
+                                  <Check className="w-3 h-3 opacity-80" />
+                                ))}
                             </div>
                           </div>
                         </div>
                       );
                     })
+                  )}
+                  {isPartnerTyping && (
+                    <div className="flex justify-start">
+                      <div className="surface-card rounded-2xl rounded-bl-sm px-4 py-2.5 text-xs font-medium text-emerald-500 flex items-center gap-1.5">
+                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="ml-1">{activeProfile.name} is typing...</span>
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -1141,7 +1206,7 @@ export function ChatPage({
                   <input
                     type="text"
                     value={text}
-                    onChange={(e) => setText(e.target.value)}
+                    onChange={handleTextChange}
                     placeholder={`Write a respectful message to ${activeProfile.name}...`}
                     autoComplete="off"
                     className="flex-1 px-4 py-3 rounded-2xl input-surface text-sm"

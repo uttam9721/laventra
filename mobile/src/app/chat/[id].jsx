@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Send } from 'lucide-react-native';
+import { ArrowLeft, Check, CheckCheck, Send } from 'lucide-react-native';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar';
 import { SaathText } from '@/components/common/SaathText';
 import { ENV } from '@/constants/env';
@@ -153,7 +153,7 @@ export default function ChatThreadScreen() {
 
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: colors.bg }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
         <FlatList
@@ -194,13 +194,30 @@ export default function ChatThreadScreen() {
                 >
                   {item.text}
                 </SaathText>
-                <SaathText
-                  variant="caption"
-                  color={isMe ? 'rgba(255,255,255,0.78)' : colors.muted}
-                  style={{ fontSize: 10.5, marginTop: 3, alignSelf: 'flex-end' }}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: 4,
+                    marginTop: 3,
+                  }}
                 >
-                  {formatShortTime(item.createdAt)}
-                </SaathText>
+                  <SaathText
+                    variant="caption"
+                    color={isMe ? 'rgba(255,255,255,0.78)' : colors.muted}
+                    style={{ fontSize: 10.5 }}
+                  >
+                    {formatShortTime(item.createdAt)}
+                  </SaathText>
+                  {isMe ? (
+                    item.read ? (
+                      <CheckCheck size={14} color="#7DD3FC" />
+                    ) : (
+                      <Check size={13} color="rgba(255,255,255,0.78)" />
+                    )
+                  ) : null}
+                </View>
               </View>
             );
           }}
@@ -223,7 +240,7 @@ export default function ChatThreadScreen() {
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder="Sandesh likhein..."
+            placeholder="Write a message..."
             placeholderTextColor={colors.muted}
             onSubmitEditing={handleSend}
             returnKeyType="send"

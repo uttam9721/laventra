@@ -246,9 +246,11 @@ export function useConversationsQuery() {
     };
     socket.on('chat:message', onNewMessage);
     socket.on('message:new', onNewMessage);
+    socket.on('chat:seen', onNewMessage);
     return () => {
       socket.off('chat:message', onNewMessage);
       socket.off('message:new', onNewMessage);
+      socket.off('chat:seen', onNewMessage);
     };
   }, [isAuthenticated, queryClient]);
 

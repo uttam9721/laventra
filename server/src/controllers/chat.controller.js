@@ -68,6 +68,32 @@ const markThreadRead = asyncHandler(async (req, res) => {
   if (thread) {
     await Message.updateMany({ threadId: thread._id, read: false }, { $set: { read: true } });
   }
+
+  // Also mark sender's outgoing messages as seen and notify via Socket.io
+  const [otherProfile, myProfile] = await Promise.all([
+    Profile.findById(req.params.profileId).select('userId isDemoSeed'),
+    Profile.findOne({ userId: req.user._id }).select('_id'),
+  ]);
+  if (otherProfile && !otherProfile.isDemoSeed && otherProfile.userId && myProfile) {
+    const senderThread = await ChatThread.findOne({
+      userId: otherProfile.userId,
+      profileId: myProfile._id,
+    });
+    if (senderThread) {
+      await Message.updateMany(
+        { threadId: senderThread._id, sender: 'me', read: false },
+        { $set: { read: true } },
+      );
+    }
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${String(otherProfile.userId)}`).emit('chat:seen', {
+        profileId: String(myProfile._id),
+        seenAt: new Date().toISOString(),
+      });
+    }
+  }
+
   res.status(200).json({
     success: true,
     data: { read: true },
@@ -99,7 +125,7 @@ const sendMessage = asyncHandler(async (req, res) => {
     threadId: thread._id,
     sender: 'me',
     text,
-    read: true,
+    read: Boolean(profile.isDemoSeed),
   });
 
   thread.lastMessage = text;

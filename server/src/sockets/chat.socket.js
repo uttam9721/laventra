@@ -1,4 +1,5 @@
 const { logger } = require('../config/logger');
+const Profile = require('../models/Profile.model');
 const { verifyAccessToken } = require('../services/token.service');
 
 function registerChatSocket(io) {
@@ -23,8 +24,28 @@ function registerChatSocket(io) {
     socket.join(room);
     logger.info('Socket client connected', { userId: socket.userId });
 
-    socket.on('chat:typing', ({ profileId, isTyping }) => {
-      socket.to(room).emit('chat:typing', { profileId, isTyping });
+    socket.on('chat:typing', async ({ profileId, isTyping } = {}) => {
+      try {
+        if (!profileId) return;
+        const [targetProfile, senderProfile] = await Promise.all([
+          Profile.findById(profileId).select('userId isDemoSeed'),
+          Profile.findOne({ userId: socket.userId }).select('_id'),
+        ]);
+        if (
+          targetProfile &&
+          !targetProfile.isDemoSeed &&
+          targetProfile.userId &&
+          senderProfile &&
+          String(targetProfile.userId) !== String(socket.userId)
+        ) {
+          io.to(`user:${String(targetProfile.userId)}`).emit('chat:typing', {
+            profileId: String(senderProfile._id),
+            isTyping: Boolean(isTyping),
+          });
+        }
+      } catch {
+        // Ignore transient typing lookup errors
+      }
     });
 
     socket.on('disconnect', () => {
