@@ -23,8 +23,10 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  Pencil,
 } from 'lucide-react';
 import { normalizeProfile } from '../hooks/useLaventraData';
+import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
 
 export function MatchesPage({
   profiles = [],
@@ -1165,17 +1167,34 @@ export function ChatPage({
 const EMPTY_FORM = {
   name: '',
   age: '',
+  dob: '',
+  gender: 'Male',
+  profileFor: 'Self',
+  maritalStatus: 'Never married',
   city: '',
+  state: '',
   height: '',
   religion: '',
   community: '',
+  motherTongue: '',
+  manglik: 'No',
+  email: '',
   phone: '',
   profession: '',
   education: '',
   income: '',
-  familyType: '',
-  diet: '',
+  familyType: 'Nuclear',
+  familyStatus: 'Upper Middle',
+  siblings: '',
+  diet: 'Vegetarian',
+  smoking: 'No',
+  drinking: 'No',
   hobbies: '',
+  partnerAgeMin: '',
+  partnerAgeMax: '',
+  partnerReligion: '',
+  partnerCity: '',
+  partnerEducation: '',
   about: '',
 };
 
@@ -1191,12 +1210,31 @@ export function ProfilePage({
   onToggleTheme,
 }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, ...(user || {}) });
+  const [locating, setLocating] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (user) {
       queueMicrotask(() => setForm((prev) => ({ ...prev, ...user })));
     }
   }, [user]);
+
+  const handleUseCurrentLocation = async () => {
+    setLocating(true);
+    try {
+      const loc = await detectCurrentLocation();
+      if (loc?.city || loc?.state) {
+        setForm((prev) => ({
+          ...prev,
+          city: loc.city || prev.city,
+          state: loc.state || prev.state,
+        }));
+      }
+    } finally {
+      setLocating(false);
+    }
+  };
 
   if (!isAuthenticated) {
     return (
@@ -1233,17 +1271,24 @@ export function ProfilePage({
 
   const completionFields = [
     'name',
-    'age',
+    'dob',
+    'gender',
+    'maritalStatus',
     'city',
+    'state',
     'height',
     'religion',
     'community',
+    'motherTongue',
     'phone',
     'profession',
     'education',
     'income',
     'familyType',
+    'familyStatus',
     'diet',
+    'smoking',
+    'drinking',
     'hobbies',
     'about',
   ];
@@ -1260,7 +1305,7 @@ export function ProfilePage({
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const hobbiesList = Array.isArray(form.hobbies)
       ? form.hobbies
@@ -1268,41 +1313,61 @@ export function ProfilePage({
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
-    onSaveUser({
-      fullName: (form.name || form.fullName || '').trim() || undefined,
-      city: form.city || undefined,
-      height: form.height || undefined,
-      religion: form.religion || undefined,
-      community: form.community || undefined,
-      education: form.education || undefined,
-      profession: form.profession || undefined,
-      annualIncome: form.income || form.annualIncome || undefined,
-      familyType: form.familyType === 'Joint Family' ? 'Joint' : form.familyType === 'Nuclear Family' ? 'Nuclear' : form.familyType || undefined,
-      diet: form.diet || undefined,
-      hobbies: hobbiesList,
-      aboutMe: form.about || form.aboutMe || undefined,
-    });
+    const normalizeFamily = (val) => {
+      if (val === 'Joint Family' || val === 'Joint') return 'Joint';
+      if (val === 'Nuclear Family' || val === 'Nuclear') return 'Nuclear';
+      return undefined;
+    };
+    const dobValid = /^(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$/.test(
+      String(form.dob || '').trim()
+    );
+
+    setIsSaving(true);
+    try {
+      await onSaveUser({
+        fullName: (form.name || form.fullName || '').trim() || undefined,
+        gender: form.gender || undefined,
+        dob: dobValid ? String(form.dob).trim() : undefined,
+        profileFor: form.profileFor || undefined,
+        maritalStatus: form.maritalStatus || undefined,
+        city: form.city || undefined,
+        state: form.state || undefined,
+        height: form.height || undefined,
+        religion: form.religion || undefined,
+        community: form.community || undefined,
+        motherTongue: form.motherTongue || undefined,
+        manglik: form.manglik || undefined,
+        education: form.education || undefined,
+        profession: form.profession || undefined,
+        annualIncome: form.income || form.annualIncome || undefined,
+        familyType: normalizeFamily(form.familyType),
+        familyStatus: form.familyStatus || undefined,
+        siblings: form.siblings || undefined,
+        diet: form.diet || undefined,
+        smoking: form.smoking || undefined,
+        drinking: form.drinking || undefined,
+        hobbies: hobbiesList,
+        aboutMe: form.about || form.aboutMe || undefined,
+        partnerAgeMin:
+          form.partnerAgeMin !== '' && form.partnerAgeMin !== undefined
+            ? Number(form.partnerAgeMin)
+            : undefined,
+        partnerAgeMax:
+          form.partnerAgeMax !== '' && form.partnerAgeMax !== undefined
+            ? Number(form.partnerAgeMax)
+            : undefined,
+        partnerReligion: form.partnerReligion || undefined,
+        partnerCity: form.partnerCity || undefined,
+        partnerEducation: form.partnerEducation || undefined,
+      });
+      setIsEditing(false);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div className="space-y-6 animate-fade-up max-w-5xl mx-auto">
-      {onToggleTheme && (
-        <div className="surface-card rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold">Appearance / Theme</p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Current mode: {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="px-4 py-2 rounded-xl btn-secondary text-xs font-semibold"
-          >
-            {theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
-          </button>
-        </div>
-      )}
       {/* Full Profile Header Card */}
       <div className="surface-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -1331,8 +1396,9 @@ export function ProfilePage({
               </div>
               <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
                 {form.profession || 'Add your profession'} ·{' '}
-                {form.city || 'India'}
+                {form.city ? `${form.city}${form.state ? `, ${form.state}` : ''}` : 'India'}
                 {form.height ? ` · ${form.height}` : ''}
+                {form.maritalStatus ? ` · ${form.maritalStatus}` : ''}
               </div>
               <div className="flex flex-wrap gap-2 pt-1 text-xs">
                 {form.religion && (
@@ -1396,6 +1462,30 @@ export function ProfilePage({
                   <span>{isVerifying ? 'Submitting...' : 'Verify Profile'}</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isEditing && user) {
+                    setForm({ ...EMPTY_FORM, ...user });
+                  }
+                  setIsEditing((prev) => !prev);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
+                  isEditing ? 'btn-secondary' : 'btn-primary'
+                }`}
+              >
+                {isEditing ? (
+                  <>
+                    <X className="w-3.5 h-3.5" />
+                    <span>Cancel Edit</span>
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit Profile</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
@@ -1425,8 +1515,216 @@ export function ProfilePage({
         </div>
       </div>
 
-      {/* Full Single-Page Matrimonial Bio-Data Form (All Details Visible) */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Profile Photos Gallery */}
+      <div className="surface-card rounded-3xl p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight">
+              Profile Photos ({Array.isArray(user?.photos) ? user.photos.length : photoUrl ? 1 : 0})
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Your photos appear on your match card and profile page
+            </p>
+          </div>
+          {onUploadPhoto && (
+            <label className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+              <Upload className="w-3.5 h-3.5" />
+              <span>{isUploadingPhoto ? 'Uploading...' : 'Add Photo'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={isUploadingPhoto}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onUploadPhoto(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+        </div>
+
+        {(() => {
+          const gallery = Array.from(
+            new Set(
+              [
+                ...(Array.isArray(user?.photos)
+                  ? user.photos.map((p) => (typeof p === 'string' ? p : p?.url))
+                  : []),
+                photoUrl,
+              ].filter(Boolean)
+            )
+          );
+          if (gallery.length === 0) {
+            return (
+              <div
+                className="rounded-2xl border border-dashed p-8 text-center text-xs"
+                style={{ borderColor: 'var(--border-soft)', color: 'var(--text-muted)' }}
+              >
+                No photos uploaded yet. Click <strong>Add Photo</strong> to upload your first profile picture.
+              </div>
+            );
+          }
+          return (
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3.5">
+              {gallery.map((src, index) => (
+                <div
+                  key={`${src}-${index}`}
+                  className="relative aspect-[3/4] rounded-2xl overflow-hidden border surface-subtle group"
+                  style={{ borderColor: 'var(--border-soft)' }}
+                >
+                  <img
+                    src={src}
+                    alt={`${displayName} photo ${index + 1}`}
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300"
+                  />
+                  {index === 0 && (
+                    <span
+                      className="absolute left-2 bottom-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                      style={{ background: 'var(--brand-primary)' }}
+                    >
+                      Main Photo
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </div>
+
+      {!isEditing ? (
+        <div className="space-y-6">
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="surface-card rounded-3xl p-6 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+                  <User className="w-4 h-4" />
+                </div>
+                <h2 className="text-lg font-bold tracking-tight">Basic &amp; Location Details</h2>
+              </div>
+              <dl className="space-y-2 text-sm">
+                {[
+                  ['Full Name', form.name],
+                  ['Gender', form.gender],
+                  ['Date of Birth', form.dob],
+                  ['Age', form.age ? `${form.age} yrs` : ''],
+                  ['Height', form.height],
+                  ['Marital Status', form.maritalStatus],
+                  ['Profile Managed For', form.profileFor],
+                  ['Location', [form.city, form.state].filter(Boolean).join(', ')],
+                ].map(([label, val]) => (
+                  <div key={label} className="flex justify-between gap-4 py-1.5 border-b last:border-0" style={{ borderColor: 'var(--border-soft)' }}>
+                    <dt style={{ color: 'var(--text-muted)' }}>{label}</dt>
+                    <dd className="font-semibold text-right">{val || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <h2 className="text-lg font-bold tracking-tight">Cultural &amp; Contact</h2>
+              </div>
+              <dl className="space-y-2 text-sm">
+                {[
+                  ['Religion', form.religion],
+                  ['Community / Caste', form.community],
+                  ['Mother Tongue', form.motherTongue],
+                  ['Manglik', form.manglik],
+                  ['Registered Email', form.email],
+                  ['Mobile Number', form.phone],
+                ].map(([label, val]) => (
+                  <div key={label} className="flex justify-between gap-4 py-1.5 border-b last:border-0" style={{ borderColor: 'var(--border-soft)' }}>
+                    <dt style={{ color: 'var(--text-muted)' }}>{label}</dt>
+                    <dd className="font-semibold text-right">{val || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+                  <Briefcase className="w-4 h-4" />
+                </div>
+                <h2 className="text-lg font-bold tracking-tight">Education &amp; Career</h2>
+              </div>
+              <dl className="space-y-2 text-sm">
+                {[
+                  ['Profession', form.profession],
+                  ['Annual Income', form.income],
+                  ['Highest Education', form.education],
+                ].map(([label, val]) => (
+                  <div key={label} className="flex justify-between gap-4 py-1.5 border-b last:border-0" style={{ borderColor: 'var(--border-soft)' }}>
+                    <dt style={{ color: 'var(--text-muted)' }}>{label}</dt>
+                    <dd className="font-semibold text-right">{val || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+                  <Users className="w-4 h-4" />
+                </div>
+                <h2 className="text-lg font-bold tracking-tight">Family &amp; Lifestyle</h2>
+              </div>
+              <dl className="space-y-2 text-sm">
+                {[
+                  ['Family Type', form.familyType],
+                  ['Family Status', form.familyStatus],
+                  ['Siblings', form.siblings],
+                  ['Diet', form.diet],
+                  ['Smoking / Drinking', `${form.smoking || 'No'} / ${form.drinking || 'No'}`],
+                  ['Hobbies', form.hobbies],
+                ].map(([label, val]) => (
+                  <div key={label} className="flex justify-between gap-4 py-1.5 border-b last:border-0" style={{ borderColor: 'var(--border-soft)' }}>
+                    <dt style={{ color: 'var(--text-muted)' }}>{label}</dt>
+                    <dd className="font-semibold text-right">{val || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+
+          <div className="surface-card rounded-3xl p-6 space-y-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+                <Heart className="w-4 h-4" />
+              </div>
+              <h2 className="text-lg font-bold tracking-tight">Partner Preferences</h2>
+            </div>
+            <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+              {[
+                ['Preferred Age', form.partnerAgeMin || form.partnerAgeMax ? `${form.partnerAgeMin || 18} – ${form.partnerAgeMax || 40} yrs` : '—'],
+                ['Preferred Religion', form.partnerReligion || 'Any'],
+                ['Preferred City', form.partnerCity || 'Any'],
+                ['Preferred Education', form.partnerEducation || 'Any'],
+              ].map(([label, val]) => (
+                <div key={label} className="surface-subtle rounded-2xl p-3">
+                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{label}</div>
+                  <div className="font-semibold mt-0.5">{val}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="surface-card rounded-3xl p-6 space-y-2">
+            <h2 className="text-lg font-bold tracking-tight">About Me &amp; Partner Expectations</h2>
+            <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-muted)' }}>
+              {form.about || 'No bio added yet. Click Edit Profile to write about yourself.'}
+            </p>
+          </div>
+        </div>
+      ) : (
+        /* Full Editable Matrimonial Bio-Data Form (Shown only when Edit Profile is clicked) */
+        <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid md:grid-cols-2 gap-6">
           {/* Section 1: Basic Details */}
           <div className="surface-card rounded-3xl p-6 space-y-4">
@@ -1461,6 +1759,30 @@ export function ProfilePage({
                 />
               </div>
               <div>
+                <label className="text-xs font-semibold block mb-1">Gender</label>
+                <select
+                  name="gender"
+                  value={form.gender || 'Male'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Date of Birth
+                </label>
+                <input
+                  name="dob"
+                  type="date"
+                  value={form.dob || ''}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                />
+              </div>
+              <div>
                 <label className="text-xs font-semibold block mb-1">Age</label>
                 <input
                   name="age"
@@ -1481,8 +1803,52 @@ export function ProfilePage({
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
                 />
               </div>
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold block mb-1">City</label>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Marital Status
+                </label>
+                <select
+                  name="maritalStatus"
+                  value={form.maritalStatus || 'Never married'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="Never married">Never married</option>
+                  <option value="Divorced">Divorced</option>
+                  <option value="Widowed">Widowed</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Profile Managed For
+                </label>
+                <select
+                  name="profileFor"
+                  value={form.profileFor || 'Self'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="Self">Self</option>
+                  <option value="Son">Son</option>
+                  <option value="Daughter">Daughter</option>
+                  <option value="Brother">Brother</option>
+                  <option value="Sister">Sister</option>
+                </select>
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold">City</label>
+                  <button
+                    type="button"
+                    disabled={locating}
+                    onClick={handleUseCurrentLocation}
+                    className="text-[11px] font-semibold inline-flex items-center gap-1 hover:underline disabled:opacity-60"
+                    style={{ color: 'var(--brand-primary)' }}
+                  >
+                    <MapPin className="w-3 h-3" />
+                    <span>{locating ? 'Detecting...' : 'Detect Current'}</span>
+                  </button>
+                </div>
                 <input
                   name="city"
                   value={form.city || ''}
@@ -1490,6 +1856,22 @@ export function ProfilePage({
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
                   required
                 />
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">State</label>
+                <select
+                  name="state"
+                  value={form.state || ''}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="">Select state</option>
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
@@ -1508,7 +1890,7 @@ export function ProfilePage({
                   Cultural &amp; Contact
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Community background &amp; phone
+                  Religion, community, language &amp; contact details
                 </p>
               </div>
             </div>
@@ -1518,27 +1900,74 @@ export function ProfilePage({
                 <label className="text-xs font-semibold block mb-1">
                   Religion
                 </label>
-                <input
+                <select
                   name="religion"
-                  value={form.religion || ''}
+                  value={form.religion || 'Hindu'}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
-                />
+                >
+                  <option value="Hindu">Hindu</option>
+                  <option value="Sikh">Sikh</option>
+                  <option value="Muslim">Muslim</option>
+                  <option value="Christian">Christian</option>
+                  <option value="Jain">Jain</option>
+                  <option value="Buddhist">Buddhist</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
               <div>
                 <label className="text-xs font-semibold block mb-1">
-                  Community
+                  Community / Caste
                 </label>
                 <input
                   name="community"
                   value={form.community || ''}
                   onChange={handleChange}
+                  placeholder="e.g. Kayastha, Rajput, Khatri..."
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className="text-xs font-semibold block mb-1">
-                  Verified Mobile Number
+                  Mother Tongue
+                </label>
+                <input
+                  name="motherTongue"
+                  value={form.motherTongue || ''}
+                  onChange={handleChange}
+                  placeholder="e.g. Hindi, Punjabi, Tamil..."
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Manglik
+                </label>
+                <select
+                  name="manglik"
+                  value={form.manglik || 'No'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                  <option value="Don't know">Don't know</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Registered Email
+                </label>
+                <input
+                  name="email"
+                  value={form.email || ''}
+                  readOnly
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm opacity-75 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Mobile Number
                 </label>
                 <input
                   name="phone"
@@ -1628,35 +2057,189 @@ export function ProfilePage({
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold block mb-1">
-                  Family Type &amp; Status
+                  Family Type
+                </label>
+                <select
+                  name="familyType"
+                  value={form.familyType === 'Joint Family' ? 'Joint' : form.familyType === 'Nuclear Family' ? 'Nuclear' : form.familyType || 'Nuclear'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="Nuclear">Nuclear</option>
+                  <option value="Joint">Joint</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Family Status
+                </label>
+                <select
+                  name="familyStatus"
+                  value={form.familyStatus || 'Upper Middle'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="Middle Class">Middle Class</option>
+                  <option value="Upper Middle">Upper Middle</option>
+                  <option value="Affluent">Affluent</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Siblings
                 </label>
                 <input
-                  name="familyType"
-                  value={form.familyType || ''}
+                  name="siblings"
+                  value={form.siblings || ''}
                   onChange={handleChange}
+                  placeholder="e.g. 1 Brother, 1 Sister"
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
                 />
               </div>
               <div>
                 <label className="text-xs font-semibold block mb-1">Diet</label>
-                <input
+                <select
                   name="diet"
-                  value={form.diet || ''}
+                  value={form.diet || 'Vegetarian'}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
-                />
+                >
+                  <option value="Vegetarian">Vegetarian</option>
+                  <option value="Non-Vegetarian">Non-Vegetarian</option>
+                  <option value="Eggetarian">Eggetarian</option>
+                  <option value="Jain">Jain</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Smoking
+                </label>
+                <select
+                  name="smoking"
+                  value={form.smoking || 'No'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="No">No</option>
+                  <option value="Occasionally">Occasionally</option>
+                  <option value="Yes">Yes</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold block mb-1">
+                  Drinking
+                </label>
+                <select
+                  name="drinking"
+                  value={form.drinking || 'No'}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+                >
+                  <option value="No">No</option>
+                  <option value="Occasionally">Occasionally</option>
+                  <option value="Yes">Yes</option>
+                </select>
               </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-semibold block mb-1">
-                  Hobbies
+                  Hobbies (comma separated)
                 </label>
                 <input
                   name="hobbies"
                   value={form.hobbies || ''}
                   onChange={handleChange}
+                  placeholder="Music, Travel, Reading..."
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
                 />
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 5: Partner Preferences */}
+        <div className="surface-card rounded-3xl p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+            >
+              <Heart className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="font-serif-brand text-lg font-bold">
+                Partner Preferences
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Used to rank your daily compatible matches
+              </p>
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-4">
+            <div>
+              <label className="text-xs font-semibold block mb-1">
+                Min Age
+              </label>
+              <input
+                name="partnerAgeMin"
+                type="number"
+                min={18}
+                max={75}
+                value={form.partnerAgeMin || ''}
+                onChange={handleChange}
+                placeholder="22"
+                className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold block mb-1">
+                Max Age
+              </label>
+              <input
+                name="partnerAgeMax"
+                type="number"
+                min={18}
+                max={80}
+                value={form.partnerAgeMax || ''}
+                onChange={handleChange}
+                placeholder="32"
+                className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold block mb-1">
+                Preferred Religion
+              </label>
+              <input
+                name="partnerReligion"
+                value={form.partnerReligion || ''}
+                onChange={handleChange}
+                placeholder="Any or Hindu"
+                className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold block mb-1">
+                Preferred City
+              </label>
+              <input
+                name="partnerCity"
+                value={form.partnerCity || ''}
+                onChange={handleChange}
+                placeholder="Delhi, Jaipur..."
+                className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold block mb-1">
+                Preferred Education
+              </label>
+              <input
+                name="partnerEducation"
+                value={form.partnerEducation || ''}
+                onChange={handleChange}
+                placeholder="Graduate / MBA"
+                className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
+              />
             </div>
           </div>
         </div>
@@ -1677,16 +2260,28 @@ export function ProfilePage({
             />
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (user) setForm({ ...EMPTY_FORM, ...user });
+                setIsEditing(false);
+              }}
+              className="px-6 py-3 rounded-2xl btn-secondary text-sm font-semibold"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
-              className="px-7 py-3 rounded-2xl btn-primary text-sm font-bold"
+              disabled={isSaving}
+              className="px-7 py-3 rounded-2xl btn-primary text-sm font-bold disabled:opacity-60"
             >
-              Save Profile Changes
+              {isSaving ? 'Saving...' : 'Save Profile Changes'}
             </button>
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 }

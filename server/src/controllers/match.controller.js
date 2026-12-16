@@ -25,13 +25,31 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
     onboardingCompleted: true,
   }).limit(50);
 
+  const userCity = String(userProfile?.city || '').trim().toLowerCase();
+  const userState = String(userProfile?.state || '').trim().toLowerCase();
+
   const items = candidates
     .map((doc) => {
       const serialized = serializeCandidate(doc, userProfile);
       const isLiked = shortlistedSet.has(serialized.id);
-      return { ...serialized, liked: isLiked, isShortlisted: isLiked };
+      const candCity = String(serialized.city || '').trim().toLowerCase();
+      const candState = String(serialized.state || '').trim().toLowerCase();
+      const locationRank =
+        userCity && candCity && (candCity === userCity || candCity.includes(userCity) || userCity.includes(candCity))
+          ? 2
+          : userState && candState && candState === userState
+            ? 1
+            : 0;
+      return {
+        ...serialized,
+        liked: isLiked,
+        isShortlisted: isLiked,
+        sameLocation: locationRank > 0,
+        _locationRank: locationRank,
+      };
     })
-    .sort((a, b) => b.matchPercentage - a.matchPercentage);
+    .sort((a, b) => (b._locationRank - a._locationRank) || (b.matchPercentage - a.matchPercentage))
+    .map(({ _locationRank, ...rest }) => rest);
 
   res.status(200).json({
     success: true,

@@ -10,6 +10,8 @@ import {
   LogOut,
   ChevronRight,
   BadgeCheck,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -26,6 +28,8 @@ export default function Sidebar({
   chatCount,
   onOpenOtpModal,
   onLogoutClick,
+  theme,
+  onToggleTheme,
 }) {
   const { t } = useLanguage();
   const displayName = String(
@@ -98,14 +102,31 @@ export default function Sidebar({
               </div>
             </div>
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="lg:hidden w-8 h-8 rounded-lg btn-secondary flex items-center justify-center"
-            aria-label="Close sidebar"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="w-8 h-8 rounded-xl btn-secondary flex items-center justify-center shrink-0"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="lg:hidden w-8 h-8 rounded-lg btn-secondary flex items-center justify-center"
+              aria-label="Close sidebar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* User Summary Card */}

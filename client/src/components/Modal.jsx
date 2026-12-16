@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { X, Check, Crown, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function OtpLoginModal({ onClose, onLoginSuccess }) {
@@ -174,48 +174,116 @@ export function OtpLoginModal({ onClose, onLoginSuccess }) {
   );
 }
 
-export function PlanModal({ plan, billing, onClose, onActivate }) {
+export function PlanModal({
+  plan,
+  billing = 'monthly',
+  isActivating = false,
+  onClose,
+  onActivate,
+}) {
+  const [error, setError] = useState('');
   if (!plan) return null;
   const price = billing === 'annual' ? plan.annual : plan.monthly;
+  const isFree = Number(price) === 0;
+  const annualTotal = Number(price) * 12;
+
+  const handleConfirm = async () => {
+    setError('');
+    try {
+      await onActivate(plan.id);
+    } catch (err) {
+      setError(err?.message || 'Unable to activate membership plan.');
+    }
+  };
 
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-serif-brand text-2xl font-bold">
-          {plan.name} Membership
-        </h3>
+        <div className="flex items-center gap-2">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center"
+            style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+          >
+            <Crown className="w-4 h-4" />
+          </div>
+          <h3 className="font-serif-brand text-2xl font-bold">
+            {plan.name} Membership
+          </h3>
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center"
+          disabled={isActivating}
+          className="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
-      <div className="surface-subtle rounded-2xl p-4 flex justify-between items-center">
+
+      <div className="surface-subtle rounded-2xl p-4 flex justify-between items-center gap-3">
         <div>
-          <div className="font-bold">
-            {plan.name} ({billing})
+          <div className="font-bold text-sm">
+            {plan.name} · {billing === 'annual' ? 'Annual Plan (20% Off)' : 'Monthly Plan'}
           </div>
-          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {plan.subtitle}
           </div>
         </div>
-        <div
-          className="text-xl font-bold"
-          style={{ color: 'var(--brand-primary)' }}
-        >
-          ₹{price}
-          {price === 0 ? '' : '/mo'}
+        <div className="text-right shrink-0">
+          <div
+            className="text-xl font-bold"
+            style={{ color: 'var(--brand-primary)' }}
+          >
+            ₹{price}
+            {isFree ? '' : '/mo'}
+          </div>
+          {!isFree && billing === 'annual' && (
+            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              ₹{annualTotal} billed yearly
+            </div>
+          )}
         </div>
       </div>
+
+      {Array.isArray(plan.features) && plan.features.length > 0 && (
+        <ul className="space-y-2 text-xs px-1">
+          {plan.features.map((feat) => (
+            <li key={feat} className="flex items-start gap-2">
+              <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <span>{feat}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {error && (
+        <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-medium">
+          {error}
+        </div>
+      )}
+
       <button
         type="button"
-        onClick={() => onActivate(plan.id)}
-        className="w-full py-3 rounded-xl btn-gold text-sm"
+        disabled={isActivating}
+        onClick={handleConfirm}
+        className={`w-full py-3 rounded-xl text-sm font-bold disabled:opacity-60 ${
+          plan.highlight ? 'btn-gold' : 'btn-primary'
+        }`}
       >
-        Activate {plan.name} (Demo)
+        {isActivating
+          ? 'Activating Membership...'
+          : isFree
+            ? 'Switch to Free Plan'
+            : `Upgrade & Activate ${plan.name} (₹${billing === 'annual' ? annualTotal : price})`}
       </button>
+
+      <div
+        className="flex items-center justify-center gap-1.5 text-[11px]"
+        style={{ color: 'var(--text-muted)' }}
+      >
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+        <span>Instant activation · Cancel or switch anytime</span>
+      </div>
     </div>
   );
 }

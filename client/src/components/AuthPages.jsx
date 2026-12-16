@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X } from 'lucide-react';
+import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useRegistrationStepsQuery } from '../hooks/useLaventraData';
+import { detectCurrentLocation, getCachedLocation } from '../utils/location';
 import {
   MIN_AGE,
   DRAFT_KEY,
@@ -217,12 +218,45 @@ export function RegisterPage({
   const [showPassword, setShowPassword] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [completedSummary, setCompletedSummary] = useState(null);
+  const [locating, setLocating] = useState(false);
 
   const otpRefs = useRef([]);
   const fileRef = useRef(null);
   const stageRef = useRef(null);
 
   const s = STEPS[idx] || STEPS[0];
+
+  const handleDetectLocation = async (forceOverwrite = false) => {
+    setLocating(true);
+    try {
+      const loc = await detectCurrentLocation();
+      if (loc?.city || loc?.state) {
+        setData((prev) => ({
+          ...prev,
+          city: forceOverwrite ? loc.city || prev.city || '' : prev.city || loc.city || '',
+          state: forceOverwrite ? loc.state || prev.state || '' : prev.state || loc.state || '',
+        }));
+      }
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  // Pre-fill cached/current location automatically if empty
+  useEffect(() => {
+    const cached = getCachedLocation();
+    if (cached?.city) {
+      queueMicrotask(() => {
+        setData((prev) => ({
+          ...prev,
+          city: prev.city || cached.city,
+          state: prev.state || cached.state || '',
+        }));
+      });
+    } else if (isAuthenticated && s?.id === 'location' && !data.city) {
+      void handleDetectLocation(false);
+    }
+  }, [isAuthenticated, s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist draft
   useEffect(() => {
@@ -327,11 +361,7 @@ export function RegisterPage({
     setData((prev) => ({ ...prev, [s.id]: val }));
     setTimeout(() => {
       setDir('next');
-      if (s.id === 'createdBy' && isAuthenticated) {
-        setIdx(3); // Skip phone & OTP if already signed in
-      } else {
-        setIdx((i) => Math.min(STEPS.length - 1, i + 1));
-      }
+      setIdx((i) => Math.min(STEPS.length - 1, i + 1));
     }, 240);
   };
 
@@ -361,6 +391,8 @@ export function RegisterPage({
       gender: data.gender === 'Female' ? 'Female' : 'Male',
       profileFor: normalizeProfileFor(data.createdBy),
       religion: data.religion || 'Hindu',
+      community: data.community || undefined,
+      manglik: data.manglik || undefined,
       motherTongue: data.language || 'Hindi',
       maritalStatus: normalizeMarital(data.marital),
       height: data.height || "5'8\"",
@@ -370,6 +402,11 @@ export function RegisterPage({
       city: data.city || '',
       state: data.state || '',
       familyType: normalizeFamily(data.family),
+      familyStatus: data.familyStatus || undefined,
+      siblings: data.siblings || undefined,
+      diet: data.diet || undefined,
+      smoking: data.smoking || undefined,
+      drinking: data.drinking || undefined,
       hobbies: Array.isArray(data.interests) ? data.interests : [],
       aboutMe: data.bio || '',
       onboardingCompleted: true,
@@ -480,11 +517,7 @@ export function RegisterPage({
     }
 
     setDir('next');
-    if (s.id === 'createdBy' && isAuthenticated) {
-      setIdx(3); // Skip phone/otp if already logged in
-    } else {
-      setIdx((i) => i + 1);
-    }
+    setIdx((i) => Math.min(STEPS.length - 1, i + 1));
   };
 
   const progressPct = completedSummary
@@ -733,7 +766,7 @@ export function RegisterPage({
                 onClick={onRegisterComplete}
                 className="w-full py-3.5 rounded-2xl btn-primary text-sm font-bold"
               >
-                Matches Dekhein →
+                Browse Matches →
               </button>
             </div>
           ) : (
@@ -991,7 +1024,7 @@ export function RegisterPage({
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {resendTimer > 0 ? (
-                      `Dobara bhejein ${resendTimer}s mein`
+                      `Resend in ${resendTimer}s`
                     ) : (
                       <button
                         type="button"
@@ -1006,7 +1039,7 @@ export function RegisterPage({
                         className="font-bold underline"
                         style={{ color: 'var(--brand-primary)' }}
                       >
-                        OTP dobara bhejein
+                        Resend OTP
                       </button>
                     )}
                   </div>
@@ -1016,6 +1049,24 @@ export function RegisterPage({
               {/* FIELDS */}
               {s.type === 'fields' && (
                 <div className="space-y-3.5">
+                  {s.id === 'location' && (
+                    <button
+                      type="button"
+                      disabled={locating}
+                      onClick={() => handleDetectLocation(true)}
+                      className="w-full py-2.5 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition hover:opacity-90 disabled:opacity-60"
+                      style={{
+                        borderColor: 'var(--brand-primary)',
+                        background: 'var(--brand-soft)',
+                        color: 'var(--brand-primary)',
+                      }}
+                    >
+                      <MapPin className="w-4 h-4" />
+                      <span>
+                        {locating ? 'Detecting current location…' : 'Use Current Location Automatically'}
+                      </span>
+                    </button>
+                  )}
                   {s.fields.map((f) => (
                     <div key={f.key}>
                       <label
@@ -1075,7 +1126,7 @@ export function RegisterPage({
                       }
                       className="flex-1 px-3 py-3 rounded-xl input-surface text-sm"
                     >
-                      <option value="">Din</option>
+                      <option value="">Day</option>
                       {range(1, 31).map((n) => (
                         <option key={n} value={n}>
                           {n}
@@ -1093,7 +1144,7 @@ export function RegisterPage({
                       }
                       className="flex-1 px-3 py-3 rounded-xl input-surface text-sm"
                     >
-                      <option value="">Mahina</option>
+                      <option value="">Month</option>
                       {MONTHS.map((m, i) => (
                         <option key={m} value={i + 1}>
                           {m}
@@ -1111,7 +1162,7 @@ export function RegisterPage({
                       }
                       className="flex-1 px-3 py-3 rounded-xl input-surface text-sm"
                     >
-                      <option value="">Saal</option>
+                      <option value="">Year</option>
                       {range(currentYear - 70, currentYear - MIN_AGE)
                         .reverse()
                         .map((n) => (
@@ -1126,7 +1177,7 @@ export function RegisterPage({
                       className="text-xs mt-3.5 font-medium"
                       style={{ color: 'var(--text-muted)' }}
                     >
-                      Aapki age: {ageOf(data.dob)} saal
+                      Your age: {ageOf(data.dob)} years
                     </div>
                   )}
                 </div>

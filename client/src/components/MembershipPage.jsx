@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Crown } from 'lucide-react';
+import { Check, Crown, Receipt } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { usePaymentHistoryQuery } from '../hooks/useLaventraData';
 
 export default function MembershipPage({
   plans = [],
@@ -12,6 +13,12 @@ export default function MembershipPage({
 }) {
   const { t } = useLanguage();
   const [billing, setBilling] = useState('monthly');
+  const { data: paymentHistory = [] } = usePaymentHistoryQuery();
+  const activePlanObj = plans.find(
+    (p) =>
+      String(p.id || p.name || '').toLowerCase() ===
+      String(userPlan || 'Free').toLowerCase()
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-up">
@@ -115,10 +122,11 @@ export default function MembershipPage({
                 </ul>
                 <button
                   type="button"
-                  onClick={() => onOpenPlanModal(plan.id)}
+                  disabled={isActive}
+                  onClick={() => onOpenPlanModal(plan.id, billing)}
                   className={`mt-5 w-full py-2.5 rounded-xl ${
                     isActive
-                      ? 'surface-subtle opacity-80'
+                      ? 'surface-subtle opacity-80 cursor-default'
                       : plan.highlight
                       ? 'btn-gold'
                       : 'btn-primary'
@@ -131,6 +139,70 @@ export default function MembershipPage({
           })}
         </div>
       )}
+
+      {/* Current Membership Summary & Billing History */}
+      <div className="grid md:grid-cols-2 gap-5">
+        <div className="surface-card rounded-3xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <Crown className="w-4 h-4 text-amber-500" />
+              Current Membership: {activePlanObj?.name || userPlan || 'Free'}
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full badge-verified text-[11px] font-semibold">
+              Active
+            </span>
+          </div>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            {activePlanObj?.subtitle || 'Upgrade anytime for priority matching & unlimited contacts.'}
+          </p>
+          {activePlanObj?.limits && (
+            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+              <div className="surface-subtle rounded-xl p-2.5">
+                <div style={{ color: 'var(--text-muted)' }}>Daily Interests</div>
+                <div className="font-bold mt-0.5">{activePlanObj.limits.dailyInterests}</div>
+              </div>
+              <div className="surface-subtle rounded-xl p-2.5">
+                <div style={{ color: 'var(--text-muted)' }}>Profile Boost</div>
+                <div className="font-bold mt-0.5">{activePlanObj.limits.profileBoost}</div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="surface-card rounded-3xl p-5 space-y-3">
+          <h2 className="text-base font-bold flex items-center gap-2">
+            <Receipt className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
+            Recent Upgrade &amp; Billing History
+          </h2>
+          {paymentHistory.length === 0 ? (
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              No paid upgrades recorded yet. Select Silver, Gold, or Premium above to upgrade.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-36 overflow-y-auto">
+              {paymentHistory.slice(0, 5).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between text-xs surface-subtle rounded-xl px-3 py-2"
+                >
+                  <div>
+                    <span className="font-bold capitalize">{item.tier} Plan</span>
+                    <span className="ml-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold">₹{item.amountInr}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600">
+                      {item.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

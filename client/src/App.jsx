@@ -268,6 +268,10 @@ export default function App() {
           chatCount={chatCount}
           onOpenOtpModal={() => goToPage('login')}
           onLogoutClick={handleLogoutClick}
+          theme={theme}
+          onToggleTheme={() =>
+            setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+          }
         />
       )}
 
@@ -431,7 +435,7 @@ export default function App() {
                     isAuthenticated={isAuthenticated}
                     theme={theme}
                     onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                    onSaveUser={(updated) => updateUserMutation.mutate(updated)}
+                    onSaveUser={(updated) => updateUserMutation.mutateAsync(updated)}
                     onUploadPhoto={(file) => uploadPhotoMutation.mutate(file)}
                     onVerifyProfile={() => verifyProfileMutation.mutate()}
                     isUploadingPhoto={uploadPhotoMutation.isPending}
@@ -505,8 +509,8 @@ export default function App() {
                   plansError={plansError}
                   onRetryPlans={refetchPlans}
                   userPlan={user?.plan || 'Free'}
-                  onOpenPlanModal={(planId) =>
-                    setModalState({ type: 'plan', planId, billing: 'monthly' })
+                  onOpenPlanModal={(planId, billing = 'monthly') =>
+                    setModalState({ type: 'plan', planId, billing })
                   }
                 />
               )
@@ -533,9 +537,13 @@ export default function App() {
           <PlanModal
             plan={plans.find((p) => p.id === modalState.planId || p.tier === modalState.planId)}
             billing={modalState.billing}
+            isActivating={selectPlanMutation.isPending}
             onClose={() => setModalState(null)}
-            onActivate={(planId) => {
-              selectPlanMutation.mutate(planId);
+            onActivate={async (planId) => {
+              await selectPlanMutation.mutateAsync({
+                tier: planId,
+                billing: modalState.billing,
+              });
               setModalState(null);
             }}
           />

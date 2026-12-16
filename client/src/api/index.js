@@ -116,10 +116,10 @@ export const subscriptionsApi = {
       method: 'POST',
       body: { tier },
     }),
-  confirmPayment: (paymentIntentId) =>
+  confirmPayment: (tier, paymentIntentId) =>
     apiRequest('/subscriptions/confirm-payment', {
       method: 'POST',
-      body: { paymentIntentId },
+      body: { tier, paymentIntentId },
     }),
   history: () => apiRequest('/subscriptions/history'),
   selectPlan: (tier) =>

@@ -28,17 +28,32 @@ export const matchService = {
   getDiscoverFeed(user, skippedIds, blockedIds) {
     const userGender = user.gender ?? 'Male';
     const targetGender = userGender === 'Male' ? 'Female' : 'Male';
+    const userCity = String(user?.city || '').trim().toLowerCase();
+    const userState = String(user?.state || '').trim().toLowerCase();
     return DEMO_PROFILES.filter(
       (p) =>
         p.gender === targetGender &&
         !skippedIds.includes(p.id) &&
         !blockedIds.includes(p.id),
     )
-      .map((profile) => ({
-        ...profile,
-        matchPercentage: calculateMatchPercentage(profile, user),
-      }))
-      .sort((a, b) => b.matchPercentage - a.matchPercentage);
+      .map((profile) => {
+        const candCity = String(profile.city || '').trim().toLowerCase();
+        const candState = String(profile.state || '').trim().toLowerCase();
+        const locationRank =
+          userCity && candCity && (candCity === userCity || candCity.includes(userCity) || userCity.includes(candCity))
+            ? 2
+            : userState && candState && candState === userState
+              ? 1
+              : 0;
+        return {
+          ...profile,
+          matchPercentage: calculateMatchPercentage(profile, user),
+          sameLocation: locationRank > 0,
+          _locationRank: locationRank,
+        };
+      })
+      .sort((a, b) => (b._locationRank - a._locationRank) || (b.matchPercentage - a.matchPercentage))
+      .map(({ _locationRank, ...rest }) => rest);
   },
 
   async fetchDiscoverFeedRemote() {

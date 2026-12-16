@@ -1,11 +1,12 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { authApi } from '../api';
+import { authApi, profilesApi } from '../api';
 import {
   getAccessToken,
   setTokens,
   clearTokens,
 } from '../api/client';
+import { detectCurrentLocation, getCachedLocation } from '../utils/location';
 
 export function isProfileComplete(user) {
   if (!user) return false;
@@ -66,11 +67,14 @@ export function AuthProvider({ children }) {
       setTokens(token, refresh);
       setAccessToken(token);
 
+      const cachedLoc = getCachedLocation();
       const userObj = d?.user || res?.user || {};
       const profileObj = d?.profile || res?.profile || {};
       const normalizedUser = {
         ...userObj,
         ...profileObj,
+        city: profileObj?.city || userObj?.city || cachedLoc?.city || '',
+        state: profileObj?.state || userObj?.state || cachedLoc?.state || '',
         name:
           profileObj?.name ||
           profileObj?.fullName ||
@@ -85,6 +89,28 @@ export function AuthProvider({ children }) {
       };
       queryClient.setQueryData(['user'], normalizedUser);
       queryClient.invalidateQueries();
+
+      // Detect and save current browser/GPS location by default on login
+      void (async () => {
+        try {
+          const detected = await detectCurrentLocation();
+          if (!detected?.city) return;
+          const patch = {
+            city: detected.city,
+            ...(detected.state ? { state: detected.state } : {}),
+          };
+          queryClient.setQueryData(['user'], (prev) =>
+            prev ? { ...prev, ...patch } : prev
+          );
+          await profilesApi.updateMe(patch);
+          queryClient.invalidateQueries({ queryKey: ['user'] });
+          queryClient.invalidateQueries({ queryKey: ['profiles'] });
+          queryClient.invalidateQueries({ queryKey: ['matches'] });
+        } catch {
+          // Non-blocking: ignore location permission or network failures
+        }
+      })();
+
       return { ...res, normalizedUser };
     },
     [queryClient]

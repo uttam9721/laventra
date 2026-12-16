@@ -145,18 +145,70 @@ export function useUserQuery() {
       const userObj = d.user || d;
       const profileObj = d.profile || {};
       if (!userObj && !profileObj) return null;
+      const rawPhotos = [
+        ...(Array.isArray(profileObj.photos) ? profileObj.photos : []),
+        ...(Array.isArray(profileObj.profileImages)
+          ? profileObj.profileImages.map((img) => img?.url || img).filter(Boolean)
+          : []),
+        ...(profileObj.profileImage ? [profileObj.profileImage] : []),
+      ]
+        .map((p) => (typeof p === 'string' ? p : p?.url))
+        .filter(Boolean);
+      const uniquePhotos = Array.from(new Set(rawPhotos));
       return {
         ...userObj,
         ...profileObj,
+        photos: uniquePhotos,
+        photo: uniquePhotos[0] || profileObj.photo || userObj.photo || '',
         name: profileObj.name || profileObj.fullName || userObj.name || userObj.fullName || '',
         email: userObj.email || profileObj.email || '',
         phone: userObj.phone || profileObj.phone || '',
+        dob: profileObj.dob || '',
+        gender: profileObj.gender || 'Male',
+        profileFor: profileObj.profileFor || 'Self',
+        maritalStatus: profileObj.maritalStatus || 'Never married',
+        motherTongue: profileObj.motherTongue || '',
+        manglik: profileObj.manglik || 'No',
+        state: profileObj.state || '',
         income: profileObj.annualIncome || profileObj.income || '',
+        familyType: profileObj.familyType || '',
+        familyStatus: profileObj.familyStatus || '',
+        siblings: profileObj.siblings || '',
+        diet: profileObj.diet || '',
+        smoking: profileObj.smoking || '',
+        drinking: profileObj.drinking || '',
         about: profileObj.aboutMe || profileObj.about || '',
         hobbies: Array.isArray(profileObj.hobbies)
           ? profileObj.hobbies.join(', ')
           : profileObj.hobbies || '',
-        plan: d.subscription?.tier || userObj.plan || profileObj.plan || 'Free',
+        partnerAgeMin: profileObj.partnerAgeMin ?? '',
+        partnerAgeMax: profileObj.partnerAgeMax ?? '',
+        partnerReligion: profileObj.partnerReligion || '',
+        partnerCity: profileObj.partnerCity || '',
+        partnerEducation: profileObj.partnerEducation || '',
+        verified:
+          profileObj.verificationStatus === 'verified' ||
+          Boolean(profileObj.verified || userObj.verified),
+        subscriptionTier: String(
+          userObj.subscriptionTier ||
+            d.settings?.subscriptionTier ||
+            d.subscription?.tier ||
+            userObj.plan ||
+            profileObj.plan ||
+            'free'
+        ).toLowerCase(),
+        subscriptionActivatedAt: userObj.subscriptionActivatedAt || null,
+        plan: (() => {
+          const rawTier = String(
+            userObj.subscriptionTier ||
+              d.settings?.subscriptionTier ||
+              d.subscription?.tier ||
+              userObj.plan ||
+              profileObj.plan ||
+              'Free'
+          ).trim();
+          return rawTier ? rawTier.charAt(0).toUpperCase() + rawTier.slice(1).toLowerCase() : 'Free';
+        })(),
       };
     },
   });
@@ -298,14 +350,58 @@ export function useUpdateUserMutation(onSuccessToast) {
   });
 }
 
+export function usePaymentHistoryQuery() {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['paymentHistory'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const res = await subscriptionsApi.history();
+      return extractArray(res, ['payments', 'history']);
+    },
+  });
+}
+
 export function useSelectPlanMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (tier) => subscriptionsApi.selectPlan(String(tier).toLowerCase()),
-    onSuccess: (data, tier) => {
+    mutationFn: async (arg) => {
+      const tier = String(typeof arg === 'string' ? arg : arg?.tier || 'free').toLowerCase();
+      if (tier === 'free') {
+        return subscriptionsApi.selectPlan('free');
+      }
+      try {
+        const intentRes = await subscriptionsApi.createPaymentIntent(tier);
+        const intentData = intentRes?.data || intentRes || {};
+        const paymentIntentId = intentData.paymentIntentId || intentData.id;
+        if (paymentIntentId) {
+          return await subscriptionsApi.confirmPayment(tier, paymentIntentId);
+        }
+      } catch {
+        // Fallback to direct plan selection if payment intent creation fails
+      }
+      return subscriptionsApi.selectPlan(tier);
+    },
+    onSuccess: (data, arg) => {
+      const tier = String(typeof arg === 'string' ? arg : arg?.tier || 'free').toLowerCase();
+      const resultData = data?.data || data || {};
+      const activeTier = String(resultData.currentTier || tier).toLowerCase();
+      const displayPlan = activeTier.charAt(0).toUpperCase() + activeTier.slice(1);
+      queryClient.setQueryData(['user'], (old) =>
+        old
+          ? {
+              ...old,
+              plan: displayPlan,
+              subscriptionTier: activeTier,
+              subscriptionActivatedAt:
+                resultData.activatedAt || new Date().toISOString(),
+            }
+          : old
+      );
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['paymentHistory'] });
       if (onSuccessToast) {
-        onSuccessToast(data?.message || `${tier} Plan activated!`, 'crown');
+        onSuccessToast(data?.message || `${displayPlan} Plan activated!`, 'crown');
       }
     },
   });
@@ -335,7 +431,23 @@ export function useUploadPhotoMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (file) => profilesApi.uploadPhoto(file),
-    onSuccess: () => {
+    onSuccess: (res) => {
+      const photos = res?.data?.photos || res?.photos;
+      const uploadedUrl = res?.data?.url || res?.url;
+      queryClient.setQueryData(['user'], (old) => {
+        if (!old) return old;
+        const nextPhotos = Array.isArray(photos)
+          ? photos
+          : uploadedUrl
+            ? [...(old.photos || []), uploadedUrl]
+            : old.photos || [];
+        return {
+          ...old,
+          photos: nextPhotos,
+          photo: nextPhotos[0] || old.photo || '',
+        };
+      });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['myProfile'] });
       onSuccessToast?.('Photo uploaded successfully!');
     },
@@ -347,6 +459,7 @@ export function useVerifyProfileMutation(onSuccessToast) {
   return useMutation({
     mutationFn: () => profilesApi.verifyMe(),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['myProfile'] });
       onSuccessToast?.('Verification request submitted!');
     },

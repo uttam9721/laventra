@@ -1,18 +1,9 @@
-import React, { useMemo } from 'react';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Animated, Dimensions, PanResponder, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import {
-  Bell,
-  Crown,
-  HeartHandshake,
-  RotateCcw,
-  Sparkles,
-} from 'lucide-react-native';
+import { Bell, RotateCcw } from 'lucide-react-native';
 import { MatchCard } from '@/components/cards/MatchCard';
-import { MatchBadge, VerifiedBadge } from '@/components/common/Badge';
-import { ProgressBar } from '@/components/common/ProgressBar';
 import { SaathButton } from '@/components/common/SaathButton';
-import { SaathImage } from '@/components/common/SaathImage';
 import { SaathLogo } from '@/components/common/SaathLogo';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
@@ -21,7 +12,9 @@ import { useApi } from '@/context/ApiContext';
 import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { calculateProfileCompletion } from '@/utils/matching';
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const SWIPE_THRESHOLD = 105;
 
 export default function HomeDiscoverScreen() {
   const { colors } = useAppTheme();
@@ -37,15 +30,10 @@ export default function HomeDiscoverScreen() {
   const skipProfile = useAppStore((s) => s.skipProfile);
   const sendInterest = useAppStore((s) => s.sendInterest);
   const resetSkipped = useAppStore((s) => s.resetSkipped);
-  const setRegistrationStep = useAppStore((s) => s.setRegistrationStep);
-  const setIsEditingFromProfile = useAppStore((s) => s.setIsEditingFromProfile);
+  const ensureChatThread = useAppStore((s) => s.ensureChatThread);
 
   const firstName = (userProfile.fullName || 'Member').trim().split(' ')[0];
-  const completionPct = calculateProfileCompletion(userProfile);
   const unreadNotifications = notifications.filter((n) => !n.read).length;
-  const pendingReceived = interests.filter(
-    (i) => i.direction === 'received' && i.status === 'pending',
-  ).length;
 
   const matches = useMemo(() => {
     if (!ENV.USE_MOCK_API && remoteCandidates.length > 0) {
@@ -55,8 +43,6 @@ export default function HomeDiscoverScreen() {
     }
     return matchService.getDiscoverFeed(userProfile, skippedIds, blockedIds);
   }, [remoteCandidates, userProfile, skippedIds, blockedIds]);
-
-  const dailyHighlights = matches.slice(0, 4);
 
   const sentIds = useMemo(
     () =>
@@ -68,253 +54,243 @@ export default function HomeDiscoverScreen() {
     [interests],
   );
 
-  const handleCompleteProfile = () => {
-    setIsEditingFromProfile(true);
-    setRegistrationStep(6);
-    router.push('/(onboarding)/register');
+  const activeProfile = matches[0] || null;
+  const nextProfile = matches[1] || null;
+
+  const position = useRef(new Animated.ValueXY()).current;
+  const [swiping, setSwiping] = useState(false);
+
+  const swipeOut = (direction, profile) => {
+    if (!profile || swiping) return;
+    setSwiping(true);
+    const toX = direction === 'right' ? SCREEN_WIDTH + 120 : -SCREEN_WIDTH - 120;
+    Animated.timing(position, {
+      toValue: { x: toX, y: 0 },
+      duration: 240,
+      useNativeDriver: true,
+    }).start(() => {
+      position.setValue({ x: 0, y: 0 });
+      setSwiping(false);
+      if (direction === 'right') {
+        if (!shortlistedIds.includes(profile.id)) {
+          toggleShortlist(profile.id);
+        }
+        sendInterest(profile.id);
+      } else {
+        skipProfile(profile.id);
+      }
+    });
   };
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        onPanResponderMove: (_, gesture) => {
+          position.setValue({ x: gesture.dx, y: gesture.dy * 0.25 });
+        },
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.dx > SWIPE_THRESHOLD) {
+            swipeOut('right', activeProfile);
+          } else if (gesture.dx < -SWIPE_THRESHOLD) {
+            swipeOut('left', activeProfile);
+          } else {
+            Animated.spring(position, {
+              toValue: { x: 0, y: 0 },
+              friction: 6,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+      }),
+    [activeProfile, swiping],
+  );
+
+  const cardRotate = position.x.interpolate({
+    inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2],
+    outputRange: ['-8deg', '0deg', '8deg'],
+    extrapolate: 'clamp',
+  });
+
+  const likeOpacity = position.x.interpolate({
+    inputRange: [20, 100],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+
+  const nopeOpacity = position.x.interpolate({
+    inputRange: [-100, -20],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
 
   return (
     <ScreenContainer scroll={false} bottomPadding={0}>
-      <FlatList
-        data={matches}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        refreshing={isSyncing}
-        onRefresh={refreshData}
-        contentContainerStyle={{ paddingBottom: 24 }}
-        ListHeaderComponent={
-          <View>
-            {/* Top Bar */}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 14,
-              }}
-            >
-              <View>
-                <SaathLogo />
-                <SaathText variant="muted" style={{ fontSize: 13.5, marginTop: 1 }}>
-                  Namaste, {firstName} · {isSyncing ? 'Syncing...' : serverStatus === 'online' ? 'Live API' : 'Local Mode'}
-                </SaathText>
-              </View>
-
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Pressable
-                  onPress={() => router.push('/membership')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Membership plans"
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 5,
-                    backgroundColor: colors.soft,
-                    paddingHorizontal: 11,
-                    paddingVertical: 8,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                >
-                  <Crown size={15} color={colors.gold} />
-                  <SaathText variant="caption" color={colors.purple}>
-                    Plans
-                  </SaathText>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => router.push('/notifications')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Notifications"
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 13,
-                    backgroundColor: colors.surface,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    position: 'relative',
-                  }}
-                >
-                  <Bell size={19} color={colors.purple} />
-                  {unreadNotifications > 0 ? (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 7,
-                        right: 8,
-                        width: 8,
-                        height: 8,
-                        borderRadius: 99,
-                        backgroundColor: colors.rose,
-                      }}
-                    />
-                  ) : null}
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Profile Completion Card */}
-            {completionPct < 100 ? (
-              <Pressable
-                onPress={handleCompleteProfile}
+      {/* Compact Top Bar */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 10,
+        }}
+      >
+        <View>
+          <SaathLogo />
+          <SaathText variant="muted" style={{ fontSize: 12.5, marginTop: 1 }}>
+            Namaste, {firstName} · {isSyncing ? 'Syncing...' : serverStatus === 'online' ? 'Live API' : 'Local Mode'}
+          </SaathText>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Pressable
+            onPress={refreshData}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RotateCcw size={16} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/notifications')}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+              position: 'relative',
+            }}
+          >
+            <Bell size={17} color={colors.text} />
+            {unreadNotifications > 0 ? (
+              <View
                 style={{
-                  backgroundColor: colors.surface,
-                  borderRadius: 18,
-                  padding: 14,
-                  marginBottom: 14,
-                  borderWidth: 1,
-                  borderColor: colors.border,
+                  position: 'absolute',
+                  top: 7,
+                  right: 7,
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: colors.rose,
+                }}
+              />
+            ) : null}
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Single Stacked Tinder-Style Swipe Deck (No Vertical Scroll) */}
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        {activeProfile ? (
+          <View style={{ position: 'relative' }}>
+            {nextProfile ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 8,
+                  left: 0,
+                  right: 0,
+                  transform: [{ scale: 0.96 }],
+                  opacity: 0.6,
                 }}
               >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: 8,
-                  }}
-                >
-                  <SaathText variant="bodySemibold">
-                    Profile {completionPct}% Complete
-                  </SaathText>
-                  <SaathText variant="caption" color={colors.rose}>
-                    Finish Setup →
-                  </SaathText>
-                </View>
-                <ProgressBar percentage={completionPct} height={8} />
-                <SaathText variant="caption" style={{ marginTop: 7 }}>
-                  Complete profiles with photo & verification receive up to 3x more responses.
-                </SaathText>
-              </Pressable>
-            ) : null}
-
-            {/* Quick Action Strip */}
-            <Pressable
-              onPress={() => router.push('/interests')}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                backgroundColor: colors.soft,
-                borderRadius: 14,
-                paddingHorizontal: 14,
-                paddingVertical: 11,
-                marginBottom: 18,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-                <HeartHandshake size={18} color={colors.rose} />
-                <SaathText variant="bodyMedium" style={{ fontSize: 14 }}>
-                  {pendingReceived > 0
-                    ? `${pendingReceived} pending interest requests waiting`
-                    : 'View Sent, Received & Accepted Interests'}
-                </SaathText>
-              </View>
-              <SaathText variant="caption" color={colors.rose}>
-                Open →
-              </SaathText>
-            </Pressable>
-
-            {/* Daily Matches Horizontal Carousel */}
-            {dailyHighlights.length > 0 ? (
-              <View style={{ marginBottom: 20 }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    marginBottom: 10,
-                  }}
-                >
-                  <Sparkles size={17} color={colors.gold} />
-                  <SaathText variant="h2">Daily Matches</SaathText>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 12, paddingRight: 6 }}
-                >
-                  {dailyHighlights.map((item) => (
-                    <Pressable
-                      key={item.id}
-                      onPress={() => router.push(`/profile/${item.id}`)}
-                      style={{
-                        width: 158,
-                        backgroundColor: colors.surface,
-                        borderRadius: 18,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <View style={{ height: 156, position: 'relative' }}>
-                        <SaathImage
-                          source={item.photos[0]}
-                          fallbackName={item.name}
-                          accentColor={item.accentColor}
-                          initialsSize={38}
-                          style={{ width: '100%', height: '100%' }}
-                        />
-                        <View style={{ position: 'absolute', left: 8, bottom: 8 }}>
-                          <MatchBadge percentage={item.matchPercentage} />
-                        </View>
-                        {item.verified ? (
-                          <View style={{ position: 'absolute', right: 8, top: 8 }}>
-                            <VerifiedBadge label="✓" />
-                          </View>
-                        ) : null}
-                      </View>
-                      <View style={{ padding: 10 }}>
-                        <SaathText variant="bodySemibold" numberOfLines={1}>
-                          {item.name}, {item.age}
-                        </SaathText>
-                        <SaathText variant="caption" numberOfLines={1}>
-                          {item.city} · {item.profession}
-                        </SaathText>
-                      </View>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+                <MatchCard
+                  profile={nextProfile}
+                  matchPercentage={nextProfile.matchPercentage}
+                  isShortlisted={shortlistedIds.includes(nextProfile.id)}
+                  interestSent={sentIds.has(nextProfile.id)}
+                />
               </View>
             ) : null}
 
-            <View
+            <Animated.View
+              {...panResponder.panHandlers}
               style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 12,
+                transform: [
+                  { translateX: position.x },
+                  { translateY: position.y },
+                  { rotate: cardRotate },
+                ],
               }}
             >
-              <SaathText variant="h2">Recommended Profiles</SaathText>
-              <SaathText variant="caption">{matches.length} matches</SaathText>
-            </View>
+              {/* LIKE / PASS Swipe Stamps */}
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 32,
+                  left: 24,
+                  zIndex: 20,
+                  opacity: likeOpacity,
+                  borderWidth: 3,
+                  borderColor: '#22C55E',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 4,
+                  transform: [{ rotate: '-12deg' }],
+                }}
+              >
+                <SaathText variant="h2" color="#22C55E" style={{ fontWeight: '800' }}>
+                  LIKE
+                </SaathText>
+              </Animated.View>
+
+              <Animated.View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 32,
+                  right: 24,
+                  zIndex: 20,
+                  opacity: nopeOpacity,
+                  borderWidth: 3,
+                  borderColor: '#EF4444',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 4,
+                  transform: [{ rotate: '12deg' }],
+                }}
+              >
+                <SaathText variant="h2" color="#EF4444" style={{ fontWeight: '800' }}>
+                  PASS
+                </SaathText>
+              </Animated.View>
+
+              <MatchCard
+                profile={activeProfile}
+                matchPercentage={activeProfile.matchPercentage}
+                isShortlisted={shortlistedIds.includes(activeProfile.id)}
+                interestSent={sentIds.has(activeProfile.id)}
+                onPressDetails={() => router.push(`/profile/${activeProfile.id}`)}
+                onPressShortlist={() => toggleShortlist(activeProfile.id)}
+                onPressSkip={() => swipeOut('left', activeProfile)}
+                onPressSendInterest={() => swipeOut('right', activeProfile)}
+                onPressRewind={resetSkipped}
+                onPressChat={() => {
+                  if (!sentIds.has(activeProfile.id)) sendInterest(activeProfile.id);
+                  ensureChatThread(activeProfile.id);
+                  router.push(`/chat/${activeProfile.id}`);
+                }}
+              />
+            </Animated.View>
           </View>
-        }
-        renderItem={({ item }) => (
-          <MatchCard
-            profile={item}
-            matchPercentage={item.matchPercentage}
-            isShortlisted={shortlistedIds.includes(item.id)}
-            interestSent={sentIds.has(item.id)}
-            onPressDetails={() => router.push(`/profile/${item.id}`)}
-            onPressShortlist={() => toggleShortlist(item.id)}
-            onPressSkip={() => skipProfile(item.id)}
-            onPressSendInterest={() => sendInterest(item.id)}
-          />
-        )}
-        ListEmptyComponent={
+        ) : (
           <View
             style={{
               backgroundColor: colors.surface,
-              borderRadius: 20,
+              borderRadius: 24,
               padding: 24,
               alignItems: 'center',
               borderWidth: 1,
@@ -345,8 +321,8 @@ export default function HomeDiscoverScreen() {
               </View>
             ) : null}
           </View>
-        }
-      />
+        )}
+      </View>
     </ScreenContainer>
   );
 }

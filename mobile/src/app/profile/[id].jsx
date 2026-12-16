@@ -110,22 +110,40 @@ export default function ProfileDetailScreen() {
               </View>
             ))}
             <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 18, marginTop: 6, marginBottom: 18 }}>
-          <View style={{ flex: 1 }}>
-            <SaathButton
-              label="Report Profile"
-              variant="ghost"
-              size="sm"
-              onPress={() => setSafetyOpen(true)}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <SaathButton
-              label="Block Profile"
-              variant="ghost"
-              size="sm"
-              onPress={() => setSafetyOpen(true)}
-            />
-          </View>
+          <Pressable
+            onPress={() => setSafetyOpen(true)}
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+              borderWidth: 1,
+              borderColor: 'rgba(245, 158, 11, 0.35)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SaathText variant="bodySemibold" color="#D97706" style={{ fontSize: 13 }}>
+              Report Profile
+            </SaathText>
+          </Pressable>
+          <Pressable
+            onPress={() => setSafetyOpen(true)}
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(239, 68, 68, 0.14)',
+              borderWidth: 1,
+              borderColor: 'rgba(239, 68, 68, 0.35)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SaathText variant="bodySemibold" color="#DC2626" style={{ fontSize: 13 }}>
+              Block Profile
+            </SaathText>
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -319,22 +337,40 @@ export default function ProfileDetailScreen() {
           />
         </View>
         <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 18, marginTop: 6, marginBottom: 18 }}>
-          <View style={{ flex: 1 }}>
-            <SaathButton
-              label="Report Profile"
-              variant="ghost"
-              size="sm"
-              onPress={() => setSafetyOpen(true)}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <SaathButton
-              label="Block Profile"
-              variant="ghost"
-              size="sm"
-              onPress={() => setSafetyOpen(true)}
-            />
-          </View>
+          <Pressable
+            onPress={() => setSafetyOpen(true)}
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+              borderWidth: 1,
+              borderColor: 'rgba(245, 158, 11, 0.35)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SaathText variant="bodySemibold" color="#D97706" style={{ fontSize: 13 }}>
+              Report Profile
+            </SaathText>
+          </Pressable>
+          <Pressable
+            onPress={() => setSafetyOpen(true)}
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(239, 68, 68, 0.14)',
+              borderWidth: 1,
+              borderColor: 'rgba(239, 68, 68, 0.35)',
+              borderRadius: 14,
+              paddingVertical: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SaathText variant="bodySemibold" color="#DC2626" style={{ fontSize: 13 }}>
+              Block Profile
+            </SaathText>
+          </Pressable>
         </View>
       </ScrollView>
 

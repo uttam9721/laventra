@@ -363,7 +363,7 @@ export default function ProfileDetailPage({
       {/* 4 Matrimonial Bio-Data Sections */}
       <div className="grid md:grid-cols-2 gap-5">
         <div className="surface-card rounded-3xl p-6 space-y-4">
-          <h3 className="font-serif-brand text-xl font-bold flex items-center gap-2.5">
+          <h3 className="text-lg font-bold tracking-tight flex items-center gap-2.5">
             <span
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
@@ -416,7 +416,7 @@ export default function ProfileDetailPage({
         </div>
 
         <div className="surface-card rounded-3xl p-6 space-y-4">
-          <h3 className="font-serif-brand text-xl font-bold flex items-center gap-2.5">
+          <h3 className="text-lg font-bold tracking-tight flex items-center gap-2.5">
             <span
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
@@ -460,7 +460,7 @@ export default function ProfileDetailPage({
         </div>
 
         <div className="surface-card rounded-3xl p-6 space-y-4">
-          <h3 className="font-serif-brand text-xl font-bold flex items-center gap-2.5">
+          <h3 className="text-lg font-bold tracking-tight flex items-center gap-2.5">
             <span
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
@@ -495,7 +495,7 @@ export default function ProfileDetailPage({
         </div>
 
         <div className="surface-card rounded-3xl p-6 space-y-4">
-          <h3 className="font-serif-brand text-xl font-bold flex items-center gap-2.5">
+          <h3 className="text-lg font-bold tracking-tight flex items-center gap-2.5">
             <span
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
@@ -543,7 +543,7 @@ export default function ProfileDetailPage({
         </div>
       </div>
 
-      {/* Similar Profiles */}
+      {/* Similar Profiles (hidden per user request)
       {similar.length > 0 && (
         <div className="space-y-4 pt-2">
           <h3 className="font-serif-brand text-2xl font-bold">
@@ -590,6 +590,7 @@ export default function ProfileDetailPage({
           </div>
         </div>
       )}
+      */}
     </div>
   );
 }
