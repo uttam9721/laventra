@@ -18,10 +18,11 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   const excludedIds = excluded.map((e) => e.profileId);
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
 
+  const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
   const candidates = await Profile.find({
     _id: { $nin: excludedIds },
     userId: { $ne: req.user._id },
-    gender: 'Female',
+    gender: targetGender,
     onboardingCompleted: true,
   }).limit(50);
 

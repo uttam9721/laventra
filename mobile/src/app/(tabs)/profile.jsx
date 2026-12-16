@@ -14,6 +14,7 @@ import { VerifiedBadge } from '@/components/common/Badge';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { SaathButton } from '@/components/common/SaathButton';
+import { SaathImage } from '@/components/common/SaathImage';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ProfileSectionCard } from '@/components/profile/ProfileSectionCard';
@@ -49,8 +50,17 @@ export default function MyProfileScreen() {
   const handleAddPhoto = async () => {
     const uri = await pickFromLibrary();
     if (!uri) return;
-    await updateUserProfile({ photos: [...userProfile.photos, uri] });
-    showToast('Photo added');
+    try {
+      const uploadRes = await profileService.uploadDemoPhoto(uri);
+      const nextPhotos = Array.isArray(uploadRes?.data?.photos)
+        ? uploadRes.data.photos
+        : [...userProfile.photos, uploadRes?.data?.url || uri];
+      await updateUserProfile({ photos: nextPhotos });
+      showToast('Photo added');
+    } catch {
+      await updateUserProfile({ photos: [...userProfile.photos, uri] });
+      showToast('Photo added locally');
+    }
   };
 
   const handleRemovePhoto = async (index) => {
@@ -232,8 +242,10 @@ export default function MyProfileScreen() {
           >
             {userProfile.photos.map((uri, idx) => (
               <View key={`${uri}_${idx}`} style={{ position: 'relative' }}>
-                <Image
-                  source={{ uri }}
+                <SaathImage
+                  source={uri}
+                  fallbackName={userProfile.fullName || 'Member'}
+                  initialsSize={24}
                   style={{
                     width: 88,
                     height: 112,

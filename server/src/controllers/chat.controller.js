@@ -125,6 +125,47 @@ const sendMessage = asyncHandler(async (req, res) => {
     });
   }
 
+  // Deliver real-time message to real recipient user's thread & Socket.io room
+  if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id)) {
+    const senderProfile = await Profile.findOne({ userId: req.user._id }).select('_id');
+    if (senderProfile) {
+      let recipientThread = await ChatThread.findOne({
+        userId: profile.userId,
+        profileId: senderProfile._id,
+      });
+      if (!recipientThread) {
+        recipientThread = await ChatThread.create({
+          userId: profile.userId,
+          profileId: senderProfile._id,
+        });
+      }
+      const recipientMsg = await Message.create({
+        threadId: recipientThread._id,
+        sender: 'them',
+        text,
+        read: false,
+      });
+      recipientThread.lastMessage = text;
+      recipientThread.lastMessageAt = recipientMsg.createdAt;
+      recipientThread.unreadCount = (recipientThread.unreadCount || 0) + 1;
+      await recipientThread.save();
+
+      if (io) {
+        io.to(`user:${String(profile.userId)}`).emit('chat:message', {
+          profileId: String(senderProfile._id),
+          message: {
+            id: String(recipientMsg._id),
+            threadId: String(recipientThread._id),
+            sender: 'them',
+            text: recipientMsg.text,
+            createdAt: recipientMsg.createdAt.toISOString(),
+            read: false,
+          },
+        });
+      }
+    }
+  }
+
   // Simulate candidate reply in demo/seed mode via Socket.io + MongoDB persistence
   if (profile.isDemoSeed) {
     const count = await Message.countDocuments({ threadId: thread._id });

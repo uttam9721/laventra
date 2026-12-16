@@ -36,6 +36,15 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
     { new: true, upsert: true, runValidators: true },
   );
 
+  const io = req.app.get('io');
+  if (io && profile) {
+    io.emit('profile:updated', {
+      profileId: String(profile._id),
+      onboardingCompleted: Boolean(profile.onboardingCompleted),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
   res.status(200).json({
     success: true,
     data: profile,
@@ -58,6 +67,14 @@ const uploadPhoto = asyncHandler(async (req, res) => {
     { new: true, upsert: true },
   );
 
+  const io = req.app.get('io');
+  if (io && profile) {
+    io.emit('profile:updated', {
+      profileId: String(profile._id),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
   res.status(201).json({
     success: true,
     data: { url, photos: profile.photos },
@@ -71,6 +88,15 @@ const requestVerification = asyncHandler(async (req, res) => {
     { $set: { verificationStatus: 'verified' } },
     { new: true, upsert: true },
   );
+
+  const io = req.app.get('io');
+  if (io && profile) {
+    io.emit('profile:updated', {
+      profileId: String(profile._id),
+      verified: true,
+      updatedAt: new Date().toISOString(),
+    });
+  }
 
   res.status(200).json({
     success: true,

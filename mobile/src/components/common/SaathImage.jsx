@@ -1,8 +1,26 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { ENV } from '@/constants/env';
 import { FONT_FAMILIES } from '@/theme/typography';
 import { getInitials } from '@/utils/matching';
+
+function normalizeImageUri(raw) {
+  if (typeof raw !== 'string') return raw ?? undefined;
+  let uri = raw.trim();
+  if (!uri) return undefined;
+  if (uri.startsWith('/')) {
+    const origin = String(ENV.API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
+    if (origin) uri = `${origin}${uri}`;
+  }
+  if (
+    uri.startsWith('http://') &&
+    !/^http:\/\/(127\.0\.0\.1|localhost|10\.|192\.168\.)/i.test(uri)
+  ) {
+    uri = uri.replace(/^http:\/\//i, 'https://');
+  }
+  return { uri };
+}
 
 export function SaathImage({
   source,
@@ -16,12 +34,9 @@ export function SaathImage({
   const [loading, setLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  const resolvedSource =
-    typeof source === 'string'
-      ? source.trim().length > 0
-        ? { uri: source }
-        : undefined
-      : source ?? undefined;
+  const resolvedSource = normalizeImageUri(
+    source && typeof source === 'object' && source.url ? source.url : source
+  );
 
   if (!resolvedSource || hasError) {
     return (

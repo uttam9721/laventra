@@ -73,6 +73,25 @@ function extractArray(res, keys = []) {
 
 export function useProfilesQuery() {
   const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const socket = getSocket();
+    if (!socket) return;
+    const onProfileUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['interests'] });
+    };
+    socket.on('profile:updated', onProfileUpdated);
+    socket.on('profile:added', onProfileUpdated);
+    return () => {
+      socket.off('profile:updated', onProfileUpdated);
+      socket.off('profile:added', onProfileUpdated);
+    };
+  }, [isAuthenticated, queryClient]);
+
   return useQuery({
     queryKey: ['profiles'],
     enabled: isAuthenticated,

@@ -184,7 +184,34 @@ export const useAppStore = create((set, get) => ({
 
       const patch = {};
       if (meRes?.success && meRes.data?.profile) {
-        patch.userProfile = { ...DEFAULT_USER_PROFILE, ...meRes.data.profile };
+        const p = meRes.data.profile;
+        const origin = String(ENV.API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
+        const normalizedPhotos = Array.from(
+          new Set(
+            [
+              ...(Array.isArray(p.photos) ? p.photos : []),
+              ...(Array.isArray(p.profileImages)
+                ? p.profileImages.map((img) => img?.url || img)
+                : []),
+              ...(p.profileImage ? [p.profileImage] : []),
+            ]
+              .map((item) => (typeof item === 'string' ? item : item?.url))
+              .filter(Boolean)
+              .map((u) => {
+                let s = String(u).trim();
+                if (s.startsWith('/') && origin) s = `${origin}${s}`;
+                if (s.startsWith('http://') && !/^http:\/\/(127\.0\.0\.1|localhost|10\.|192\.168\.)/i.test(s)) {
+                  s = s.replace(/^http:\/\//i, 'https://');
+                }
+                return s;
+              }),
+          ),
+        );
+        patch.userProfile = {
+          ...DEFAULT_USER_PROFILE,
+          ...p,
+          photos: normalizedPhotos.length > 0 ? normalizedPhotos : (p.photos || []),
+        };
       }
       if (meRes?.success && meRes.data?.user) {
         if (meRes.data.user.privacy) patch.privacy = meRes.data.user.privacy;
