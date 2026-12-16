@@ -108,7 +108,7 @@ export default function MembershipPage({
                       ₹{price}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {price === 0 ? 'Forever' : '/mo'}
+                      {price === 0 ? 'Forever' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
                     </div>
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export default function MembershipPage({
                   <div className="flex items-center gap-2">
                     <span className="font-bold">₹{item.amountInr}</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600">
-                      {item.status}
+                      {item.status === 'succeeded' ? 'Paid' : item.status}
                     </span>
                   </div>
                 </div>

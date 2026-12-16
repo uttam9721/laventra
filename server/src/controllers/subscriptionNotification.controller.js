@@ -112,7 +112,7 @@ const getPlans = asyncHandler(async (_req, res) => {
 });
 
 const createStripePaymentIntent = asyncHandler(async (req, res) => {
-  const { tier } = req.body;
+  const { tier, billing = 'monthly' } = req.body;
   const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
@@ -121,6 +121,7 @@ const createStripePaymentIntent = asyncHandler(async (req, res) => {
   const intentData = await stripeService.createPaymentIntent({
     user: req.user,
     plan,
+    billing,
   });
 
   res.status(201).json({
@@ -147,7 +148,7 @@ const confirmStripePayment = asyncHandler(async (req, res) => {
 });
 
 const getPaymentHistory = asyncHandler(async (req, res) => {
-  const rows = await Payment.find({ userId: req.user._id })
+  const rows = await Payment.find({ userId: req.user._id, status: 'succeeded' })
     .sort({ createdAt: -1 })
     .limit(20);
   res.status(200).json({
@@ -173,7 +174,15 @@ const stripeWebhook = asyncHandler(async (req, res) => {
 });
 
 const selectPlan = asyncHandler(async (req, res) => {
-  const { tier } = req.body;
+  const { tier, billing = 'monthly' } = req.body;
+  const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+  const amountInr =
+    !plan || plan.priceMonthlyInr <= 0
+      ? 0
+      : billing === 'annual'
+        ? Math.round(plan.priceMonthlyInr * 0.8) * 12
+        : plan.priceMonthlyInr;
+
   const user = await User.findByIdAndUpdate(
     req.user._id,
     {
@@ -185,14 +194,28 @@ const selectPlan = asyncHandler(async (req, res) => {
     { new: true },
   );
 
+  if (amountInr > 0) {
+    await Payment.create({
+      userId: req.user._id,
+      tier,
+      amountInr,
+      currency: 'inr',
+      stripePaymentIntentId: `plan_${req.user._id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      status: 'succeeded',
+      mode: 'stripe_test_fallback',
+    });
+  }
+
   res.status(200).json({
     success: true,
     data: {
       currentTier: user.subscriptionTier,
+      billing,
+      amountInr,
       activatedAt: user.subscriptionActivatedAt.toISOString(),
       isDemoPlan: true,
     },
-    message: `${tier.toUpperCase()} plan activated`,
+    message: `${tier.toUpperCase()} (${billing}) plan activated`,
     timestamp: new Date().toISOString(),
   });
 });

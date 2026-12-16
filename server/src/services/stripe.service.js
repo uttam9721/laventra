@@ -18,11 +18,19 @@ function getStripe() {
  * Creates a Stripe PaymentIntent (+ Customer & EphemeralKey for Stripe PaymentSheet).
  * Falls back cleanly to a local test PaymentIntent in development when STRIPE_SECRET_KEY is empty.
  */
-async function createPaymentIntent({ user, plan }) {
-  if (plan.priceMonthlyInr <= 0) {
+async function createPaymentIntent({ user, plan, billing = 'monthly' }) {
+  const effectiveAmountInr =
+    plan.priceMonthlyInr <= 0
+      ? 0
+      : billing === 'annual'
+        ? Math.round(plan.priceMonthlyInr * 0.8) * 12
+        : plan.priceMonthlyInr;
+
+  if (effectiveAmountInr <= 0) {
     return {
       mode: 'free_tier',
       tier: plan.id,
+      billing,
       amountInr: 0,
       currency: 'inr',
       paymentIntentId: `free_${user._id}_${Date.now()}`,
@@ -33,7 +41,7 @@ async function createPaymentIntent({ user, plan }) {
     };
   }
 
-  const amountPaise = Math.round(plan.priceMonthlyInr * 100);
+  const amountPaise = Math.round(effectiveAmountInr * 100);
   const stripe = getStripe();
 
   if (stripe) {
@@ -52,17 +60,18 @@ async function createPaymentIntent({ user, plan }) {
       currency: 'inr',
       customer: customer.id,
       automatic_payment_methods: { enabled: true },
-      description: `Laventra ${plan.name} Membership (1 Month)`,
+      description: `Laventra ${plan.name} Membership (${billing === 'annual' ? '1 Year · 20% Off' : '1 Month'})`,
       metadata: {
         userId: String(user._id),
         tier: plan.id,
+        billing,
       },
     });
 
     await Payment.create({
       userId: user._id,
       tier: plan.id,
-      amountInr: plan.priceMonthlyInr,
+      amountInr: effectiveAmountInr,
       currency: 'inr',
       stripePaymentIntentId: paymentIntent.id,
       stripeCustomerId: customer.id,
@@ -73,13 +82,16 @@ async function createPaymentIntent({ user, plan }) {
     logger.info('Stripe PaymentIntent created', {
       paymentIntentId: paymentIntent.id,
       tier: plan.id,
+      billing,
+      amountInr: effectiveAmountInr,
       userId: String(user._id),
     });
 
     return {
       mode: 'stripe_live',
       tier: plan.id,
-      amountInr: plan.priceMonthlyInr,
+      billing,
+      amountInr: effectiveAmountInr,
       currency: 'inr',
       paymentIntentId: paymentIntent.id,
       clientSecret: paymentIntent.client_secret,
@@ -103,7 +115,7 @@ async function createPaymentIntent({ user, plan }) {
   await Payment.create({
     userId: user._id,
     tier: plan.id,
-    amountInr: plan.priceMonthlyInr,
+    amountInr: effectiveAmountInr,
     currency: 'inr',
     stripePaymentIntentId: testIntentId,
     status: 'requires_payment_method',
@@ -113,12 +125,14 @@ async function createPaymentIntent({ user, plan }) {
   logger.warn('Stripe keys not set — using local Stripe test fallback intent', {
     paymentIntentId: testIntentId,
     tier: plan.id,
+    billing,
   });
 
   return {
     mode: 'stripe_test_fallback',
     tier: plan.id,
-    amountInr: plan.priceMonthlyInr,
+    billing,
+    amountInr: effectiveAmountInr,
     currency: 'inr',
     paymentIntentId: testIntentId,
     clientSecret: testSecret,

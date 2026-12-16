@@ -111,10 +111,10 @@ export const chatsApi = {
 
 export const subscriptionsApi = {
   getPlans: () => apiRequest('/subscriptions/plans', { auth: false }),
-  createPaymentIntent: (tier) =>
+  createPaymentIntent: (tier, billing = 'monthly') =>
     apiRequest('/subscriptions/create-payment-intent', {
       method: 'POST',
-      body: { tier },
+      body: { tier, billing },
     }),
   confirmPayment: (tier, paymentIntentId) =>
     apiRequest('/subscriptions/confirm-payment', {
@@ -122,10 +122,10 @@ export const subscriptionsApi = {
       body: { tier, paymentIntentId },
     }),
   history: () => apiRequest('/subscriptions/history'),
-  selectPlan: (tier) =>
+  selectPlan: (tier, billing = 'monthly') =>
     apiRequest('/subscriptions/select', {
       method: 'POST',
-      body: { tier },
+      body: { tier, billing },
     }),
 };
 

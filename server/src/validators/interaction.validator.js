@@ -19,10 +19,12 @@ const reportSchema = z.object({
 
 const selectPlanSchema = z.object({
   tier: z.enum(['free', 'silver', 'gold', 'premium']),
+  billing: z.enum(['monthly', 'annual']).optional(),
 });
 
 const createPaymentIntentSchema = z.object({
   tier: z.enum(['free', 'silver', 'gold', 'premium']),
+  billing: z.enum(['monthly', 'annual']).optional(),
 });
 
 const confirmPaymentSchema = z.object({

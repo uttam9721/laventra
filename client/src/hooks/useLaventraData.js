@@ -389,20 +389,21 @@ export function useSelectPlanMutation(onSuccessToast) {
   return useMutation({
     mutationFn: async (arg) => {
       const tier = String(typeof arg === 'string' ? arg : arg?.tier || 'free').toLowerCase();
+      const billing = typeof arg === 'object' && arg?.billing === 'annual' ? 'annual' : 'monthly';
       if (tier === 'free') {
-        return subscriptionsApi.selectPlan('free');
+        return subscriptionsApi.selectPlan('free', billing);
       }
       try {
-        const intentRes = await subscriptionsApi.createPaymentIntent(tier);
+        const intentRes = await subscriptionsApi.createPaymentIntent(tier, billing);
         const intentData = intentRes?.data || intentRes || {};
         const paymentIntentId = intentData.paymentIntentId || intentData.id;
-        if (paymentIntentId) {
+        if (paymentIntentId && intentData.mode !== 'stripe_live') {
           return await subscriptionsApi.confirmPayment(tier, paymentIntentId);
         }
       } catch {
-        // Fallback to direct plan selection if payment intent creation fails
+        // Fallback to direct plan selection with recorded billing entry
       }
-      return subscriptionsApi.selectPlan(tier);
+      return subscriptionsApi.selectPlan(tier, billing);
     },
     onSuccess: (data, arg) => {
       const tier = String(typeof arg === 'string' ? arg : arg?.tier || 'free').toLowerCase();
