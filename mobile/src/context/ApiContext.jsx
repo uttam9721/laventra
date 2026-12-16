@@ -83,6 +83,15 @@ export function ApiProvider({ children }) {
     };
   }, []);
 
+  // Keep mobile app chats, interests & profiles synced automatically every 5s
+  useEffect(() => {
+    if (ENV.USE_MOCK_API || !session) return;
+    const timer = setInterval(() => {
+      syncWithServer();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [session, syncWithServer]);
+
   const value = useMemo(
     () => ({
       api: apiClient.http,

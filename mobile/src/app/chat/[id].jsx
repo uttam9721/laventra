@@ -14,6 +14,7 @@ import { ArrowLeft, Check, CheckCheck, Send } from 'lucide-react-native';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar';
 import { SaathText } from '@/components/common/SaathText';
 import { ENV } from '@/constants/env';
+import { chatService } from '@/services/chat.service';
 import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -45,6 +46,30 @@ export default function ChatThreadScreen() {
     const threadId = ensureChatThread(profile.id);
     markThreadRead(threadId);
   }, [profile, ensureChatThread, markThreadRead]);
+
+  // Live 2s sync while chat thread is open so Web -> Mobile messages arrive automatically
+  useEffect(() => {
+    if (ENV.USE_MOCK_API || !profileId) return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const res = await chatService.fetchThreads();
+        if (!active || !res?.success || !Array.isArray(res.data)) return;
+        useAppStore.setState({ chatThreads: res.data });
+        const updatedThread = res.data.find((t) => t.profileId === profileId);
+        if (updatedThread && updatedThread.unreadCount > 0) {
+          markThreadRead(updatedThread.id);
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+    const timer = setInterval(poll, 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [profileId, markThreadRead]);
 
   useEffect(() => {
     const showSub = Keyboard.addListener('keyboardDidShow', () => {
