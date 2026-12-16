@@ -7,8 +7,11 @@ const LEGAL_CONTENT = {
     updated: 'Last updated: December 2026',
     Icon: FileText,
     sections: [
+      // sections: [
+
       {
         heading: '1. Eligibility & Account Registration',
+        // body: 'You must be at least 18 years old and legally eligible to marry under applicable laws to create a Laventra profile. You agree to provide accurate name, contact, age, and personal details during registration.',
         body: 'You must be at least 18 years old and legally eligible to marry under applicable laws to create a Laventra profile. You agree to provide accurate name, contact, age, and personal details during registration.',
       },
       {

@@ -393,6 +393,8 @@ export function RegisterPage({
       religion: data.religion || 'Hindu',
       community: data.community || undefined,
       manglik: data.manglik || undefined,
+      // manglik: data.manglik || undefined,
+
       motherTongue: data.language || 'Hindi',
       maritalStatus: normalizeMarital(data.marital),
       height: data.height || "5'8\"",
