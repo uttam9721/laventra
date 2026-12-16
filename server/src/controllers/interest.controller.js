@@ -119,6 +119,44 @@ const sendInterest = asyncHandler(async (req, res) => {
     });
   }
 
+  // Deliver interest & notification to real recipient user
+  if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id) && myProfile) {
+    const existingReceived = await Interest.findOne({
+      userId: profile.userId,
+      profileId: myProfile._id,
+      direction: 'received',
+    });
+    if (!existingReceived) {
+      await Interest.create({
+        userId: profile.userId,
+        profileId: myProfile._id,
+        direction: 'received',
+        status: isMutualMatch ? 'accepted' : 'pending',
+        note,
+      });
+    } else if (isMutualMatch && existingReceived.status !== 'accepted') {
+      existingReceived.status = 'accepted';
+      await existingReceived.save();
+    }
+
+    await Notification.create({
+      userId: profile.userId,
+      type: isMutualMatch ? 'accepted_interest' : 'new_interest',
+      title: isMutualMatch ? "It's a Match!" : 'New Interest Received',
+      body: `${myProfile.fullName || 'A Laventra member'} ${isMutualMatch ? 'matched with you!' : 'sent you an interest.'}`,
+      profileId: myProfile._id,
+      read: false,
+    });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${String(profile.userId)}`).emit('profile:updated', {
+        profileId: String(myProfile._id),
+        type: 'interest',
+      });
+    }
+  }
+
   res.status(201).json({
     success: true,
     data: {

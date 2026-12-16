@@ -6,6 +6,7 @@ import {
   setTokens,
   clearTokens,
 } from '../api/client';
+import { disconnectSocket } from '../api/socket';
 import { detectCurrentLocation, getCachedLocation } from '../utils/location';
 
 export function isProfileComplete(user) {
@@ -64,6 +65,7 @@ export function AuthProvider({ children }) {
         throw new Error('Authentication token missing in server response.');
       }
 
+      disconnectSocket();
       setTokens(token, refresh);
       setAccessToken(token);
 
@@ -148,6 +150,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore network errors during logout
     } finally {
+      disconnectSocket();
       clearTokens();
       setAccessToken(null);
       queryClient.clear();

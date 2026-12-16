@@ -255,6 +255,7 @@ export function useConversationsQuery() {
   return useQuery({
     queryKey: ['conversations'],
     enabled: isAuthenticated,
+    refetchInterval: 5000,
     queryFn: async () => {
       const res = await chatsApi.list();
       const list = extractArray(res, ['chats', 'threads', 'conversations']);
