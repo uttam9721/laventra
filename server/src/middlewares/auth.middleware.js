@@ -10,6 +10,9 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
 
   const token = header.slice(7).trim();
   const payload = verifyAccessToken(token);
+  if (payload.type !== 'access' || typeof payload.sub !== 'string') {
+    throw new ApiError(401, 'UNAUTHORIZED', 'Access token is invalid');
+  }
   const user = await User.findById(payload.sub);
   if (!user) {
     throw new ApiError(401, 'UNAUTHORIZED', 'User account not found');

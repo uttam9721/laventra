@@ -433,8 +433,6 @@ export default function App() {
                   <ProfilePage
                     user={user}
                     isAuthenticated={isAuthenticated}
-                    theme={theme}
-                    onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
                     onSaveUser={(updated) => updateUserMutation.mutateAsync(updated)}
                     onUploadPhoto={(file) => uploadPhotoMutation.mutate(file)}
                     onVerifyProfile={() => verifyProfileMutation.mutate()}

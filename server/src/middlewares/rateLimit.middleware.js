@@ -30,4 +30,16 @@ const otpLimiter = rateLimit({
   },
 });
 
-module.exports = { apiLimiter, otpLimiter };
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    data: null,
+    error: { code: 'AUTH_RATE_LIMITED', message: 'Too many sign-in attempts. Please try again later.' },
+  },
+});
+
+module.exports = { apiLimiter, otpLimiter, authLimiter };

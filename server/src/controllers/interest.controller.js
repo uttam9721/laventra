@@ -117,6 +117,14 @@ const sendInterest = asyncHandler(async (req, res) => {
       profileId: targetProfileId,
       read: false,
     });
+
+    if (myProfile && profile.userId && !profile.isDemoSeed) {
+      await ChatThread.findOneAndUpdate(
+        { userId: profile.userId, profileId: myProfile._id },
+        { $setOnInsert: { unreadCount: 1, lastMessage: 'You have a new mutual match.', lastMessageAt: new Date() } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    }
   }
 
   // Deliver interest & notification to real recipient user
@@ -187,6 +195,22 @@ const respondInterest = asyncHandler(async (req, res) => {
   await interest.save();
 
   if (action === 'accept') {
+    const [myProfile, targetProfile] = await Promise.all([
+      Profile.findOne({ userId: req.user._id }).select('_id'),
+      Profile.findById(interest.profileId).select('userId'),
+    ]);
+    if (myProfile && targetProfile?.userId) {
+      const sentInterest = await Interest.findOne({
+        userId: targetProfile.userId,
+        profileId: myProfile._id,
+        direction: 'sent',
+      });
+      if (sentInterest && sentInterest.status !== 'declined') {
+        sentInterest.status = 'accepted';
+        await sentInterest.save();
+      }
+    }
+
     let thread = await ChatThread.findOne({
       userId: req.user._id,
       profileId: interest.profileId,
@@ -205,6 +229,14 @@ const respondInterest = asyncHandler(async (req, res) => {
         text: 'Namaste! Thank you for accepting my interest. Would love to connect with you and your family.',
         read: false,
       });
+    }
+
+    if (myProfile && targetProfile?.userId) {
+      await ChatThread.findOneAndUpdate(
+        { userId: targetProfile.userId, profileId: myProfile._id },
+        { $setOnInsert: { unreadCount: 1, lastMessage: 'Your interest was accepted.', lastMessageAt: new Date() } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
     }
 
     await Notification.create({

@@ -110,7 +110,7 @@ export default function Header({
           <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl btn-secondary text-xs font-semibold">
             <Languages className="w-3.5 h-3.5 opacity-75" />
             <select
-              aria-label="Select Language"
+              aria-label={t('language')}
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               className="bg-transparent focus:outline-none cursor-pointer"
@@ -139,7 +139,7 @@ export default function Header({
                 onClick={() => onNavigate('login')}
                 className="px-3.5 py-2 rounded-xl btn-secondary text-xs sm:text-sm font-semibold"
               >
-                Login
+                {t('login')}
               </button>
               <button
                 type="button"

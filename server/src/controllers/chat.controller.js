@@ -1,6 +1,29 @@
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const { ChatThread, Message } = require('../models/Chat.model');
 const Profile = require('../models/Profile.model');
+const Interest = require('../models/Interest.model');
+const SkipBlock = require('../models/SkipBlock.model');
+
+async function assertChatAccess(userId, profile) {
+  const ownProfile = await Profile.findOne({ userId }).select('_id');
+  if (!ownProfile || String(ownProfile._id) === String(profile._id)) {
+    throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'You cannot start a chat with this profile');
+  }
+  if (profile.isDemoSeed) return ownProfile;
+  if (!profile.userId) {
+    throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'Chat is available after a mutual match');
+  }
+
+  const [acceptedInterest, ownBlock, otherBlock] = await Promise.all([
+    Interest.exists({ userId, profileId: profile._id, status: 'accepted' }),
+    SkipBlock.exists({ userId, profileId: profile._id, action: 'block' }),
+    SkipBlock.exists({ userId: profile.userId, profileId: ownProfile._id, action: 'block' }),
+  ]);
+  if (!acceptedInterest || ownBlock || otherBlock) {
+    throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'Chat is available only for accepted matches');
+  }
+  return ownProfile;
+}
 
 const AUTO_REPLIES = [
   'Namaste! Bahut achha laga aapse baat karke. Tell me more about your hobbies and family.',
@@ -12,11 +35,15 @@ const AUTO_REPLIES = [
 const listThreads = asyncHandler(async (req, res) => {
   const threads = await ChatThread.find({ userId: req.user._id })
     .populate('profileId')
-    .sort({ lastMessageAt: -1 });
+    .sort({ lastMessageAt: -1 })
+    .limit(100);
 
   const hydrated = await Promise.all(
     threads.map(async (t) => {
-      const msgs = await Message.find({ threadId: t._id }).sort({ createdAt: 1 });
+      const msgs = await Message.find({ threadId: t._id })
+        .sort({ createdAt: -1 })
+        .limit(200);
+      msgs.reverse();
       const pDoc = t.profileId && typeof t.profileId === 'object' && t.profileId._id ? t.profileId : null;
       const pid = pDoc ? String(pDoc._id) : String(t.profileId);
       return {
@@ -60,6 +87,9 @@ const listThreads = asyncHandler(async (req, res) => {
 });
 
 const markThreadRead = asyncHandler(async (req, res) => {
+  const profile = await Profile.findById(req.params.profileId).select('userId isDemoSeed');
+  if (!profile) throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  await assertChatAccess(req.user._id, profile);
   const thread = await ChatThread.findOneAndUpdate(
     { userId: req.user._id, profileId: req.params.profileId },
     { $set: { unreadCount: 0 } },
@@ -109,6 +139,7 @@ const sendMessage = asyncHandler(async (req, res) => {
   if (!profile) {
     throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
   }
+  const senderProfile = await assertChatAccess(req.user._id, profile);
 
   let thread = await ChatThread.findOne({ userId: req.user._id, profileId });
   if (!thread) {
@@ -153,7 +184,6 @@ const sendMessage = asyncHandler(async (req, res) => {
 
   // Deliver real-time message to real recipient user's thread & Socket.io room
   if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id)) {
-    const senderProfile = await Profile.findOne({ userId: req.user._id }).select('_id');
     if (senderProfile) {
       let recipientThread = await ChatThread.findOne({
         userId: profile.userId,

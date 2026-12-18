@@ -25,7 +25,7 @@ const envSchema = z.object({
     .string()
     .trim()
     .optional()
-    .default('true')
+    .default(process.env.NODE_ENV === 'production' ? 'false' : 'true')
     .transform((v) => v !== 'false'),
   DEV_OTP_CODE: z.string().trim().regex(/^\d{4,6}$/).default('1234'),
   OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
@@ -36,8 +36,25 @@ const envSchema = z.object({
     .string()
     .trim()
     .optional()
-    .default('true')
+    .default(process.env.NODE_ENV === 'production' ? 'false' : 'true')
     .transform((v) => v !== 'false'),
+}).superRefine((values, ctx) => {
+  if (values.NODE_ENV !== 'production') return;
+  if (values.CORS_ORIGIN === '*') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['CORS_ORIGIN'], message: 'Set explicit production web origins; wildcard CORS is not allowed.' });
+  }
+  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
+    const secret = values[key];
+    if (secret.length < 32 || /replace-with|change-me|your-secret/i.test(secret)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: 'Use a unique random secret of at least 32 characters in production.' });
+    }
+  }
+  if (values.TWILIO_DEV_FALLBACK) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['TWILIO_DEV_FALLBACK'], message: 'Development OTP fallback must be disabled in production.' });
+  }
+  if (values.STRIPE_TEST_FALLBACK) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['STRIPE_TEST_FALLBACK'], message: 'Test payment fallback must be disabled in production.' });
+  }
 });
 
 const parsed = envSchema.safeParse(process.env);

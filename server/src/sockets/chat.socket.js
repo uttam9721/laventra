@@ -1,9 +1,12 @@
 const { logger } = require('../config/logger');
 const Profile = require('../models/Profile.model');
+const Interest = require('../models/Interest.model');
+const SkipBlock = require('../models/SkipBlock.model');
+const User = require('../models/User.model');
 const { verifyAccessToken } = require('../services/token.service');
 
 function registerChatSocket(io) {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token =
         socket.handshake.auth?.token ||
@@ -12,6 +15,11 @@ function registerChatSocket(io) {
         return next(new Error('Unauthorized socket connection'));
       }
       const payload = verifyAccessToken(token);
+      if (payload.type !== 'access' || typeof payload.sub !== 'string') {
+        return next(new Error('Invalid socket token'));
+      }
+      const userExists = await User.exists({ _id: payload.sub });
+      if (!userExists) return next(new Error('Unauthorized socket connection'));
       socket.userId = String(payload.sub);
       return next();
     } catch {
@@ -21,11 +29,15 @@ function registerChatSocket(io) {
 
   io.on('connection', (socket) => {
     const room = `user:${socket.userId}`;
+    let lastTypingEventAt = 0;
     socket.join(room);
     logger.info('Socket client connected', { userId: socket.userId });
 
     socket.on('chat:typing', async ({ profileId, isTyping } = {}) => {
       try {
+        const now = Date.now();
+        if (now - lastTypingEventAt < 300) return;
+        lastTypingEventAt = now;
         if (!profileId) return;
         const [targetProfile, senderProfile] = await Promise.all([
           Profile.findById(profileId).select('userId isDemoSeed'),
@@ -38,6 +50,24 @@ function registerChatSocket(io) {
           senderProfile &&
           String(targetProfile.userId) !== String(socket.userId)
         ) {
+          const [accepted, blockedBySender, blockedByRecipient] = await Promise.all([
+            Interest.exists({
+              userId: socket.userId,
+              profileId: targetProfile._id,
+              status: 'accepted',
+            }),
+            SkipBlock.exists({
+              userId: socket.userId,
+              profileId: targetProfile._id,
+              action: 'block',
+            }),
+            SkipBlock.exists({
+              userId: targetProfile.userId,
+              profileId: senderProfile._id,
+              action: 'block',
+            }),
+          ]);
+          if (!accepted || blockedBySender || blockedByRecipient) return;
           io.to(`user:${String(targetProfile.userId)}`).emit('chat:typing', {
             profileId: String(senderProfile._id),
             isTyping: Boolean(isTyping),

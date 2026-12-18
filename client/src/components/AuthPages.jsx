@@ -254,7 +254,7 @@ export function RegisterPage({
         }));
       });
     } else if (isAuthenticated && s?.id === 'location' && !data.city) {
-      void handleDetectLocation(false);
+      queueMicrotask(() => void handleDetectLocation(false));
     }
   }, [isAuthenticated, s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

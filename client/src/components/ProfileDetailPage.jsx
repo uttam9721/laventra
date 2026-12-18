@@ -34,7 +34,6 @@ export default function ProfileDetailPage({
   onToggleLike,
   onSendInterest,
   onOpenChat,
-  onOpenDetail,
 }) {
   const { id } = useParams();
   const { data: fetchedProfile, isLoading } = useProfileDetailQuery(id);
@@ -86,7 +85,6 @@ export default function ProfileDetailPage({
       : [p.photo];
   const activePhoto = gallery[photoIdx] || p.photo;
 
-  const similar = allProfiles.filter((x) => x.id !== p.id).slice(0, 3);
   const backLabel =
     previousPage === 'home'
       ? 'Home'

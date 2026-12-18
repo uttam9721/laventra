@@ -4,6 +4,7 @@ const Interest = require('../models/Interest.model');
 const Notification = require('../models/Notification.model');
 const Profile = require('../models/Profile.model');
 const ProfileView = require('../models/ProfileView.model');
+const Payment = require('../models/Payment.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const User = require('../models/User.model');
@@ -85,7 +86,7 @@ const uploadPhoto = asyncHandler(async (req, res) => {
 const requestVerification = asyncHandler(async (req, res) => {
   const profile = await Profile.findOneAndUpdate(
     { userId: req.user._id },
-    { $set: { verificationStatus: 'verified' } },
+    { $set: { verificationStatus: 'pending' } },
     { new: true, upsert: true },
   );
 
@@ -101,7 +102,7 @@ const requestVerification = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: { status: profile.verificationStatus },
-    message: 'Profile verified successfully',
+    message: 'Verification request submitted for review',
     timestamp: new Date().toISOString(),
   });
 });
@@ -141,16 +142,21 @@ const updateSettings = asyncHandler(async (req, res) => {
 
 const deleteMyAccount = asyncHandler(async (req, res) => {
   const userId = req.user._id;
-  const threads = await ChatThread.find({ userId }).select('_id');
-  const threadIds = threads.map((t) => t._id);
-
+  const profile = await Profile.findOne({ userId }).select('_id');
+  const profileId = profile?._id;
+  const threads = await ChatThread.find({
+    $or: [{ userId }, ...(profileId ? [{ profileId }] : [])],
+  }).select('_id');
+  const threadIds = threads.map((thread) => thread._id);
   await Promise.all([
     Message.deleteMany({ threadId: { $in: threadIds } }),
-    ChatThread.deleteMany({ userId }),
-    Interest.deleteMany({ userId }),
-    Shortlist.deleteMany({ userId }),
-    SkipBlock.deleteMany({ userId }),
-    Notification.deleteMany({ userId }),
+    ChatThread.deleteMany({ $or: [{ userId }, ...(profileId ? [{ profileId }] : [])] }),
+    Interest.deleteMany({ $or: [{ userId }, ...(profileId ? [{ profileId }] : [])] }),
+    Shortlist.deleteMany({ $or: [{ userId }, ...(profileId ? [{ profileId }] : [])] }),
+    SkipBlock.deleteMany({ $or: [{ userId }, ...(profileId ? [{ profileId }] : [])] }),
+    Notification.deleteMany({ $or: [{ userId }, ...(profileId ? [{ profileId }] : [])] }),
+    ProfileView.deleteMany({ $or: [{ viewerUserId: userId }, ...(profileId ? [{ targetProfileId: profileId }] : [])] }),
+    Payment.deleteMany({ userId }),
     Profile.deleteMany({ userId }),
     User.findByIdAndDelete(userId),
   ]);
@@ -190,7 +196,22 @@ const getProfileViews = asyncHandler(async (req, res) => {
   const profileMap = new Map(viewerProfiles.map((p) => [String(p.userId), p]));
 
   const items = views
-    .map((v) => profileMap.get(String(v.viewerUserId)))
+    .map((view) => {
+      const profile = profileMap.get(String(view.viewerUserId));
+      if (!profile) return null;
+      return {
+        id: String(profile._id),
+        name: profile.fullName,
+        age: profile.age,
+        city: profile.city,
+        state: profile.state || '',
+        profession: profile.profession,
+        education: profile.education,
+        photos: profile.photos || [],
+        verified: profile.verificationStatus === 'verified',
+        viewedAt: view.updatedAt.toISOString(),
+      };
+    })
     .filter(Boolean);
 
   res.status(200).json({

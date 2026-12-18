@@ -28,6 +28,7 @@ import {
 import { normalizeProfile } from '../hooks/useLaventraData';
 import { getSocket } from '../api/socket';
 import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
+import { useLanguage } from '../context/LanguageContext';
 
 export function MatchesPage({
   profiles = [],
@@ -827,6 +828,7 @@ export function ChatPage({
   onSendMessage,
   onOpenDetail,
 }) {
+  const { t } = useLanguage();
   const [text, setText] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [typingMap, setTypingMap] = useState({});
@@ -940,12 +942,12 @@ export function ChatPage({
         <div>
           <h1 className="font-serif-brand text-3xl font-bold">Laventra Chat</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Private, respectful conversations with your mutual matches
+            {t('chatSubtitle')}
           </p>
         </div>
         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full surface-subtle text-xs font-medium self-start sm:self-auto">
           <Lock className="w-3.5 h-3.5 text-emerald-500" />
-          <span>End-to-End Protected Family Chat</span>
+          <span>{t('protectedChat')}</span>
         </div>
       </div>
 
@@ -958,10 +960,10 @@ export function ChatPage({
             <MessageCircle className="w-7 h-7" />
           </div>
           <h2 className="font-serif-brand text-xl font-bold">
-            No active conversations yet
+            {t('noChats')}
           </h2>
           <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-            Once both families accept an interest, your private chat thread appears here.
+            {t('chatEmpty')}
           </p>
         </div>
       ) : (
@@ -977,7 +979,7 @@ export function ChatPage({
                   className="text-xs font-bold uppercase tracking-wider"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  Matches ({threads.length})
+                  {t('matchesLabel')} ({threads.length})
                 </span>
               </div>
               <div className="relative">
@@ -989,7 +991,7 @@ export function ChatPage({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search conversations..."
+                  placeholder={t('searchChats')}
                   className="w-full pl-9 pr-3 py-2 rounded-xl input-surface text-xs"
                 />
               </div>
@@ -1094,10 +1096,10 @@ export function ChatPage({
                         style={{ color: 'var(--text-muted)' }}
                       >
                         {isPartnerTyping ? (
-                          <span className="text-emerald-500 font-semibold">typing...</span>
+                          <span className="text-emerald-500 font-semibold">{t('typing')}</span>
                         ) : (
                           <>
-                            {activeProfile.profession || 'Verified Member'} ·{' '}
+                            {activeProfile.profession || t('verifiedMember')} ·{' '}
                             {activeProfile.city || 'India'}
                           </>
                         )}
@@ -1109,7 +1111,7 @@ export function ChatPage({
                     onClick={() => onOpenDetail(activeProfile.id)}
                     className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold shrink-0"
                   >
-                    View Full Profile
+                    {t('viewProfile')}
                   </button>
                 </div>
 
@@ -1123,15 +1125,14 @@ export function ChatPage({
                       className="px-3 py-1 rounded-full surface-subtle text-[11px] font-medium"
                       style={{ color: 'var(--text-muted)' }}
                     >
-                      Mutual Match · Family-First Respectful Chat
+                      {t('mutualChat')}
                     </span>
                   </div>
 
                   {msgs.length === 0 ? (
                     <div className="py-10 text-center space-y-4 max-w-md mx-auto">
                       <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                        Start the conversation warmly with {activeProfile.name}. Tap a quick
-                        greeting below or write your own message:
+                        {t('chatWelcome')}
                       </p>
                       <div className="flex flex-col gap-2">
                         {icebreakers.map((line, i) => (
@@ -1192,7 +1193,7 @@ export function ChatPage({
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="ml-1">{activeProfile.name} is typing...</span>
+                        <span className="ml-1">{activeProfile.name} {t('typing')}</span>
                       </div>
                     </div>
                   )}
@@ -1207,7 +1208,7 @@ export function ChatPage({
                     type="text"
                     value={text}
                     onChange={handleTextChange}
-                    placeholder={`Write a respectful message to ${activeProfile.name}...`}
+                    placeholder={`${t('writeMessage')} ${activeProfile.name}...`}
                     autoComplete="off"
                     className="flex-1 px-4 py-3 rounded-2xl input-surface text-sm"
                   />
@@ -1216,7 +1217,7 @@ export function ChatPage({
                     disabled={!text.trim()}
                     className="px-5 h-11 rounded-2xl btn-primary flex items-center justify-center gap-2 text-xs font-bold shrink-0 disabled:opacity-50"
                   >
-                    <span>Send</span>
+                    <span>{t('send')}</span>
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </form>
@@ -1271,8 +1272,6 @@ export function ProfilePage({
   onVerifyProfile,
   isUploadingPhoto,
   isVerifying,
-  theme,
-  onToggleTheme,
 }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, ...(user || {}) });
   const [locating, setLocating] = useState(false);

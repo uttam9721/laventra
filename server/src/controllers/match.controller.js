@@ -3,25 +3,30 @@ const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
+const User = require('../models/User.model');
 const { serializeCandidate } = require('../services/match.service');
+
+const escapeRegex = (value) => String(value).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
   const userProfile = await Profile.findOne({ userId: req.user._id });
-  const [excluded, shortlistedRows] = await Promise.all([
+  const [excluded, shortlistedRows, hiddenUsers] = await Promise.all([
     SkipBlock.find({
       userId: req.user._id,
       action: { $in: ['skip', 'block'] },
     }).select('profileId'),
     Shortlist.find({ userId: req.user._id }).select('profileId'),
+    User.find({ 'privacy.profileVisible': false }).select('_id'),
   ]);
 
   const excludedIds = excluded.map((e) => e.profileId);
+  const hiddenUserIds = hiddenUsers.map((user) => user._id);
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
 
   const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
   const candidates = await Profile.find({
     _id: { $nin: excludedIds },
-    userId: { $ne: req.user._id },
+    userId: { $nin: [req.user._id, ...hiddenUserIds] },
     gender: targetGender,
     onboardingCompleted: true,
   }).limit(50);
@@ -61,11 +66,12 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
 
 const searchProfiles = asyncHandler(async (req, res) => {
   const userProfile = await Profile.findOne({ userId: req.user._id });
-  const blocked = await SkipBlock.find({
+  const [blocked, hiddenUsers] = await Promise.all([SkipBlock.find({
     userId: req.user._id,
     action: 'block',
-  }).select('profileId');
+  }).select('profileId'), User.find({ 'privacy.profileVisible': false }).select('_id')]);
   const blockedIds = blocked.map((b) => b.profileId);
+  const hiddenUserIds = hiddenUsers.map((user) => user._id);
 
   const {
     query,
@@ -82,37 +88,42 @@ const searchProfiles = asyncHandler(async (req, res) => {
     verifiedOnly,
   } = req.query;
 
+  const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
   const filter = {
     _id: { $nin: blockedIds },
-    userId: { $ne: req.user._id },
-    gender: 'Female',
+    userId: { $nin: [req.user._id, ...hiddenUserIds] },
+    gender: targetGender,
     onboardingCompleted: true,
   };
 
   if (religion && religion !== 'All') filter.religion = religion;
   if (maritalStatus && maritalStatus !== 'All') filter.maritalStatus = maritalStatus;
-  if (city) filter.city = new RegExp(city.trim(), 'i');
-  if (community) filter.community = new RegExp(community.trim(), 'i');
+  if (city) filter.city = new RegExp(escapeRegex(city.trim()), 'i');
+  if (community) filter.community = new RegExp(escapeRegex(community.trim()), 'i');
   if (education && education.toLowerCase() !== 'any') {
-    filter.education = new RegExp(education.trim(), 'i');
+    filter.education = new RegExp(escapeRegex(education.trim()), 'i');
   }
-  if (profession) filter.profession = new RegExp(profession.trim(), 'i');
+  if (profession) filter.profession = new RegExp(escapeRegex(profession.trim()), 'i');
   if (verifiedOnly === 'true') filter.verificationStatus = 'verified';
 
   if (ageMin || ageMax) {
+    const minAge = Number(ageMin);
+    const maxAge = Number(ageMax);
     filter.age = {};
-    if (ageMin) filter.age.$gte = Number(ageMin);
-    if (ageMax) filter.age.$lte = Number(ageMax);
+    if (Number.isFinite(minAge)) filter.age.$gte = Math.max(18, Math.min(90, minAge));
+    if (Number.isFinite(maxAge)) filter.age.$lte = Math.max(18, Math.min(90, maxAge));
   }
 
   if (heightMinInches || heightMaxInches) {
     filter.heightInches = {};
-    if (heightMinInches) filter.heightInches.$gte = Number(heightMinInches);
-    if (heightMaxInches) filter.heightInches.$lte = Number(heightMaxInches);
+    const minHeight = Number(heightMinInches);
+    const maxHeight = Number(heightMaxInches);
+    if (Number.isFinite(minHeight)) filter.heightInches.$gte = Math.max(48, Math.min(96, minHeight));
+    if (Number.isFinite(maxHeight)) filter.heightInches.$lte = Math.max(48, Math.min(96, maxHeight));
   }
 
   if (query && query.trim()) {
-    const rx = new RegExp(query.trim(), 'i');
+    const rx = new RegExp(escapeRegex(query.trim()), 'i');
     filter.$or = [
       { fullName: rx },
       { city: rx },
@@ -149,6 +160,10 @@ const getProfileById = asyncHandler(async (req, res) => {
   const doc = await Profile.findById(req.params.id);
   if (!doc) {
     throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Candidate profile not found');
+  }
+  if (doc.userId && String(doc.userId) !== String(req.user._id)) {
+    const hidden = await User.exists({ _id: doc.userId, 'privacy.profileVisible': false });
+    if (hidden) throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Candidate profile not found');
   }
   const isShortlisted = Boolean(
     await Shortlist.exists({ userId: req.user._id, profileId: doc._id }),

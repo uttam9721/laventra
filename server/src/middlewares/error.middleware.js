@@ -52,10 +52,17 @@ function errorHandler(err, req, res, _next) {
     statusCode = 401;
     code = 'INVALID_TOKEN';
     message = 'Session expired or invalid token';
+  } else if (err instanceof require('multer').MulterError) {
+    statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    code = 'INVALID_UPLOAD';
+    message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Image must be 5 MB or smaller.'
+      : 'Upload a JPEG, PNG, WebP, or GIF image.';
   }
 
   if (statusCode >= 500) {
     logger.error(message, { path: req.originalUrl, stack: err.stack });
+    message = 'An unexpected error occurred. Please try again.';
   }
 
   res.status(statusCode).json({
