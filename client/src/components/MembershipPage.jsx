@@ -77,21 +77,31 @@ export default function MembershipPage({
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {plans.map((plan) => {
+            const PLAN_RANK = { free: 0, silver: 1, gold: 2, premium: 3 };
+            const planId = String(plan.id || '').toLowerCase();
+            const currentRank = PLAN_RANK[normalizedPlan] ?? 0;
+            const planRank = PLAN_RANK[planId] ?? 0;
             const price = billing === 'annual' ? plan.annual : plan.monthly;
-            const isActive =
-              normalizedPlan ===
-              String(plan.id || '').toLowerCase();
-            const hasPaidPlan = normalizedPlan !== 'free';
-            const blockedByActivePlan = hasPaidPlan && !isActive && plan.id !== 'free';
-            const isDisabled = isActive || blockedByActivePlan;
+            const isActive = normalizedPlan === planId;
+            const isPaidActive = isActive && normalizedPlan !== 'free';
+            const isLowerTier = planRank < currentRank;
+            const isDisabled = (isActive && normalizedPlan === 'free') || isLowerTier || (isPaidActive && isCancellingPlan);
             return (
               <div
                 key={plan.id}
                 className={`surface-card rounded-3xl p-5 flex flex-col relative ${
-                  plan.highlight ? 'ring-2 ring-amber-500' : ''
+                  isActive
+                    ? 'ring-2 ring-emerald-500'
+                    : plan.highlight
+                    ? 'ring-2 ring-amber-500'
+                    : ''
                 }`}
               >
-                {plan.badge ? (
+                {isActive ? (
+                  <span className="self-start mb-3 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-500">
+                    ✓ Active Plan
+                  </span>
+                ) : plan.badge ? (
                   <span
                     className={`self-start mb-3 px-3 py-1 rounded-full text-[11px] font-bold ${
                       plan.highlight ? 'btn-gold' : 'badge-verified'
@@ -129,16 +139,32 @@ export default function MembershipPage({
                 <button
                   type="button"
                   disabled={isDisabled}
-                  onClick={() => onOpenPlanModal(plan.id, billing)}
+                  onClick={() => {
+                    if (isPaidActive) {
+                      onCancelPlan?.();
+                    } else if (!isDisabled) {
+                      onOpenPlanModal(plan.id, billing);
+                    }
+                  }}
                   className={`mt-5 w-full py-2.5 rounded-xl ${
-                    isDisabled
-                      ? 'surface-subtle opacity-80 cursor-default'
+                    isPaidActive
+                      ? 'btn-secondary text-rose-600 border border-rose-500/30 hover:bg-rose-500/10'
+                      : isDisabled
+                      ? 'surface-subtle opacity-70 cursor-default'
                       : plan.highlight
                       ? 'btn-gold'
                       : 'btn-primary'
                   } text-xs font-bold`}
                 >
-                  {isActive ? '✓ Active Plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && plan.id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
+                  {isPaidActive
+                    ? isCancellingPlan
+                      ? 'Cancelling...'
+                      : `Cancel ${plan.name} Plan`
+                    : isActive
+                    ? '✓ Active Plan'
+                    : isLowerTier
+                    ? `Included in ${activePlanObj?.name || 'Active Plan'}`
+                    : `Upgrade to ${plan.name}`}
                 </button>
               </div>
             );
@@ -172,16 +198,6 @@ export default function MembershipPage({
                 <div className="font-bold mt-0.5">{activePlanObj.limits.profileBoost}</div>
               </div>
             </div>
-          )}
-          {normalizedPlan !== 'free' && (
-            <button
-              type="button"
-              disabled={isCancellingPlan}
-              onClick={onCancelPlan}
-              className="mt-2 px-4 py-2 rounded-xl btn-secondary text-xs font-bold text-rose-600 disabled:opacity-60"
-            >
-              {isCancellingPlan ? 'Cancelling membership...' : 'Cancel membership'}
-            </button>
           )}
         </div>
 

@@ -122,7 +122,14 @@ export default function App() {
   const location = useLocation();
 
   const { isAuthenticated, logout } = useAuth();
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState(() => {
+    try {
+      const savedTheme = window.localStorage.getItem('laventra-theme');
+      return savedTheme === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [previousPage, setPreviousPage] = useState('home');
   const [activeChatId, setActiveChatId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -189,12 +196,16 @@ export default function App() {
   };
 
   const openPlanSelection = useCallback((planId, billing = 'monthly') => {
+    if (selectPlanMutation.isPending) {
+      showToast('A plan purchase is already in progress. Please wait.', 'info');
+      return;
+    }
     if (String(planId).toLowerCase() === 'free' && userTier !== 'free') {
       setModalState({ type: 'cancel-membership' });
       return;
     }
     setModalState({ type: 'plan', planId, billing });
-  }, [userTier]);
+  }, [selectPlanMutation.isPending, showToast, userTier]);
 
   const handleSendInterest = (profileId) => {
     const limit = userTier === 'free' ? 5 : userTier === 'silver' ? 30 : Infinity;
@@ -225,6 +236,11 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('laventra-theme', theme);
+    } catch {
+      // Keep the selected theme for this session when storage is unavailable.
+    }
   }, [theme]);
 
   const goToPage = useCallback(

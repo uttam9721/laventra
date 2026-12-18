@@ -246,7 +246,8 @@ export default function MembershipScreen() {
         const isCurrent = currentTier === plan.id;
         const hasPaidPlan = currentTier !== 'free';
         const blockedByActivePlan = hasPaidPlan && !isCurrent && plan.id !== 'free';
-        const planActionDisabled = isCurrent || blockedByActivePlan;
+        const checkoutBusy = processingTier !== null;
+        const planActionDisabled = isCurrent || blockedByActivePlan || checkoutBusy;
         return (
           <View
             key={plan.id}
@@ -316,6 +317,8 @@ export default function MembershipScreen() {
                   ? 'Active plan'
                   : blockedByActivePlan
                     ? 'Cancel current plan first'
+                    : checkoutBusy
+                      ? 'Checkout in progress'
                     : hasPaidPlan && plan.id === 'free'
                       ? 'Cancel current plan'
                       : plan.priceMonthlyInr > 0
