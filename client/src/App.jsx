@@ -10,6 +10,7 @@ import { PanelLeft } from 'lucide-react';
 import { useAuth, isProfileComplete } from './context/AuthContext';
 import {
   useProfilesQuery,
+  useInfiniteProfilesQuery,
   useShortlistQuery,
   useInterestsQuery,
   useUserQuery,
@@ -19,6 +20,7 @@ import {
   useSendInterestMutation,
   useUpdateUserMutation,
   useSelectPlanMutation,
+  useCancelSubscriptionMutation,
   useSendMessageMutation,
   useRespondInterestMutation,
   useMarkChatReadMutation,
@@ -44,6 +46,8 @@ import MembershipPage from './components/MembershipPage';
 import Modal, {
   OtpLoginModal,
   PlanModal,
+  PlanAccessModal,
+  CancelMembershipModal,
   InfoModal,
 } from './components/Modal';
 import ToastContainer from './components/ToastContainer';
@@ -134,11 +138,24 @@ export default function App() {
   }, []);
 
   const { data: profiles = [], isLoading: profilesLoading } = useProfilesQuery();
+  const {
+    data: infiniteProfilesData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteProfilesQuery(20);
+  const homeProfiles =
+    infiniteProfilesData?.pages?.length > 0
+      ? infiniteProfilesData.pages.flatMap((page) => page.profiles || [])
+      : profiles;
   const { data: shortlist = [] } = useShortlistQuery();
   const { data: interests = { mutual: [], received: [], sent: [] } } =
     useInterestsQuery();
   const { data: user = null } = useUserQuery();
-  const { data: conversations = [] } = useConversationsQuery();
+  const userTier = String(user?.subscriptionTier || user?.plan || 'free')
+    .toLowerCase()
+    .replace(/\s+plan$/, '');
+  const { data: conversations = [] } = useConversationsQuery(userTier !== 'free');
   const {
     data: plans = [],
     isLoading: plansLoading,
@@ -150,6 +167,7 @@ export default function App() {
   const sendInterestMutation = useSendInterestMutation(showToast);
   const updateUserMutation = useUpdateUserMutation(showToast);
   const selectPlanMutation = useSelectPlanMutation(showToast);
+  const cancelSubscriptionMutation = useCancelSubscriptionMutation(showToast);
   const sendMessageMutation = useSendMessageMutation();
   const respondInterestMutation = useRespondInterestMutation(showToast);
   const markChatReadMutation = useMarkChatReadMutation();
@@ -157,6 +175,49 @@ export default function App() {
   const verifyProfileMutation = useVerifyProfileMutation(showToast);
   const skipProfileMutation = useSkipProfileMutation(showToast);
   const resetSkipsMutation = useResetSkipsMutation(showToast);
+
+  const openAccessModal = useCallback((feature, details = {}) => {
+    setModalState({ type: 'access', feature, ...details });
+  }, []);
+
+  const handleAccessError = (error) => {
+    if (error?.code === 'PLAN_LIMIT_EXCEEDED' || error?.code === 'PLAN_UPGRADE_REQUIRED') {
+      openAccessModal(error.details?.feature || 'directChat', error.details || {});
+      return;
+    }
+    showToast(error?.message || 'Unable to complete this action.', 'info');
+  };
+
+  const openPlanSelection = useCallback((planId, billing = 'monthly') => {
+    if (String(planId).toLowerCase() === 'free' && userTier !== 'free') {
+      setModalState({ type: 'cancel-membership' });
+      return;
+    }
+    setModalState({ type: 'plan', planId, billing });
+  }, [userTier]);
+
+  const handleSendInterest = (profileId) => {
+    const limit = userTier === 'free' ? 5 : userTier === 'silver' ? 30 : Infinity;
+    if (Number.isFinite(limit)) {
+      const utcDayStart = new Date();
+      utcDayStart.setUTCHours(0, 0, 0, 0);
+      const interestHistory = interests.history?.length
+        ? interests.history
+        : [...(interests.sent || []), ...(interests.mutual || [])];
+      const sentToday = interestHistory.filter((item) =>
+        item.direction === 'sent' && item.createdAt && new Date(item.createdAt) >= utcDayStart
+      ).length;
+      if (sentToday >= limit) {
+        openAccessModal('dailyInterests', {
+          limit,
+          used: sentToday,
+          requiredPlan: userTier === 'free' ? 'silver' : 'gold',
+        });
+        return;
+      }
+    }
+    sendInterestMutation.mutate(profileId, { onError: handleAccessError });
+  };
 
   const currentPage = location.pathname.startsWith('/profile/')
     ? 'detail'
@@ -202,11 +263,15 @@ export default function App() {
 
   const handleOpenChat = useCallback(
     (id) => {
+      if (userTier === 'free') {
+        openAccessModal('directChat', { requiredPlan: 'silver' });
+        return;
+      }
       setActiveChatId(id);
       if (id) markChatReadMutation.mutate(id);
       goToPage('chat');
     },
-    [goToPage, markChatReadMutation]
+    [goToPage, markChatReadMutation, openAccessModal, userTier]
   );
 
   const handleLogoutClick = useCallback(async () => {
@@ -253,7 +318,7 @@ export default function App() {
 
   return (
     <AppErrorBoundary>
-    <div className="min-h-screen flex">
+    <div className="min-h-screen min-w-0 flex overflow-x-clip">
       {isAuthenticated && !isAuthScreen && (
         <Sidebar
           open={sidebarOpen}
@@ -310,24 +375,29 @@ export default function App() {
                 <Navigate to="/register" replace />
               ) : (
               <HomePage
-                profiles={profiles}
+                profiles={homeProfiles}
+                hasMoreProfiles={Boolean(hasNextPage)}
+                isFetchingMore={isFetchingNextPage}
+                onLoadMoreProfiles={fetchNextPage}
+                interests={interests}
                 plans={plans}
                 plansLoading={plansLoading}
                 plansError={plansError}
                 onRetryPlans={refetchPlans}
                 isAuthenticated={isAuthenticated}
+                user={user}
                 userPlan={user?.plan || 'Free'}
                 theme={theme}
                 onSetTheme={setTheme}
                 onOpenOtpModal={() => goToPage('login')}
                 onOpenDetail={openProfileDetailPage}
                 onToggleLike={(id) => toggleLikeMutation.mutate(id)}
-                onSendInterest={(id) => sendInterestMutation.mutate(id)}
+                onSendInterest={handleSendInterest}
                 onOpenChat={handleOpenChat}
                 onNavigate={goToPage}
                 onJump={handleJump}
                 onOpenPlanModal={(planId) =>
-                  setModalState({ type: 'plan', planId, billing: 'monthly' })
+                  openPlanSelection(planId, 'monthly')
                 }
                 onOpenInfoModal={(title, body) =>
                   setModalState({ type: 'info', title, body })
@@ -340,13 +410,14 @@ export default function App() {
           <Route
             path="/profile/:id"
             element={
-              <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+              <main className={`flex-1 min-w-0 w-full px-4 sm:px-8 ${isAuthenticated ? 'pt-16 pb-8 lg:py-8' : 'py-8'}`}>
                 <ProfileDetailPage
                   allProfiles={profiles}
+                  interests={interests}
                   previousPage={previousPage}
                   onBack={() => goToPage(previousPage || 'home')}
                   onToggleLike={(id) => toggleLikeMutation.mutate(id)}
-                  onSendInterest={(id) => sendInterestMutation.mutate(id)}
+                  onSendInterest={handleSendInterest}
                   onOpenChat={handleOpenChat}
                   onOpenDetail={openProfileDetailPage}
                 />
@@ -359,7 +430,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
                   <MatchesPage
                     profiles={profiles}
                     interests={interests}
@@ -367,7 +438,7 @@ export default function App() {
                     onOpenDetail={openProfileDetailPage}
                     onOpenChat={handleOpenChat}
                     onToggleLike={(id) => toggleLikeMutation.mutate(id)}
-                    onSendInterest={(id) => sendInterestMutation.mutate(id)}
+                    onSendInterest={handleSendInterest}
                     onRespondInterest={(id, action) =>
                       respondInterestMutation.mutate({ id, action })
                     }
@@ -385,13 +456,13 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
                   <LikedPage
                     profiles={profiles}
                     shortlist={shortlist}
                     onOpenDetail={openProfileDetailPage}
                     onToggleLike={(id) => toggleLikeMutation.mutate(id)}
-                    onSendInterest={(id) => sendInterestMutation.mutate(id)}
+                    onSendInterest={handleSendInterest}
                     onOpenChat={handleOpenChat}
                     onNavigate={goToPage}
                   />
@@ -405,7 +476,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
                   <ChatPage
                     profiles={profiles}
                     conversations={conversations}
@@ -415,9 +486,11 @@ export default function App() {
                       if (id) markChatReadMutation.mutate(id);
                     }}
                     onSendMessage={(profileId, text) =>
-                      sendMessageMutation.mutate({ profileId, text })
+                      sendMessageMutation.mutate({ profileId, text }, { onError: handleAccessError })
                     }
                     onOpenDetail={openProfileDetailPage}
+                    canChat={userTier !== 'free'}
+                    onRequestUpgrade={() => openAccessModal('directChat', { requiredPlan: 'silver' })}
                   />
                 </main>
               )
@@ -429,7 +502,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
                   <ProfilePage
                     user={user}
                     isAuthenticated={isAuthenticated}
@@ -446,7 +519,7 @@ export default function App() {
           <Route
             path="/loggedout"
             element={
-              <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+              <main className={`flex-1 min-w-0 w-full px-4 sm:px-8 ${isAuthenticated ? 'pt-16 sm:py-8' : 'py-8'}`}>
                 <LoggedOutPage
                   onOpenOtpModal={() => goToPage('login')}
                   onBackHome={() => goToPage('home')}
@@ -507,9 +580,9 @@ export default function App() {
                   plansError={plansError}
                   onRetryPlans={refetchPlans}
                   userPlan={user?.plan || 'Free'}
-                  onOpenPlanModal={(planId, billing = 'monthly') =>
-                    setModalState({ type: 'plan', planId, billing })
-                  }
+                  onOpenPlanModal={openPlanSelection}
+                  onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
+                  isCancellingPlan={cancelSubscriptionMutation.isPending}
                 />
               )
             }
@@ -521,7 +594,7 @@ export default function App() {
         </Routes>
       </div>
 
-      <Modal isOpen={Boolean(modalState)} onClose={() => setModalState(null)}>
+      <Modal isOpen={Boolean(modalState)} onClose={() => setModalState(null)} size={modalState?.type === 'access' ? 'wide' : 'md'}>
         {modalState?.type === 'otp' && (
           <OtpLoginModal
             onClose={() => setModalState(null)}
@@ -542,6 +615,29 @@ export default function App() {
                 tier: planId,
                 billing: modalState.billing,
               });
+              setModalState(null);
+            }}
+          />
+        )}
+        {modalState?.type === 'access' && (
+          <PlanAccessModal
+            plans={plans}
+            currentPlan={userTier}
+            feature={modalState.feature}
+            limit={modalState.limit}
+            used={modalState.used}
+            onRetryPlans={refetchPlans}
+            onClose={() => setModalState(null)}
+            onChoosePlan={(planId) => openPlanSelection(planId, 'monthly')}
+          />
+        )}
+        {modalState?.type === 'cancel-membership' && (
+          <CancelMembershipModal
+            planName={user?.plan || 'Paid'}
+            isCancelling={cancelSubscriptionMutation.isPending}
+            onClose={() => setModalState(null)}
+            onConfirm={async () => {
+              await cancelSubscriptionMutation.mutateAsync();
               setModalState(null);
             }}
           />

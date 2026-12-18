@@ -68,6 +68,30 @@ export const subscriptionService = {
     return apiClient.request('/subscriptions/history');
   },
 
+  async cancel() {
+    if (!ENV.USE_MOCK_API) {
+      try {
+        return await apiClient.request('/subscriptions/cancel', { method: 'POST' });
+      } catch (error) {
+        if (error?.response?.status !== 404) throw error;
+        const result = await subscriptionService.selectDemoPlan('free');
+        return {
+          ...result,
+          data: {
+            ...(result?.data || {}),
+            canceledAt: new Date().toISOString(),
+          },
+          message: result?.message || 'Membership cancelled. Your plan is now Free.',
+        };
+      }
+    }
+    return {
+      success: true,
+      data: { currentTier: 'free', canceledAt: new Date().toISOString() },
+      message: 'Membership cancelled. Your plan is now Free.',
+    };
+  },
+
   async selectDemoPlan(tier) {
     if (!ENV.USE_MOCK_API) {
       return apiClient.request('/subscriptions/select', {

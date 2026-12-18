@@ -38,7 +38,7 @@ const MEMBERSHIP_PLANS = [
     accentColor: '#64748B',
     features: [
       'Send up to 30 interests per day',
-      'Direct chat after mutual acceptance',
+      'Direct chat & Super Chat after mutual acceptance',
       'View verified phone numbers (up to 15)',
       'Priority listing in search results',
     ],
@@ -61,6 +61,7 @@ const MEMBERSHIP_PLANS = [
     accentColor: '#E8A317',
     features: [
       'Unlimited interests & personalized notes',
+      'Unlimited Chat & Super Chat after matching',
       'Unlimited verified phone & family contacts',
       '5x weekly profile spotlight in Discover',
       'See who viewed & shortlisted your profile',
@@ -98,6 +99,19 @@ const MEMBERSHIP_PLANS = [
   },
 ];
 
+function rejectSecondActivePlan(user) {
+  const activeTier = String(user.subscriptionTier || 'free').toLowerCase();
+  if (activeTier !== 'free') {
+    throw new ApiError(
+      409,
+      'ACTIVE_MEMBERSHIP_EXISTS',
+      'Only one paid membership can be active. Cancel your current plan before purchasing another.',
+      undefined,
+      { activeTier },
+    );
+  }
+}
+
 const getPlans = asyncHandler(async (_req, res) => {
   res.status(200).json({
     success: true,
@@ -113,6 +127,7 @@ const getPlans = asyncHandler(async (_req, res) => {
 
 const createStripePaymentIntent = asyncHandler(async (req, res) => {
   const { tier, billing = 'monthly' } = req.body;
+  rejectSecondActivePlan(req.user);
   const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
@@ -133,6 +148,19 @@ const createStripePaymentIntent = asyncHandler(async (req, res) => {
 
 const confirmStripePayment = asyncHandler(async (req, res) => {
   const { tier, paymentIntentId } = req.body;
+  if (tier === 'free' && String(req.user.subscriptionTier || 'free').toLowerCase() !== 'free') {
+    throw new ApiError(409, 'USE_CANCELLATION_FLOW', 'Confirm membership cancellation before switching to Free.');
+  }
+  const activeTier = String(req.user.subscriptionTier || 'free').toLowerCase();
+  if (activeTier !== 'free') {
+    const confirmedPayment = await Payment.findOne({
+      userId: req.user._id,
+      tier,
+      stripePaymentIntentId: paymentIntentId,
+      status: { $in: ['succeeded', 'processing'] },
+    }).select('_id');
+    if (!(activeTier === tier && confirmedPayment)) rejectSecondActivePlan(req.user);
+  }
   const result = await stripeService.confirmPaymentAndActivate({
     userId: req.user._id,
     tier,
@@ -175,24 +203,65 @@ const stripeWebhook = asyncHandler(async (req, res) => {
 
 const selectPlan = asyncHandler(async (req, res) => {
   const { tier, billing = 'monthly' } = req.body;
+  const currentTier = String(req.user.subscriptionTier || 'free').toLowerCase();
+  if (tier === 'free') {
+    if (currentTier === 'free') {
+      return res.status(200).json({
+        success: true,
+        data: { currentTier: 'free' },
+        message: 'Free plan is already active.',
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    const canceledAt = new Date();
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { subscriptionTier: 'free', subscriptionCanceledAt: canceledAt } },
+      { new: true },
+    );
+    return res.status(200).json({
+      success: true,
+      data: {
+        currentTier: user.subscriptionTier,
+        canceledTier: currentTier,
+        canceledAt: canceledAt.toISOString(),
+        accessEndsImmediately: true,
+        refundIssued: false,
+      },
+      message: `${currentTier.toUpperCase()} membership cancelled. Your plan is now Free.`,
+      timestamp: new Date().toISOString(),
+    });
+  }
+  rejectSecondActivePlan(req.user);
   const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+  if (!plan) {
+    throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
+  }
   const amountInr =
-    !plan || plan.priceMonthlyInr <= 0
+    plan.priceMonthlyInr <= 0
       ? 0
       : billing === 'annual'
         ? Math.round(plan.priceMonthlyInr * 0.8) * 12
         : plan.priceMonthlyInr;
 
-  const user = await User.findByIdAndUpdate(
-    req.user._id,
+  const user = await User.findOneAndUpdate(
+    { _id: req.user._id, subscriptionTier: 'free' },
     {
       $set: {
         subscriptionTier: tier,
         subscriptionActivatedAt: new Date(),
       },
+      $unset: { subscriptionCanceledAt: 1 },
     },
     { new: true },
   );
+
+  if (!user) {
+    const latestUser = await User.findById(req.user._id).select('subscriptionTier');
+    if (latestUser) rejectSecondActivePlan(latestUser);
+    throw new ApiError(409, 'PLAN_SELECTION_CONFLICT', 'Your membership changed. Refresh and try again.');
+  }
 
   if (amountInr > 0) {
     await Payment.create({
@@ -216,6 +285,35 @@ const selectPlan = asyncHandler(async (req, res) => {
       isDemoPlan: true,
     },
     message: `${tier.toUpperCase()} (${billing}) plan activated`,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const cancelSubscription = asyncHandler(async (req, res) => {
+  const tier = String(req.user.subscriptionTier || 'free').toLowerCase();
+  if (tier === 'free') {
+    throw new ApiError(409, 'NO_ACTIVE_MEMBERSHIP', 'There is no paid membership to cancel.');
+  }
+
+  const canceledAt = new Date();
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    {
+      $set: { subscriptionTier: 'free', subscriptionCanceledAt: canceledAt },
+    },
+    { new: true },
+  );
+
+  res.status(200).json({
+    success: true,
+    data: {
+      currentTier: user.subscriptionTier,
+      canceledTier: tier,
+      canceledAt: canceledAt.toISOString(),
+      accessEndsImmediately: true,
+      refundIssued: false,
+    },
+    message: `${tier.toUpperCase()} membership cancelled. Your plan is now Free.`,
     timestamp: new Date().toISOString(),
   });
 });
@@ -278,6 +376,7 @@ module.exports = {
   getPaymentHistory,
   stripeWebhook,
   selectPlan,
+  cancelSubscription,
   listNotifications,
   markNotificationRead,
   markAllRead,

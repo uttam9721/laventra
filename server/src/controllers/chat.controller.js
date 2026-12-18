@@ -3,23 +3,45 @@ const { ChatThread, Message } = require('../models/Chat.model');
 const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
 const SkipBlock = require('../models/SkipBlock.model');
+const User = require('../models/User.model');
+
+function assertChatPlan(user) {
+  const tier = String(user.subscriptionTier || 'free').toLowerCase();
+  if (tier === 'free') {
+    throw new ApiError(
+      403,
+      'PLAN_UPGRADE_REQUIRED',
+      'Chat is available with Silver and higher plans after a mutual match.',
+      undefined,
+      { feature: 'directChat', requiredPlan: 'silver' },
+    );
+  }
+}
 
 async function assertChatAccess(userId, profile) {
-  const ownProfile = await Profile.findOne({ userId }).select('_id');
+  const [ownProfile, ownBlock] = await Promise.all([
+    Profile.findOne({ userId }).select('_id'),
+    SkipBlock.exists({ userId, profileId: profile._id, action: 'block' }),
+  ]);
   if (!ownProfile || String(ownProfile._id) === String(profile._id)) {
     throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'You cannot start a chat with this profile');
+  }
+  if (ownBlock) {
+    throw new ApiError(403, 'CHAT_RESTRICTED', 'Chat is restricted because you blocked this profile');
   }
   if (profile.isDemoSeed) return ownProfile;
   if (!profile.userId) {
     throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'Chat is available after a mutual match');
   }
 
-  const [acceptedInterest, ownBlock, otherBlock] = await Promise.all([
+  const [acceptedInterest, otherBlock] = await Promise.all([
     Interest.exists({ userId, profileId: profile._id, status: 'accepted' }),
-    SkipBlock.exists({ userId, profileId: profile._id, action: 'block' }),
     SkipBlock.exists({ userId: profile.userId, profileId: ownProfile._id, action: 'block' }),
   ]);
-  if (!acceptedInterest || ownBlock || otherBlock) {
+  if (otherBlock) {
+    throw new ApiError(403, 'CHAT_RESTRICTED', 'Chat is restricted because messaging is blocked');
+  }
+  if (!acceptedInterest) {
     throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'Chat is available only for accepted matches');
   }
   return ownProfile;
@@ -33,13 +55,28 @@ const AUTO_REPLIES = [
 ];
 
 const listThreads = asyncHandler(async (req, res) => {
+  assertChatPlan(req.user);
   const threads = await ChatThread.find({ userId: req.user._id })
     .populate('profileId')
     .sort({ lastMessageAt: -1 })
     .limit(100);
 
+  const accessibleThreads = (await Promise.all(threads.map(async (thread) => {
+    const profile = thread.profileId && typeof thread.profileId === 'object' && thread.profileId._id
+      ? thread.profileId
+      : null;
+    if (!profile) return null;
+    try {
+      await assertChatAccess(req.user._id, profile);
+      return thread;
+    } catch (error) {
+      if (error.statusCode === 403) return null;
+      throw error;
+    }
+  }))).filter(Boolean);
+
   const hydrated = await Promise.all(
-    threads.map(async (t) => {
+    accessibleThreads.map(async (t) => {
       const msgs = await Message.find({ threadId: t._id })
         .sort({ createdAt: -1 })
         .limit(200);
@@ -87,6 +124,7 @@ const listThreads = asyncHandler(async (req, res) => {
 });
 
 const markThreadRead = asyncHandler(async (req, res) => {
+  assertChatPlan(req.user);
   const profile = await Profile.findById(req.params.profileId).select('userId isDemoSeed');
   if (!profile) throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
   await assertChatAccess(req.user._id, profile);
@@ -132,6 +170,7 @@ const markThreadRead = asyncHandler(async (req, res) => {
 });
 
 const sendMessage = asyncHandler(async (req, res) => {
+  assertChatPlan(req.user);
   const { profileId } = req.params;
   const { text } = req.body;
 
@@ -206,7 +245,9 @@ const sendMessage = asyncHandler(async (req, res) => {
       recipientThread.unreadCount = (recipientThread.unreadCount || 0) + 1;
       await recipientThread.save();
 
-      if (io) {
+      const recipientUser = await User.findById(profile.userId).select('subscriptionTier');
+      const recipientCanChat = String(recipientUser?.subscriptionTier || 'free').toLowerCase() !== 'free';
+      if (io && recipientCanChat) {
         io.to(`user:${String(profile.userId)}`).emit('chat:message', {
           profileId: String(senderProfile._id),
           message: {

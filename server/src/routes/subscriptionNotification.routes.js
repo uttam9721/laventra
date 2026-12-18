@@ -24,6 +24,7 @@ router.post(
   subNotifController.confirmStripePayment,
 );
 router.get('/subscriptions/history', requireAuth, subNotifController.getPaymentHistory);
+router.post('/subscriptions/cancel', requireAuth, subNotifController.cancelSubscription);
 router.post(
   '/subscriptions/select',
   requireAuth,

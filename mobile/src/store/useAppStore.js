@@ -673,6 +673,23 @@ export const useAppStore = create((set, get) => ({
     subscriptionService.selectDemoPlan(tier).catch(() => {});
   },
 
+  cancelMembership: async () => {
+    const result = await subscriptionService.cancel();
+    if (!result?.success) {
+      throw new Error(result?.error?.message || 'Unable to cancel membership.');
+    }
+    set({
+      subscription: {
+        currentTier: 'free',
+        canceledAt: result.data?.canceledAt || new Date().toISOString(),
+        isDemoPlan: false,
+      },
+      toastMessage: result.message || 'Membership cancelled. Your plan is now Free.',
+    });
+    persistState(get());
+    return result;
+  },
+
   updatePrivacy: (partial) => {
     const next = { ...get().privacy, ...partial };
     set({ privacy: next });

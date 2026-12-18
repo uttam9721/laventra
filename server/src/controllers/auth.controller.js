@@ -222,6 +222,7 @@ const getMe = asyncHandler(async (req, res) => {
         dialCode: req.user.dialCode,
         subscriptionTier: req.user.subscriptionTier,
         subscriptionActivatedAt: req.user.subscriptionActivatedAt,
+        subscriptionCanceledAt: req.user.subscriptionCanceledAt,
         privacy: req.user.privacy,
         notificationPrefs: req.user.notificationPrefs,
         themePreference: req.user.themePreference,

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ArrowLeft,
@@ -26,6 +26,7 @@ export default function MembershipScreen() {
   const { colors } = useAppTheme();
   const currentTier = useAppStore((s) => s.subscription.currentTier);
   const selectMembershipPlan = useAppStore((s) => s.selectMembershipPlan);
+  const cancelMembership = useAppStore((s) => s.cancelMembership);
   const showToast = useAppStore((s) => s.showToast);
 
   const [plans, setPlans] = useState(MEMBERSHIP_PLANS);
@@ -34,6 +35,33 @@ export default function MembershipScreen() {
   const [processingTier, setProcessingTier] = useState(null);
   const [checkoutSheet, setCheckoutSheet] = useState(null);
   const [confirming, setConfirming] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+
+  const requestCancelMembership = () => {
+    Alert.alert(
+      `Cancel ${currentTier} membership?`,
+      'Your plan will switch to Free immediately and paid features will stop. This does not refund the completed purchase.',
+      [
+        { text: 'Keep membership', style: 'cancel' },
+        {
+          text: 'Cancel membership',
+          style: 'destructive',
+          onPress: async () => {
+            setCanceling(true);
+            try {
+              await cancelMembership();
+              showToast('Membership cancelled. Your plan is now Free.');
+              await loadBilling();
+            } catch (error) {
+              showToast(error?.message || 'Unable to cancel membership.');
+            } finally {
+              setCanceling(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const loadBilling = async () => {
     const [plansRes, histRes] = await Promise.all([
@@ -73,7 +101,8 @@ export default function MembershipScreen() {
     if (plan.id === currentTier) return;
 
     if (plan.priceMonthlyInr <= 0) {
-      selectMembershipPlan('free');
+      if (currentTier !== 'free') requestCancelMembership();
+      else selectMembershipPlan('free');
       return;
     }
 
@@ -215,6 +244,9 @@ export default function MembershipScreen() {
 
       {plans.map((plan) => {
         const isCurrent = currentTier === plan.id;
+        const hasPaidPlan = currentTier !== 'free';
+        const blockedByActivePlan = hasPaidPlan && !isCurrent && plan.id !== 'free';
+        const planActionDisabled = isCurrent || blockedByActivePlan;
         return (
           <View
             key={plan.id}
@@ -281,14 +313,18 @@ export default function MembershipScreen() {
             <SaathButton
               label={
                 isCurrent
-                  ? '✓ Active Plan'
-                  : plan.priceMonthlyInr > 0
-                    ? `Pay ${plan.priceLabel} via Stripe`
-                    : 'Switch to Free'
+                  ? 'Active plan'
+                  : blockedByActivePlan
+                    ? 'Cancel current plan first'
+                    : hasPaidPlan && plan.id === 'free'
+                      ? 'Cancel current plan'
+                      : plan.priceMonthlyInr > 0
+                        ? `Pay ${plan.priceLabel} via Stripe`
+                        : 'Switch to Free'
               }
-              variant={isCurrent ? 'muted' : plan.id === 'gold' ? 'gold' : 'primary'}
+              variant={planActionDisabled ? 'muted' : plan.id === 'gold' ? 'gold' : 'primary'}
               loading={processingTier === plan.id}
-              disabled={isCurrent}
+              disabled={planActionDisabled}
               leftIcon={
                 !isCurrent && plan.priceMonthlyInr > 0 ? (
                   <CreditCard
@@ -299,6 +335,15 @@ export default function MembershipScreen() {
               }
               onPress={() => handleSelectPlan(plan)}
             />
+            {isCurrent && currentTier !== 'free' ? (
+              <SaathButton
+                label={canceling ? 'Cancelling membership...' : 'Cancel membership'}
+                variant="muted"
+                disabled={canceling}
+                onPress={requestCancelMembership}
+                style={{ marginTop: 8 }}
+              />
+            ) : null}
           </View>
         );
       })}

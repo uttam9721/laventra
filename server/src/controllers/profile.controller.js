@@ -59,8 +59,14 @@ const uploadPhoto = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'NO_FILE', 'No image file provided');
   }
 
-  const baseUrl = `${req.protocol}://${req.get('host')}`;
-  const url = `${baseUrl}/uploads/${req.file.filename}`;
+  let url = '';
+  if (req.file.buffer) {
+    const mime = req.file.mimetype || 'image/jpeg';
+    url = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
+  } else {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    url = `${baseUrl}/uploads/${req.file.filename}`;
+  }
 
   const profile = await Profile.findOneAndUpdate(
     { userId: req.user._id },

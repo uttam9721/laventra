@@ -116,6 +116,8 @@ export async function apiRequest(path, options = {}) {
     const err = new Error(errMsg);
     err.status = res.status;
     err.data = data;
+    err.code = data?.error?.code;
+    err.details = data?.error?.details;
     throw err;
   }
 

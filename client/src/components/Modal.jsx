@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Check, Crown, ShieldCheck } from 'lucide-react';
+import { X, Check, Crown, ShieldCheck, Sparkles, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function OtpLoginModal({ onClose, onLoginSuccess }) {
@@ -288,6 +288,137 @@ export function PlanModal({
   );
 }
 
+export function PlanAccessModal({
+  plans = [],
+  currentPlan = 'free',
+  feature = 'directChat',
+  limit,
+  used,
+  onRetryPlans,
+  onChoosePlan,
+  onClose,
+}) {
+  const isInterestLimit = feature === 'dailyInterests';
+  const normalizedCurrentPlan = String(currentPlan || 'free').toLowerCase();
+  const hasPaidPlan = normalizedCurrentPlan !== 'free';
+  return (
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+            {isInterestLimit ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+          </div>
+          <div>
+            <h3 className="font-serif-brand text-xl sm:text-2xl font-bold">
+              {isInterestLimit ? 'Daily interest limit reached' : 'Unlock Chat & Super Chat'}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              {isInterestLimit
+                ? `You have used ${used ?? limit ?? 'all'} of your ${limit ?? ''} daily interests. Upgrade to continue connecting today.`
+                : hasPaidPlan
+                  ? `Your ${currentPlan} membership is active. Cancel it before choosing another plan. Only one paid plan can be active at a time.`
+                  : 'Chat is available on Silver and above after a mutual acceptance. Only one paid plan can be active at a time.'}
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close plans" className="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {plans.length ? (
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          {plans.map((plan) => {
+            const id = String(plan.id || plan.tier || '').toLowerCase();
+            const active = id === normalizedCurrentPlan;
+            const blockedByActivePlan = hasPaidPlan && !active && id !== 'free';
+            return (
+              <article key={id} className={`surface-card rounded-2xl p-4 flex flex-col min-w-0 ${plan.highlight ? 'ring-2 ring-amber-400' : ''}`}>
+                {plan.badge && <span className={`self-start mb-2 px-2.5 py-1 rounded-full text-[10px] font-bold ${plan.highlight ? 'btn-gold' : 'badge-verified'}`}>{plan.badge}</span>}
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="font-serif-brand text-lg font-bold">{plan.name}</h4>
+                  <div className="text-right shrink-0">
+                    <div className="text-lg font-bold" style={{ color: 'var(--brand-primary)' }}>₹{plan.monthly ?? plan.priceMonthlyInr ?? 0}</div>
+                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{Number(plan.monthly ?? plan.priceMonthlyInr ?? 0) ? '/mo' : 'Forever'}</div>
+                  </div>
+                </div>
+                <p className="text-[11px] mt-0.5 min-h-8" style={{ color: 'var(--text-muted)' }}>{plan.subtitle || plan.tagline}</p>
+                <ul className="space-y-2 my-3 flex-1 text-[11px] leading-snug">
+                  {(plan.features || []).map((featureText) => (
+                    <li key={featureText} className="flex items-start gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-px" />
+                      <span>{featureText}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" disabled={active || blockedByActivePlan} onClick={() => onChoosePlan(id)} className={`w-full min-h-10 px-2 py-2 rounded-xl text-xs font-bold disabled:cursor-default ${active || blockedByActivePlan ? 'btn-secondary' : 'btn-primary'}`}>
+                  {active ? 'Active plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="surface-subtle rounded-2xl p-5 text-sm text-center space-y-3" style={{ color: 'var(--text-muted)' }}>
+          <p>Membership plans are temporarily unavailable.</p>
+          {onRetryPlans && <button type="button" onClick={onRetryPlans} className="px-4 py-2 rounded-xl btn-secondary text-xs font-bold">Retry loading plans</button>}
+        </div>
+      )}
+      <div className="flex items-center justify-center gap-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+        <span>Secure checkout · Your selected plan activates after confirmation</span>
+      </div>
+    </div>
+  );
+}
+
+export function CancelMembershipModal({
+  planName = 'Paid',
+  isCancelling = false,
+  onConfirm,
+  onClose,
+}) {
+  const [error, setError] = useState('');
+  const handleCancel = async () => {
+    setError('');
+    try {
+      await onConfirm();
+    } catch (err) {
+      setError(err?.message || 'Unable to cancel your membership. Please try again.');
+    }
+  };
+
+  return (
+    <div className="p-5 sm:p-6 space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-rose-500/10 text-rose-600">
+            <X className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="font-serif-brand text-xl font-bold">Cancel {planName} membership?</h3>
+            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Please review what happens next.</p>
+          </div>
+        </div>
+        <button type="button" onClick={onClose} disabled={isCancelling} aria-label="Close cancellation" className="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="surface-subtle rounded-2xl p-4 text-sm leading-relaxed space-y-2">
+        <p>Your plan will switch to Free immediately, and paid features will stop working.</p>
+        <p style={{ color: 'var(--text-muted)' }}>This cancellation does not issue a refund for the completed purchase. Your payment will remain in billing history.</p>
+      </div>
+      {error && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-xs text-rose-600">{error}</p>}
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <button type="button" onClick={onClose} disabled={isCancelling} className="px-4 py-2.5 rounded-xl btn-secondary text-sm font-semibold">Keep membership</button>
+        <button type="button" onClick={handleCancel} disabled={isCancelling} className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold disabled:opacity-60">
+          {isCancelling ? 'Cancelling...' : 'Confirm cancellation'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function InfoModal({ title, body, onClose }) {
   return (
     <div className="p-6 space-y-4">
@@ -318,7 +449,7 @@ export function InfoModal({ title, body, onClose }) {
   );
 }
 
-export default function Modal({ isOpen, onClose, children }) {
+export default function Modal({ isOpen, onClose, children, size = 'md' }) {
   if (!isOpen) return null;
 
   return (
@@ -328,7 +459,7 @@ export default function Modal({ isOpen, onClose, children }) {
       }}
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div className="surface-card rounded-3xl w-full max-w-md overflow-hidden animate-fade-up">
+      <div className={`surface-card rounded-3xl w-full ${size === 'wide' ? 'max-w-6xl' : 'max-w-md'} overflow-hidden animate-fade-up`}>
         {children}
       </div>
     </div>

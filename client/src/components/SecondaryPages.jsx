@@ -29,6 +29,8 @@ import { normalizeProfile } from '../hooks/useLaventraData';
 import { getSocket } from '../api/socket';
 import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
 import { useLanguage } from '../context/LanguageContext';
+import { useFontFamily } from '../context/FontContext';
+import ProfileImage from './ProfileImage';
 
 export function MatchesPage({
   profiles = [],
@@ -57,7 +59,15 @@ export function MatchesPage({
     interestId: item.id || item._id,
     profile: normalizeProfile(item.fromProfile || item.sender || item.profile || item),
   }));
-  const displayList = mutualList.length ? mutualList : profiles;
+  const getProfileStatus = (profileId) => {
+    if (mutualList.some((profile) => String(profile.id) === String(profileId))) return 'mutual';
+    if ((interests.sent || []).some((item) => String(item.profileId || item.profile?.id) === String(profileId))) return 'sent';
+    return 'none';
+  };
+  const displayList = profiles.map((profile) => ({
+    ...profile,
+    status: getProfileStatus(profile.id),
+  }));
   const activeSwipeProfile = displayList[deckIndex] || null;
 
   useEffect(() => {
@@ -79,9 +89,9 @@ export function MatchesPage({
 
   const handleLikeInterest = (p) => {
     if (!p) return;
-    if (p.status === 'accepted') {
+    if (p.status === 'accepted' || p.status === 'mutual') {
       onOpenChat(p.id);
-    } else {
+    } else if (p.status !== 'sent') {
       onSendInterest?.(p.id);
     }
     advanceDeck();
@@ -133,7 +143,7 @@ export function MatchesPage({
                   className="flex items-center gap-3.5 min-w-0 cursor-pointer"
                   onClick={() => onOpenDetail(p.id)}
                 >
-                  <img
+                  <ProfileImage
                     src={p.photo}
                     alt={p.name}
                     className="w-16 h-16 rounded-2xl object-cover object-top shrink-0"
@@ -171,17 +181,17 @@ export function MatchesPage({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-serif-brand text-3xl font-bold">
-            {mutualList.length ? 'Mutual Matches' : 'Discover Matches'}
+            Discover your next connection
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
             {isLoading
-              ? 'Loading verified profiles...'
+              ? 'Finding thoughtful introductions for you...'
               : viewMode === 'swipe'
-              ? 'Tap left/right on photos to browse · Swipe or use actions below'
-              : `${displayList.length} verified profiles — click any card to view full details`}
+              ? `${displayList.length} profiles · Swipe to pass or send interest`
+              : `${displayList.length} profiles selected around your preferences`}
           </p>
         </div>
 
@@ -296,6 +306,7 @@ export function MatchesPage({
                 onPointerDown={(e) => {
                   dragStartRef.current = e.clientX;
                   setDragging(true);
+                  e.currentTarget.setPointerCapture(e.pointerId);
                 }}
                 onPointerMove={(e) => {
                   if (!dragging || dragStartRef.current === null) return;
@@ -313,7 +324,7 @@ export function MatchesPage({
                   }
                   dragStartRef.current = null;
                 }}
-                onPointerLeave={() => {
+                onPointerCancel={() => {
                   if (dragging) {
                     setDragging(false);
                     setDragX(0);
@@ -326,7 +337,7 @@ export function MatchesPage({
                 }}
                 className="surface-card rounded-[32px] overflow-hidden relative aspect-[3/4] select-none touch-pan-y shadow-xl"
               >
-                <img
+                <ProfileImage
                   src={activeCardPhoto}
                   alt={activeSwipeProfile.name}
                   className="w-full h-full object-cover object-top pointer-events-none"
@@ -502,8 +513,10 @@ export function MatchesPage({
                   onClick={() => handleLikeInterest(activeSwipeProfile)}
                   className="w-14 h-14 rounded-full btn-primary flex items-center justify-center shadow-lg hover:scale-105 transition"
                 >
-                  {activeSwipeProfile.status === 'accepted' ? (
+                {activeSwipeProfile.status === 'accepted' || activeSwipeProfile.status === 'mutual' ? (
                     <MessageCircle className="w-6 h-6" />
+                ) : activeSwipeProfile.status === 'sent' ? (
+                  <Check className="w-6 h-6" />
                   ) : (
                     <Send className="w-6 h-6" />
                   )}
@@ -529,7 +542,7 @@ export function MatchesPage({
                 className="flex items-center gap-4 cursor-pointer"
                 onClick={() => onOpenDetail(p.id)}
               >
-                <img
+                <ProfileImage
                   src={p.photo}
                   alt={p.name}
                   className="w-20 h-20 rounded-2xl object-cover object-top shrink-0"
@@ -587,13 +600,17 @@ export function MatchesPage({
                 >
                   View Detail Page
                 </button>
-                {p.status === 'mutual' || mutualList.length > 0 ? (
+                {p.status === 'mutual' ? (
                   <button
                     type="button"
                     onClick={() => onOpenChat(p.id)}
                     className="py-2.5 rounded-xl btn-primary text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
                   >
                     <MessageCircle className="w-4 h-4" /> Chat Now
+                  </button>
+                ) : p.status === 'sent' ? (
+                  <button type="button" disabled className="py-2.5 rounded-xl surface-subtle text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 opacity-75">
+                    <Check className="w-4 h-4" /> Interest Sent
                   </button>
                 ) : (
                   <button
@@ -680,7 +697,7 @@ export function LikedPage({
               className="surface-card rounded-3xl overflow-hidden flex flex-col group hover:-translate-y-1 transition cursor-pointer"
             >
               <div className="relative aspect-[4/3] overflow-hidden">
-                <img
+                <ProfileImage
                   src={p.photo}
                   alt={p.name}
                   className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
@@ -827,6 +844,8 @@ export function ChatPage({
   onSelectChat,
   onSendMessage,
   onOpenDetail,
+  canChat = true,
+  onRequestUpgrade,
 }) {
   const { t } = useLanguage();
   const [text, setText] = useState('');
@@ -951,7 +970,20 @@ export function ChatPage({
         </div>
       </div>
 
-      {!threads.length ? (
+      {!canChat ? (
+        <div className="surface-card rounded-3xl p-7 sm:p-10 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+            <Lock className="w-7 h-7" />
+          </div>
+          <h2 className="font-serif-brand text-xl sm:text-2xl font-bold">Unlock Chat &amp; Super Chat</h2>
+          <p className="text-sm max-w-lg mx-auto" style={{ color: 'var(--text-muted)' }}>
+            Upgrade to Silver or above to chat after a mutual acceptance. Your private conversations stay protected.
+          </p>
+          <button type="button" onClick={onRequestUpgrade} className="px-5 py-3 rounded-xl btn-primary text-sm font-bold inline-flex items-center gap-2">
+            <Sparkles className="w-4 h-4" /> View membership plans
+          </button>
+        </div>
+      ) : !threads.length ? (
         <div className="surface-card rounded-3xl p-12 text-center space-y-3">
           <div
             className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center"
@@ -967,7 +999,7 @@ export function ChatPage({
           </p>
         </div>
       ) : (
-        <div className="surface-card rounded-3xl overflow-hidden grid lg:grid-cols-12 h-[calc(100vh-150px)] min-h-[420px] max-h-[680px]">
+        <div className="surface-card rounded-3xl overflow-hidden grid lg:grid-cols-12 h-[calc(100dvh-230px)] min-h-[420px] max-h-[680px] lg:h-[calc(100vh-150px)]">
           {/* Left Threads Pane */}
           <div
             className="lg:col-span-4 border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 max-h-[220px] lg:max-h-none overflow-hidden"
@@ -1018,7 +1050,7 @@ export function ChatPage({
                     }}
                   >
                     <div className="relative shrink-0">
-                      <img
+                      <ProfileImage
                         src={cp.photo}
                         alt={cp.name}
                         className="w-12 h-12 rounded-full object-cover object-top"
@@ -1074,7 +1106,7 @@ export function ChatPage({
                     className="flex items-center gap-3 text-left min-w-0"
                   >
                     <div className="relative shrink-0">
-                      <img
+                      <ProfileImage
                         src={activeProfile.photo}
                         alt={activeProfile.name}
                         className="w-11 h-11 rounded-full object-cover object-top"
@@ -1273,10 +1305,14 @@ export function ProfilePage({
   isUploadingPhoto,
   isVerifying,
 }) {
+  const { fontFamily, setFontFamily } = useFontFamily();
   const [form, setForm] = useState({ ...EMPTY_FORM, ...(user || {}) });
   const [locating, setLocating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [editStep, setEditStep] = useState(0);
+  const [stepError, setStepError] = useState('');
+  const profileEditSteps = ['Basic details', 'Culture', 'Career', 'Family', 'Preferences', 'About you'];
 
   useEffect(() => {
     if (user) {
@@ -1363,6 +1399,7 @@ export function ProfilePage({
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setStepError('');
     setForm((prev) => ({
       ...prev,
       [name]: name === 'age' ? (value === '' ? '' : Number(value)) : value,
@@ -1371,6 +1408,15 @@ export function ProfilePage({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (editStep < profileEditSteps.length - 1) {
+      if (editStep === 0 && (!String(form.name || form.fullName || '').trim() || !String(form.city || '').trim())) {
+        setStepError('Add your name and city to continue.');
+        return;
+      }
+      setStepError('');
+      setEditStep((step) => step + 1);
+      return;
+    }
     const hobbiesList = Array.isArray(form.hobbies)
       ? form.hobbies
       : String(form.hobbies || '')
@@ -1431,13 +1477,13 @@ export function ProfilePage({
   };
 
   return (
-    <div className="space-y-6 animate-fade-up max-w-5xl mx-auto">
+    <div className="space-y-5 sm:space-y-6 animate-fade-up w-full min-w-0 px-2 sm:px-6">
       {/* Full Profile Header Card */}
       <div className="surface-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-center gap-4 sm:gap-5">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0 flex-1">
             {photoUrl ? (
-              <img
+              <ProfileImage
                 src={photoUrl}
                 alt={displayName}
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top shrink-0 border"
@@ -1448,9 +1494,9 @@ export function ProfilePage({
                 {initials}
               </div>
             )}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold">
+                <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold break-words">
                   {displayName}
                   {displayAge ? `, ${displayAge}` : ''}
                 </h1>
@@ -1485,7 +1531,7 @@ export function ProfilePage({
             </div>
           </div>
 
-          <div className="flex flex-col items-start md:items-end gap-2.5 shrink-0">
+          <div className="flex flex-col items-start md:items-end gap-2.5 w-full md:w-auto min-w-0">
             <div className="text-left md:text-right">
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 Active Membership
@@ -1497,7 +1543,7 @@ export function ProfilePage({
                 {user?.plan || 'Free'} Plan
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 w-full md:w-auto">
               {onUploadPhoto && (
                 <label className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
@@ -1526,17 +1572,31 @@ export function ProfilePage({
                   <span>{isVerifying ? 'Submitting...' : 'Verify Profile'}</span>
                 </button>
               )}
+              <label className="flex items-center gap-2 rounded-xl surface-subtle px-3 py-2 text-xs font-semibold">
+                <span className="sr-only">Website font family</span>
+                <select aria-label="Website font family" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)} className="bg-transparent outline-none">
+                  <option value="classic">Classic</option>
+                  <option value="modern">Modern</option>
+                  <option value="editorial">Editorial</option>
+                </select>
+              </label>
               <button
                 type="button"
                 onClick={() => {
                   if (isEditing && user) {
                     setForm({ ...EMPTY_FORM, ...user });
+                    setEditStep(0);
+                    setStepError('');
+                  } else {
+                    setEditStep(0);
+                    setStepError('');
                   }
                   setIsEditing((prev) => !prev);
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
                   isEditing ? 'btn-secondary' : 'btn-primary'
                 }`}
+                style={{ fontFamily: 'var(--font-display)' }}
               >
                 {isEditing ? (
                   <>
@@ -1631,18 +1691,31 @@ export function ProfilePage({
             );
           }
           return (
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
               {gallery.map((src, index) => (
                 <div
                   key={`${src}-${index}`}
                   className="relative aspect-[3/4] rounded-2xl overflow-hidden border surface-subtle group"
                   style={{ borderColor: 'var(--border-soft)' }}
                 >
-                  <img
+                  <ProfileImage
                     src={src}
                     alt={`${displayName} photo ${index + 1}`}
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300"
                   />
+                  {onSaveUser && (
+                    <button
+                      type="button"
+                      aria-label={`Remove photo ${index + 1}`}
+                      onClick={() => {
+                        const nextPhotos = gallery.filter((_, idx) => idx !== index);
+                        onSaveUser({ photos: nextPhotos });
+                      }}
+                      className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center text-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   {index === 0 && (
                     <span
                       className="absolute left-2 bottom-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
@@ -1788,10 +1861,29 @@ export function ProfilePage({
         </div>
       ) : (
         /* Full Editable Matrimonial Bio-Data Form (Shown only when Edit Profile is clicked) */
-        <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid md:grid-cols-2 gap-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
+        <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>EDIT PROFILE</p>
+              <h2 className="font-serif-brand text-xl font-bold mt-1">{profileEditSteps[editStep]}</h2>
+            </div>
+            <span className="text-xs font-semibold" style={{ color: 'var(--brand-primary)' }}>{editStep + 1} / {profileEditSteps.length}</span>
+          </div>
+          <div className="h-2 rounded-full surface-subtle overflow-hidden">
+            <div className="h-full rounded-full brand-gradient transition-all" style={{ width: `${((editStep + 1) / profileEditSteps.length) * 100}%` }} />
+          </div>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            {profileEditSteps.map((label, index) => (
+              <button key={label} type="button" disabled={index > editStep} onClick={() => setEditStep(index)} className={`rounded-xl px-2 py-2 text-[10px] sm:text-xs font-semibold transition ${index === editStep ? 'btn-primary' : index < editStep ? 'surface-subtle' : 'opacity-40 cursor-not-allowed'}`}>
+                <span className="block text-[10px] opacity-70">{index + 1}</span>{label}
+              </button>
+            ))}
+          </div>
+        </section>
+        <div className="grid grid-cols-1 gap-5 max-w-3xl mx-auto w-full">
           {/* Section 1: Basic Details */}
-          <div className="surface-card rounded-3xl p-6 space-y-4">
+          <div className={`surface-card rounded-3xl p-6 space-y-4 ${editStep === 0 ? '' : 'hidden'}`}>
             <div className="flex items-center gap-2.5">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -1819,7 +1911,6 @@ export function ProfilePage({
                   value={form.name || ''}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
-                  required
                 />
               </div>
               <div>
@@ -1854,7 +1945,6 @@ export function ProfilePage({
                   value={form.age || ''}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
-                  required
                 />
               </div>
               <div>
@@ -1918,7 +2008,6 @@ export function ProfilePage({
                   value={form.city || ''}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
-                  required
                 />
               </div>
               <div>
@@ -1941,7 +2030,7 @@ export function ProfilePage({
           </div>
 
           {/* Section 2: Cultural & Contact */}
-          <div className="surface-card rounded-3xl p-6 space-y-4">
+          <div className={`surface-card rounded-3xl p-6 space-y-4 ${editStep === 1 ? '' : 'hidden'}`}>
             <div className="flex items-center gap-2.5">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -2044,7 +2133,7 @@ export function ProfilePage({
           </div>
 
           {/* Section 3: Education & Career */}
-          <div className="surface-card rounded-3xl p-6 space-y-4">
+          <div className={`surface-card rounded-3xl p-6 space-y-4 ${editStep === 2 ? '' : 'hidden'}`}>
             <div className="flex items-center gap-2.5">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -2100,7 +2189,7 @@ export function ProfilePage({
           </div>
 
           {/* Section 4: Family & Lifestyle */}
-          <div className="surface-card rounded-3xl p-6 space-y-4">
+          <div className={`surface-card rounded-3xl p-6 space-y-4 ${editStep === 3 ? '' : 'hidden'}`}>
             <div className="flex items-center gap-2.5">
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -2221,7 +2310,7 @@ export function ProfilePage({
         </div>
 
         {/* Section 5: Partner Preferences */}
-        <div className="surface-card rounded-3xl p-6 space-y-4">
+        <div className={`surface-card rounded-3xl p-6 space-y-4 ${editStep === 4 ? '' : 'hidden'}`}>
           <div className="flex items-center gap-2.5">
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -2309,7 +2398,7 @@ export function ProfilePage({
         </div>
 
         {/* About Me Full-Width Section + Save Button */}
-        <div className="surface-card rounded-3xl p-6 space-y-4">
+        <div className={`surface-card rounded-3xl p-6 space-y-4 ${editStep === 5 ? '' : 'hidden'}`}>
           <div>
             <label className="text-xs font-semibold block mb-1.5">
               About Me &amp; Partner Expectations
@@ -2324,25 +2413,20 @@ export function ProfilePage({
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (user) setForm({ ...EMPTY_FORM, ...user });
-                setIsEditing(false);
-              }}
-              className="px-6 py-3 rounded-2xl btn-secondary text-sm font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-7 py-3 rounded-2xl btn-primary text-sm font-bold disabled:opacity-60"
-            >
-              {isSaving ? 'Saving...' : 'Save Profile Changes'}
-            </button>
-          </div>
+        </div>
+        {stepError && <p role="alert" className="text-sm text-rose-600">{stepError}</p>}
+        <div className="surface-card rounded-3xl p-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => {
+            if (editStep > 0) return setEditStep((step) => step - 1);
+            if (user) setForm({ ...EMPTY_FORM, ...user });
+            setIsEditing(false);
+            setStepError('');
+          }} className="px-4 py-2.5 rounded-xl btn-secondary text-sm font-semibold">
+            {editStep === 0 ? 'Cancel' : 'Back'}
+          </button>
+          <button type="submit" disabled={isSaving} style={{ fontFamily: 'var(--font-display)' }} className="px-5 py-2.5 rounded-xl btn-primary text-sm font-bold disabled:opacity-60">
+            {isSaving ? 'Saving...' : editStep === profileEditSteps.length - 1 ? 'Save profile' : 'Continue'}
+          </button>
         </div>
       </form>
       )}

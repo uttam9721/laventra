@@ -10,18 +10,21 @@ export default function MembershipPage({
   onRetryPlans,
   userPlan = 'Free',
   onOpenPlanModal,
+  onCancelPlan,
+  isCancellingPlan = false,
 }) {
   const { t } = useLanguage();
   const [billing, setBilling] = useState('monthly');
   const { data: paymentHistory = [] } = usePaymentHistoryQuery();
+  const normalizedPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
   const activePlanObj = plans.find(
     (p) =>
       String(p.id || p.name || '').toLowerCase() ===
-      String(userPlan || 'Free').toLowerCase()
+      normalizedPlan
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fade-up">
+    <div className="w-full px-4 sm:px-8 py-6 space-y-6 animate-fade-up">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified inline-flex items-center gap-1.5">
@@ -76,8 +79,11 @@ export default function MembershipPage({
           {plans.map((plan) => {
             const price = billing === 'annual' ? plan.annual : plan.monthly;
             const isActive =
-              String(userPlan || 'Free').toLowerCase() ===
+              normalizedPlan ===
               String(plan.id || '').toLowerCase();
+            const hasPaidPlan = normalizedPlan !== 'free';
+            const blockedByActivePlan = hasPaidPlan && !isActive && plan.id !== 'free';
+            const isDisabled = isActive || blockedByActivePlan;
             return (
               <div
                 key={plan.id}
@@ -122,17 +128,17 @@ export default function MembershipPage({
                 </ul>
                 <button
                   type="button"
-                  disabled={isActive}
+                  disabled={isDisabled}
                   onClick={() => onOpenPlanModal(plan.id, billing)}
                   className={`mt-5 w-full py-2.5 rounded-xl ${
-                    isActive
+                    isDisabled
                       ? 'surface-subtle opacity-80 cursor-default'
                       : plan.highlight
                       ? 'btn-gold'
                       : 'btn-primary'
                   } text-xs font-bold`}
                 >
-                  {isActive ? '✓ Active Plan' : `Choose ${plan.name}`}
+                  {isActive ? '✓ Active Plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && plan.id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
                 </button>
               </div>
             );
@@ -166,6 +172,16 @@ export default function MembershipPage({
                 <div className="font-bold mt-0.5">{activePlanObj.limits.profileBoost}</div>
               </div>
             </div>
+          )}
+          {normalizedPlan !== 'free' && (
+            <button
+              type="button"
+              disabled={isCancellingPlan}
+              onClick={onCancelPlan}
+              className="mt-2 px-4 py-2 rounded-xl btn-secondary text-xs font-bold text-rose-600 disabled:opacity-60"
+            >
+              {isCancellingPlan ? 'Cancelling membership...' : 'Cancel membership'}
+            </button>
           )}
         </div>
 

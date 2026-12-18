@@ -1,14 +1,36 @@
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const { ChatThread, Message } = require('../models/Chat.model');
-const Interest = require('../models/Interest.model');
-const Notification = require('../models/Notification.model');
-const Profile = require('../models/Profile.model');
+const { asyncHandler, ApiError } = require("../middlewares/error.middleware");
+const { ChatThread, Message } = require("../models/Chat.model");
+const Interest = require("../models/Interest.model");
+const Notification = require("../models/Notification.model");
+const Profile = require("../models/Profile.model");
+
+function serializeInterestProfile(profile) {
+  if (!profile) return null;
+  return {
+    id: String(profile._id),
+    name: profile.fullName,
+    age: profile.age,
+    city: profile.city,
+    state: profile.state || "",
+    profession: profile.profession,
+    education: profile.education,
+    religion: profile.religion,
+    community: profile.community,
+    height: profile.height,
+    photos: profile.photos || [],
+    verified: profile.verificationStatus === "verified",
+    online: Boolean(profile.online),
+  };
+}
 
 const listInterests = asyncHandler(async (req, res) => {
-  const rows = await Interest.find({ userId: req.user._id }).sort({ updatedAt: -1 });
+  const rows = await Interest.find({ userId: req.user._id })
+    .populate("profileId")
+    .sort({ updatedAt: -1 });
   const items = rows.map((r) => ({
     id: String(r._id),
-    profileId: String(r.profileId),
+    profileId: String(r.profileId?._id || r.profileId),
+    profile: serializeInterestProfile(r.profileId),
     direction: r.direction,
     status: r.status,
     note: r.note,
@@ -27,13 +49,13 @@ const sendInterest = asyncHandler(async (req, res) => {
   const { targetProfileId, note } = req.body;
   const profile = await Profile.findById(targetProfileId);
   if (!profile) {
-    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Target profile not found');
+    throw new ApiError(404, "PROFILE_NOT_FOUND", "Target profile not found");
   }
 
   const existing = await Interest.findOne({
     userId: req.user._id,
     profileId: targetProfileId,
-    direction: 'sent',
+    direction: "sent",
   });
   if (existing) {
     return res.status(200).json({
@@ -47,25 +69,47 @@ const sendInterest = asyncHandler(async (req, res) => {
         createdAt: existing.createdAt.toISOString(),
         updatedAt: existing.updatedAt.toISOString(),
       },
-      message: 'Interest already sent',
+      message: "Interest already sent",
       timestamp: new Date().toISOString(),
     });
+  }
+
+  const tier = String(req.user.subscriptionTier || 'free').toLowerCase();
+  const dailyLimit = tier === 'free' ? 5 : tier === 'silver' ? 30 : Infinity;
+  if (Number.isFinite(dailyLimit)) {
+    const dayStart = new Date();
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const usedToday = await Interest.countDocuments({
+      userId: req.user._id,
+      direction: 'sent',
+      createdAt: { $gte: dayStart },
+    });
+    if (usedToday >= dailyLimit) {
+      const requiredPlan = tier === 'free' ? 'silver' : 'gold';
+      throw new ApiError(
+        429,
+        'PLAN_LIMIT_EXCEEDED',
+        `You have reached your ${dailyLimit} daily interests on the ${tier} plan.`,
+        undefined,
+        { feature: 'dailyInterests', used: usedToday, limit: dailyLimit, requiredPlan },
+      );
+    }
   }
 
   const myProfile = await Profile.findOne({ userId: req.user._id });
   const reverseReceived = await Interest.findOne({
     userId: req.user._id,
     profileId: targetProfileId,
-    direction: 'received',
-    status: { $ne: 'declined' },
+    direction: "received",
+    status: { $ne: "declined" },
   });
   const reverseSent =
     myProfile && profile.userId
       ? await Interest.findOne({
           userId: profile.userId,
           profileId: myProfile._id,
-          direction: 'sent',
-          status: { $ne: 'declined' },
+          direction: "sent",
+          status: { $ne: "declined" },
         })
       : null;
 
@@ -74,18 +118,18 @@ const sendInterest = asyncHandler(async (req, res) => {
   const created = await Interest.create({
     userId: req.user._id,
     profileId: targetProfileId,
-    direction: 'sent',
-    status: isMutualMatch ? 'accepted' : 'pending',
+    direction: "sent",
+    status: isMutualMatch ? "accepted" : "pending",
     note,
   });
 
   if (isMutualMatch) {
     if (reverseReceived) {
-      reverseReceived.status = 'accepted';
+      reverseReceived.status = "accepted";
       await reverseReceived.save();
     }
     if (reverseSent) {
-      reverseSent.status = 'accepted';
+      reverseSent.status = "accepted";
       await reverseSent.save();
     }
 
@@ -103,7 +147,7 @@ const sendInterest = asyncHandler(async (req, res) => {
       });
       await Message.create({
         threadId: thread._id,
-        sender: 'them',
+        sender: "them",
         text: `Namaste! We matched on Laventra. Would love to connect with you and your family.`,
         read: false,
       });
@@ -111,7 +155,7 @@ const sendInterest = asyncHandler(async (req, res) => {
 
     await Notification.create({
       userId: req.user._id,
-      type: 'accepted_interest',
+      type: "accepted_interest",
       title: "It's a Match!",
       body: `You and ${profile.fullName} liked each other. Start chatting in Matches or Inbox!`,
       profileId: targetProfileId,
@@ -121,46 +165,57 @@ const sendInterest = asyncHandler(async (req, res) => {
     if (myProfile && profile.userId && !profile.isDemoSeed) {
       await ChatThread.findOneAndUpdate(
         { userId: profile.userId, profileId: myProfile._id },
-        { $setOnInsert: { unreadCount: 1, lastMessage: 'You have a new mutual match.', lastMessageAt: new Date() } },
+        {
+          $setOnInsert: {
+            unreadCount: 1,
+            lastMessage: "You have a new mutual match.",
+            lastMessageAt: new Date(),
+          },
+        },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       );
     }
   }
 
   // Deliver interest & notification to real recipient user
-  if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id) && myProfile) {
+  if (
+    !profile.isDemoSeed &&
+    profile.userId &&
+    String(profile.userId) !== String(req.user._id) &&
+    myProfile
+  ) {
     const existingReceived = await Interest.findOne({
       userId: profile.userId,
       profileId: myProfile._id,
-      direction: 'received',
+      direction: "received",
     });
     if (!existingReceived) {
       await Interest.create({
         userId: profile.userId,
         profileId: myProfile._id,
-        direction: 'received',
-        status: isMutualMatch ? 'accepted' : 'pending',
+        direction: "received",
+        status: isMutualMatch ? "accepted" : "pending",
         note,
       });
-    } else if (isMutualMatch && existingReceived.status !== 'accepted') {
-      existingReceived.status = 'accepted';
+    } else if (isMutualMatch && existingReceived.status !== "accepted") {
+      existingReceived.status = "accepted";
       await existingReceived.save();
     }
 
     await Notification.create({
       userId: profile.userId,
-      type: isMutualMatch ? 'accepted_interest' : 'new_interest',
-      title: isMutualMatch ? "It's a Match!" : 'New Interest Received',
-      body: `${myProfile.fullName || 'A Laventra member'} ${isMutualMatch ? 'matched with you!' : 'sent you an interest.'}`,
+      type: isMutualMatch ? "accepted_interest" : "new_interest",
+      title: isMutualMatch ? "It's a Match!" : "New Interest Received",
+      body: `${myProfile.fullName || "A Laventra member"} ${isMutualMatch ? "matched with you!" : "sent you an interest."}`,
       profileId: myProfile._id,
       read: false,
     });
 
-    const io = req.app.get('io');
+    const io = req.app.get("io");
     if (io) {
-      io.to(`user:${String(profile.userId)}`).emit('profile:updated', {
+      io.to(`user:${String(profile.userId)}`).emit("profile:updated", {
         profileId: String(myProfile._id),
-        type: 'interest',
+        type: "interest",
       });
     }
   }
@@ -188,25 +243,25 @@ const respondInterest = asyncHandler(async (req, res) => {
     userId: req.user._id,
   });
   if (!interest) {
-    throw new ApiError(404, 'INTEREST_NOT_FOUND', 'Interest record not found');
+    throw new ApiError(404, "INTEREST_NOT_FOUND", "Interest record not found");
   }
 
-  interest.status = action === 'accept' ? 'accepted' : 'declined';
+  interest.status = action === "accept" ? "accepted" : "declined";
   await interest.save();
 
-  if (action === 'accept') {
+  if (action === "accept") {
     const [myProfile, targetProfile] = await Promise.all([
-      Profile.findOne({ userId: req.user._id }).select('_id'),
-      Profile.findById(interest.profileId).select('userId'),
+      Profile.findOne({ userId: req.user._id }).select("_id"),
+      Profile.findById(interest.profileId).select("userId"),
     ]);
     if (myProfile && targetProfile?.userId) {
       const sentInterest = await Interest.findOne({
         userId: targetProfile.userId,
         profileId: myProfile._id,
-        direction: 'sent',
+        direction: "sent",
       });
-      if (sentInterest && sentInterest.status !== 'declined') {
-        sentInterest.status = 'accepted';
+      if (sentInterest && sentInterest.status !== "declined") {
+        sentInterest.status = "accepted";
         await sentInterest.save();
       }
     }
@@ -220,13 +275,13 @@ const respondInterest = asyncHandler(async (req, res) => {
         userId: req.user._id,
         profileId: interest.profileId,
         unreadCount: 1,
-        lastMessage: 'Namaste! Thank you for accepting my interest.',
+        lastMessage: "Namaste! Thank you for accepting my interest.",
         lastMessageAt: new Date(),
       });
       await Message.create({
         threadId: thread._id,
-        sender: 'them',
-        text: 'Namaste! Thank you for accepting my interest. Would love to connect with you and your family.',
+        sender: "them",
+        text: "Namaste! Thank you for accepting my interest. Would love to connect with you and your family.",
         read: false,
       });
     }
@@ -234,19 +289,39 @@ const respondInterest = asyncHandler(async (req, res) => {
     if (myProfile && targetProfile?.userId) {
       await ChatThread.findOneAndUpdate(
         { userId: targetProfile.userId, profileId: myProfile._id },
-        { $setOnInsert: { unreadCount: 1, lastMessage: 'Your interest was accepted.', lastMessageAt: new Date() } },
+        {
+          $setOnInsert: {
+            unreadCount: 1,
+            lastMessage: "Your interest was accepted.",
+            lastMessageAt: new Date(),
+          },
+        },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       );
     }
 
     await Notification.create({
       userId: req.user._id,
-      type: 'accepted_interest',
-      title: 'Interest Accepted',
-      body: 'You accepted an interest! Your conversation thread is now open in Inbox.',
+      type: "accepted_interest",
+      title: "Interest Accepted",
+      body: "You accepted an interest! Your conversation thread is now open in Inbox.",
       profileId: interest.profileId,
       read: false,
     });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${String(req.user._id)}`).emit('profile:updated', {
+        type: 'interest-accepted',
+        profileId: String(interest.profileId),
+      });
+      if (targetProfile?.userId) {
+        io.to(`user:${String(targetProfile.userId)}`).emit('profile:updated', {
+          type: 'interest-accepted',
+          profileId: String(myProfile?._id || ''),
+        });
+      }
+    }
   }
 
   res.status(200).json({

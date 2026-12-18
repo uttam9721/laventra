@@ -18,9 +18,10 @@ function registerChatSocket(io) {
       if (payload.type !== 'access' || typeof payload.sub !== 'string') {
         return next(new Error('Invalid socket token'));
       }
-      const userExists = await User.exists({ _id: payload.sub });
-      if (!userExists) return next(new Error('Unauthorized socket connection'));
+      const user = await User.findById(payload.sub).select('subscriptionTier');
+      if (!user) return next(new Error('Unauthorized socket connection'));
       socket.userId = String(payload.sub);
+      socket.subscriptionTier = user.subscriptionTier || 'free';
       return next();
     } catch {
       return next(new Error('Invalid socket token'));
@@ -35,6 +36,7 @@ function registerChatSocket(io) {
 
     socket.on('chat:typing', async ({ profileId, isTyping } = {}) => {
       try {
+        if (String(socket.subscriptionTier).toLowerCase() === 'free') return;
         const now = Date.now();
         if (now - lastTypingEventAt < 300) return;
         lastTypingEventAt = now;
@@ -50,6 +52,8 @@ function registerChatSocket(io) {
           senderProfile &&
           String(targetProfile.userId) !== String(socket.userId)
         ) {
+          const targetUser = await User.findById(targetProfile.userId).select('subscriptionTier');
+          if (String(targetUser?.subscriptionTier || 'free').toLowerCase() === 'free') return;
           const [accepted, blockedBySender, blockedByRecipient] = await Promise.all([
             Interest.exists({
               userId: socket.userId,

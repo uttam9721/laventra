@@ -2,11 +2,12 @@ const { ZodError } = require('zod');
 const { logger } = require('../config/logger');
 
 class ApiError extends Error {
-  constructor(statusCode, code, message, field) {
+  constructor(statusCode, code, message, field, details) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
     this.field = field;
+    this.details = details;
   }
 }
 
@@ -72,6 +73,7 @@ function errorHandler(err, req, res, _next) {
       code,
       message,
       ...(field ? { field } : {}),
+      ...(err.details ? { details: err.details } : {}),
     },
     timestamp: new Date().toISOString(),
   });

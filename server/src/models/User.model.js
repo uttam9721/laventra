@@ -19,6 +19,7 @@ const userSchema = new mongoose.Schema(
       default: 'free',
     },
     subscriptionActivatedAt: { type: Date },
+    subscriptionCanceledAt: { type: Date },
     privacy: {
       profileVisible: { type: Boolean, default: true },
       photoPrivacy: {

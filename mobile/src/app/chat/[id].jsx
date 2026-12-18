@@ -29,6 +29,7 @@ export default function ChatThreadScreen() {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const chatThreads = useAppStore((s) => s.chatThreads);
+  const blockedIds = useAppStore((s) => s.blockedIds);
   const remoteCandidates = useAppStore((s) => s.remoteCandidates);
   const ensureChatThread = useAppStore((s) => s.ensureChatThread);
   const markThreadRead = useAppStore((s) => s.markThreadRead);
@@ -88,6 +89,7 @@ export default function ChatThreadScreen() {
   }, []);
 
   const messages = thread?.messages ?? [];
+  const isBlocked = blockedIds.includes(profileId);
 
   const handleSend = async () => {
     if (!draft.trim() || !profile) return;
@@ -249,6 +251,23 @@ export default function ChatThreadScreen() {
         />
 
         {/* Composer */}
+        {isBlocked ? (
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: Math.max(insets.bottom, 14),
+              backgroundColor: colors.surface,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              alignItems: 'center',
+            }}
+          >
+            <SaathText variant="caption" color="#DC2626" style={{ fontWeight: '600', textAlign: 'center' }}>
+              Chat restricted. You have blocked this profile.
+            </SaathText>
+          </View>
+        ) : (
         <View
           style={{
             flexDirection: 'row',
@@ -299,6 +318,7 @@ export default function ChatThreadScreen() {
             <Send size={18} color="#FFFFFF" />
           </Pressable>
         </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

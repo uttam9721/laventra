@@ -186,16 +186,28 @@ async function confirmPaymentAndActivate({ userId, tier, paymentIntentId }) {
 
   await payment.save();
 
-  const user = await User.findByIdAndUpdate(
-    userId,
+  let user = await User.findOneAndUpdate(
+    { _id: userId, subscriptionTier: 'free' },
     {
       $set: {
         subscriptionTier: tier,
         subscriptionActivatedAt: new Date(),
       },
+      $unset: { subscriptionCanceledAt: 1 },
     },
     { new: true },
   );
+
+  if (!user) {
+    user = await User.findById(userId);
+    if (!user || String(user.subscriptionTier || 'free').toLowerCase() !== tier) {
+      throw new ApiError(
+        409,
+        'ACTIVE_MEMBERSHIP_EXISTS',
+        'Another paid membership became active. Contact support to review this payment.',
+      );
+    }
+  }
 
   return {
     currentTier: user.subscriptionTier,
@@ -227,9 +239,13 @@ async function handleStripeWebhook(rawBody, signature) {
       { $set: { status: 'succeeded' } },
     );
     if (userId && tier) {
-      await User.findByIdAndUpdate(userId, {
-        $set: { subscriptionTier: tier, subscriptionActivatedAt: new Date() },
-      });
+      await User.findOneAndUpdate(
+        { _id: userId, subscriptionTier: 'free' },
+        {
+          $set: { subscriptionTier: tier, subscriptionActivatedAt: new Date() },
+          $unset: { subscriptionCanceledAt: 1 },
+        },
+      );
     }
   } else if (event.type === 'payment_intent.payment_failed') {
     const pi = event.data.object;

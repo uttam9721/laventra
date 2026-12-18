@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   ArrowRight,
@@ -21,11 +21,16 @@ import {
   FAQS,
 } from '../data/laventraData';
 import { useLanguage } from '../context/LanguageContext';
+import ProfileImage from './ProfileImage';
 
 const COMMUNITIES = ['All', 'Hindu', 'Sikh', 'Muslim'];
 
 export default function HomePage({
   profiles,
+  hasMoreProfiles = false,
+  isFetchingMore = false,
+  onLoadMoreProfiles,
+  interests = { mutual: [], sent: [], received: [] },
   plans = [],
   plansLoading = false,
   plansError = false,
@@ -44,6 +49,7 @@ export default function HomePage({
   onOpenPlanModal,
   onOpenInfoModal,
   onShowToast,
+  user,
 }) {
   const { t } = useLanguage();
   const [heroReligion, setHeroReligion] = useState('All');
@@ -55,6 +61,14 @@ export default function HomePage({
   const [showCompare, setShowCompare] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
   const [appLinkPhone, setAppLinkPhone] = useState('');
+  const [visibleCount, setVisibleCount] = useState(20);
+  const loadMoreRef = useRef(null);
+  const memberName = user?.name || user?.fullName || '';
+  const normalizedUserPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
+  const hasPaidPlan = isAuthenticated && normalizedUserPlan !== 'free';
+  const firstName = memberName.trim().split(/\s+/)[0] || '';
+  const profileFields = [user?.city, user?.profession, user?.education, user?.religion, user?.dob, user?.about, user?.photos?.length];
+  const profileProgress = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
 
   const handleHeroSearch = (e) => {
     e.preventDefault();
@@ -89,27 +103,56 @@ export default function HomePage({
     onShowToast(`Demo app link sent to ${phone}`, 'smartphone');
   };
 
+  useEffect(() => {
+    if (isAuthenticated) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        if (visibleCount < filteredProfiles.length) {
+          setVisibleCount((prev) => prev + 20);
+        } else if (hasMoreProfiles && onLoadMoreProfiles && !isFetchingMore) {
+          onLoadMoreProfiles();
+        }
+      },
+      { rootMargin: '260px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isAuthenticated, visibleCount, filteredProfiles.length, hasMoreProfiles, onLoadMoreProfiles, isFetchingMore]);
+
+  const displayedProfiles = filteredProfiles.slice(0, visibleCount);
+
   if (isAuthenticated) {
-    return (
+  return (
       <div className="flex-1 flex flex-col">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fade-up">
+        <div className={`max-w-7xl w-full mx-auto px-4 sm:px-6 ${isAuthenticated ? 'pt-16 lg:py-9' : 'py-6 sm:py-9'} space-y-8 animate-fade-up`}>
           {/* MEMBER DASHBOARD HEADER */}
-          <section className="brand-gradient rounded-[28px] p-6 sm:p-8 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl">
-            <div className="space-y-2 max-w-2xl">
+          <section className="relative isolate overflow-hidden brand-gradient rounded-[32px] p-6 sm:p-8 lg:p-10 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-7 shadow-xl">
+            <div aria-hidden="true" className="absolute -right-20 -top-24 w-72 h-72 rounded-full bg-amber-300/10 blur-2xl" />
+            <div className="relative space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                 <span>{userPlan || 'Free'} Plan · Verified Member</span>
               </div>
-              <h1 className="font-serif-brand text-3xl sm:text-4xl font-bold leading-tight">
-                {t('heroTitle1')}{' '}
-                <span className="text-amber-300 italic">{t('heroTitle2')}</span>
+              <h1 className="font-serif-brand text-3xl sm:text-4xl lg:text-[2.8rem] font-bold leading-tight tracking-tight">
+                {t('welcomeBack')}{firstName ? `, ${firstName}` : ''}
               </h1>
-              <p className="text-xs sm:text-sm text-pink-100/90">
-                Explore handpicked verified matches, review detailed family bio-data, and connect respectfully.
+              <p className="text-sm sm:text-base text-pink-100/90 leading-relaxed">
+                {t('dashboardIntro')}
               </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <button type="button" onClick={() => onNavigate('matches')} className="px-5 py-3 rounded-2xl bg-white text-[#7B2A6B] hover:bg-amber-50 font-bold text-sm transition shadow-md inline-flex items-center gap-2">
+                  {t('exploreMatches')} <ArrowRight className="w-4 h-4" />
+                </button>
+                <button type="button" onClick={() => onNavigate('profile')} className="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/15 ring-1 ring-white/20 font-semibold text-sm transition">
+                  {t('editProfile')}
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 shrink-0">
+            <div className="relative grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => onNavigate('matches')}
@@ -150,6 +193,25 @@ export default function HomePage({
             </div>
           </section>
 
+          <section className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('yourJourney')}</p>
+                  <h2 className="font-semibold text-sm mt-0.5">{t('profileStrength')}</h2>
+                </div>
+                <span className="font-bold text-sm" style={{ color: 'var(--brand-primary)' }}>{profileProgress}%</span>
+              </div>
+              <div className="h-2 rounded-full surface-subtle overflow-hidden" role="progressbar" aria-label={t('profileStrength')} aria-valuenow={profileProgress} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full rounded-full brand-gradient transition-all" style={{ width: `${profileProgress}%` }} />
+              </div>
+              <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>{t('profileStrengthHint')}</p>
+            </div>
+            <button type="button" onClick={() => onNavigate('profile')} className="px-4 py-2.5 rounded-xl btn-secondary text-sm font-semibold shrink-0">
+              {t('completeProfile')}
+            </button>
+          </section>
+
           {/* BROWSE PROFILES */}
           <section id="matches" className="space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -158,10 +220,10 @@ export default function HomePage({
                   Verified Profiles
                 </span>
                 <h2 className="font-serif-brand text-2xl sm:text-3xl font-bold mt-2">
-                  Browse Handpicked Matches
+                  {t('handpickedMatches')}
                 </h2>
                 <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Click any profile card to view their complete bio-data and family details.
+                  {t('matchSectionIntro')}
                 </p>
               </div>
 
@@ -191,9 +253,14 @@ export default function HomePage({
                   ))}
                 </div>
               </div>
+              {filteredProfiles.length > 6 && (
+                <button type="button" onClick={() => onNavigate('matches')} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-secondary text-sm font-semibold self-start">
+                  {t('seeAllMatches')} <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
-            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
               {!filteredProfiles.length ? (
                 <div className="sm:col-span-2 xl:col-span-3 surface-card rounded-3xl p-10 text-center space-y-3">
                   <div className="font-serif-brand text-xl font-bold">
@@ -211,14 +278,18 @@ export default function HomePage({
                   </button>
                 </div>
               ) : (
-                filteredProfiles.map((p) => (
+                filteredProfiles.slice(0, 6).map((p) => {
+                  const isMutual = interests.mutual?.some((item) => String(item.profileId || item.id) === String(p.id));
+                  const hasSentInterest = interests.sent?.some((item) => String(item.profileId || item.id) === String(p.id));
+                  const status = isMutual ? 'mutual' : hasSentInterest ? 'sent' : p.status;
+  return (
                   <article
                     key={p.id}
                     onClick={() => onOpenDetail(p.id)}
                     className="surface-card rounded-3xl overflow-hidden flex flex-col group hover:-translate-y-1 transition cursor-pointer"
                   >
                     <div className="relative aspect-[4/3] overflow-hidden">
-                      <img
+                      <ProfileImage
                         src={p.photo}
                         alt={p.name}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
@@ -249,21 +320,6 @@ export default function HomePage({
                             {p.religion} · {p.community}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleLike(p.id);
-                          }}
-                          title="Like Profile"
-                          className="w-9 h-9 rounded-xl surface-subtle flex items-center justify-center shrink-0"
-                        >
-                          <Heart
-                            className={`w-4 h-4 ${
-                              p.liked ? 'fill-pink-600 text-pink-600' : ''
-                            }`}
-                          />
-                        </button>
                       </div>
                       <div
                         className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs"
@@ -301,44 +357,20 @@ export default function HomePage({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpenChat(p.id);
-                          }}
-                          title="Chat"
-                          className="p-2.5 rounded-xl surface-subtle hover:bg-pink-50 dark:hover:bg-pink-950/30 transition flex items-center justify-center"
-                          style={{ color: 'var(--brand-primary)' }}
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSendInterest(p.id);
-                          }}
-                          title="Super Like"
-                          className="px-2.5 py-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition text-xs font-semibold flex items-center gap-1"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          Super Like
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (p.status === 'mutual') onOpenChat(p.id);
+                            if (status === 'mutual') onOpenChat(p.id);
                             else onSendInterest(p.id);
                           }}
                           className={`flex-1 py-2.5 rounded-xl ${
-                            p.status !== 'none'
+                            status !== 'none'
                               ? 'surface-subtle opacity-80'
                               : 'btn-primary'
                           } text-xs font-semibold flex items-center justify-center gap-1.5`}
                         >
-                          {p.status === 'mutual' ? (
+                          {status === 'mutual' ? (
                             <>
                               <MessageCircle className="w-3.5 h-3.5" /> Mutual Match
                             </>
-                          ) : p.status === 'sent' ? (
+                          ) : status === 'sent' ? (
                             <>
                               <Check className="w-3.5 h-3.5" /> Interest Sent
                             </>
@@ -351,7 +383,8 @@ export default function HomePage({
                       </div>
                     </div>
                   </article>
-                ))
+                  );
+                })
               )}
             </div>
           </section>
@@ -923,7 +956,7 @@ export default function HomePage({
                   </button>
                 </div>
               ) : (
-                filteredProfiles.map((p) => (
+                displayedProfiles.map((p) => (
                   <article
                     key={p.id}
                     onClick={() => onOpenDetail(p.id)}
@@ -1036,6 +1069,30 @@ export default function HomePage({
                 ))
               )}
             </div>
+
+            {(visibleCount < filteredProfiles.length || hasMoreProfiles || isFetchingMore) && (
+              <div ref={loadMoreRef} className="mt-8 flex justify-center">
+                {isFetchingMore ? (
+                  <span className="px-4 py-2 rounded-full surface-subtle text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                    Loading more matches...
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (visibleCount < filteredProfiles.length) {
+                        setVisibleCount((prev) => prev + 20);
+                      } else if (onLoadMoreProfiles) {
+                        onLoadMoreProfiles();
+                      }
+                    }}
+                    className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
+                  >
+                    Load More Profiles
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -1105,9 +1162,11 @@ export default function HomePage({
               plans.map((plan) => {
               const price = billing === 'annual' ? plan.annual : plan.monthly;
               const isActive =
-                String(userPlan || 'Free').toLowerCase() ===
+                normalizedUserPlan ===
                 String(plan.id || '').toLowerCase();
-              return (
+              const blockedByActivePlan = hasPaidPlan && !isActive && plan.id !== 'free';
+              const isPlanActionDisabled = isActive || blockedByActivePlan;
+  return (
                 <div
                   key={plan.id}
                   className={`surface-card rounded-3xl p-5 flex flex-col relative ${plan.highlight ? 'ring-2 ring-amber-500' : ''
@@ -1160,15 +1219,16 @@ export default function HomePage({
                   </ul>
                   <button
                     type="button"
+                    disabled={isPlanActionDisabled}
                     onClick={() => onOpenPlanModal(plan.id)}
-                    className={`mt-5 w-full py-2.5 rounded-xl ${isActive
+                    className={`mt-5 w-full py-2.5 rounded-xl ${isPlanActionDisabled
                       ? 'surface-subtle opacity-80'
                       : plan.highlight
                         ? 'btn-gold'
                         : 'btn-primary'
                       } text-xs font-bold`}
                   >
-                    {isActive ? '✓ Active Plan' : `Choose ${plan.name}`}
+                    {isActive ? '✓ Active Plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && plan.id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
                   </button>
                 </div>
               );

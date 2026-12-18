@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --font-body: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Playfair Display', 'Noto Serif Devanagari', Georgia, serif;
   --bg-page: #FCF7FA;
   --bg-card: #FFFFFF;
   --bg-subtle: #F7EDF2;
@@ -15,6 +17,16 @@
   --gold-bg: #FEF5DA;
   --gold-text: #8A6100;
   --shadow-card: 0 12px 32px -12px rgba(74, 14, 46, 0.10);
+}
+
+html[data-font="modern"] {
+  --font-body: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html[data-font="editorial"] {
+  --font-body: Georgia, 'Noto Serif Devanagari', serif;
+  --font-display: Georgia, 'Noto Serif Devanagari', serif;
 }
 
 html[data-theme="dark"] {
@@ -52,7 +64,7 @@ select {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-body);
   background-color: var(--bg-page);
   color: var(--text-main);
   margin: 0;
@@ -64,7 +76,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display);
 }
 
 .surface-card {

@@ -61,7 +61,14 @@ export const profilesApi = {
 };
 
 export const matchesApi = {
-  discover: () => apiRequest('/matches/discover'),
+  discover: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest(`/matches/discover${suffix}`);
+  },
   mutual: () => apiRequest('/matches/mutual'),
   search: (params = {}) => {
     const qs = new URLSearchParams();
@@ -127,6 +134,26 @@ export const subscriptionsApi = {
       method: 'POST',
       body: { tier, billing },
     }),
+  cancel: async () => {
+    try {
+      return await apiRequest('/subscriptions/cancel', { method: 'POST' });
+    } catch (error) {
+      // Keep cancellation working while an older API deployment lacks the cancel route.
+      if (error.status !== 404) throw error;
+      const result = await subscriptionsApi.selectPlan('free');
+      const data = result?.data || result || {};
+      return {
+        ...result,
+        data: {
+          ...data,
+          canceledAt: data.canceledAt || new Date().toISOString(),
+          accessEndsImmediately: true,
+          refundIssued: false,
+        },
+        message: result?.message || 'Membership cancelled. Your plan is now Free.',
+      };
+    }
+  },
 };
 
 export const notificationsApi = {

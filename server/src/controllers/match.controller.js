@@ -23,13 +23,16 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   const hiddenUserIds = hiddenUsers.map((user) => user._id);
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
 
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+
   const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
   const candidates = await Profile.find({
     _id: { $nin: excludedIds },
     userId: { $nin: [req.user._id, ...hiddenUserIds] },
     gender: targetGender,
     onboardingCompleted: true,
-  }).limit(50);
+  });
 
   const userCity = String(userProfile?.city || '').trim().toLowerCase();
   const userState = String(userProfile?.state || '').trim().toLowerCase();
@@ -57,9 +60,21 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
     .sort((a, b) => (b._locationRank - a._locationRank) || (b.matchPercentage - a.matchPercentage))
     .map(({ _locationRank, ...rest }) => rest);
 
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const skip = (page - 1) * limit;
+  const paginated = items.slice(skip, skip + limit);
+
   res.status(200).json({
     success: true,
-    data: items,
+    data: paginated,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages,
+    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -135,8 +150,11 @@ const searchProfiles = asyncHandler(async (req, res) => {
     ];
   }
 
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+
   const [docs, shortlistedRows] = await Promise.all([
-    Profile.find(filter).limit(60),
+    Profile.find(filter),
     Shortlist.find({ userId: req.user._id }).select('profileId'),
   ]);
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
@@ -148,9 +166,21 @@ const searchProfiles = asyncHandler(async (req, res) => {
     })
     .sort((a, b) => b.matchPercentage - a.matchPercentage);
 
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const skip = (page - 1) * limit;
+  const paginated = items.slice(skip, skip + limit);
+
   res.status(200).json({
     success: true,
-    data: items,
+    data: paginated,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages,
+    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -247,6 +277,22 @@ const blockProfile = asyncHandler(async (req, res) => {
     { upsert: true },
   );
   await Shortlist.deleteOne({ userId: req.user._id, profileId: req.params.id });
+
+  const io = req.app.get('io');
+  if (io) {
+    io.to(`user:${String(req.user._id)}`).emit('profile:updated', {
+      profileId: req.params.id,
+      blocked: true,
+    });
+    const target = await Profile.findById(req.params.id).select('userId');
+    if (target?.userId) {
+      io.to(`user:${String(target.userId)}`).emit('profile:updated', {
+        profileId: req.params.id,
+        blocked: true,
+      });
+    }
+  }
+
   res.status(200).json({
     success: true,
     data: { blocked: true, profileId: req.params.id },

@@ -26,9 +26,11 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import ProfileImage from './ProfileImage';
 
 export default function ProfileDetailPage({
   allProfiles = [],
+  interests = { mutual: [], sent: [] },
   previousPage,
   onBack,
   onToggleLike,
@@ -41,10 +43,11 @@ export default function ProfileDetailPage({
   const reportMutation = useReportProfileMutation();
   const [photoIdx, setPhotoIdx] = useState(0);
 
-  const p =
-    fetchedProfile ||
-    allProfiles.find((x) => x.id === id) ||
-    allProfiles[0];
+  const listProfile = allProfiles.find((x) => String(x.id) === String(id));
+  const isMutual = interests.mutual?.some((item) => String(item.profileId || item.profile?.id || item.id) === String(id));
+  const hasSentInterest = interests.sent?.some((item) => String(item.profileId || item.profile?.id || item.id) === String(id));
+  const p = fetchedProfile || listProfile;
+  const profileStatus = isMutual ? 'mutual' : hasSentInterest ? 'sent' : p?.status || 'none';
 
   if (!p) {
     return (
@@ -111,9 +114,9 @@ export default function ProfileDetailPage({
           className="flex items-center gap-2 text-xs"
           style={{ color: 'var(--text-muted)' }}
         >
-          <span className="px-3 py-1 rounded-full badge-verified font-semibold flex items-center gap-1">
+          {p.verified && <span className="px-3 py-1 rounded-full badge-verified font-semibold flex items-center gap-1">
             <BadgeCheck className="w-3.5 h-3.5" /> ID Verified
-          </span>
+          </span>}
           <span className="px-3 py-1 rounded-full surface-subtle font-medium text-emerald-500">
             {p.online ? '● Online now' : p.lastActive}
           </span>
@@ -123,7 +126,7 @@ export default function ProfileDetailPage({
       {/* Top Split Hero Card */}
       <div className="surface-card rounded-[32px] overflow-hidden grid lg:grid-cols-12">
         <div className="lg:col-span-5 relative aspect-[4/5] lg:aspect-auto lg:min-h-[460px] max-h-[540px] bg-black/5 group select-none">
-          <img
+          <ProfileImage
             src={activePhoto}
             alt={p.name}
             className="w-full h-full object-cover object-top transition-opacity duration-200"
@@ -299,7 +302,7 @@ export default function ProfileDetailPage({
               />
               {p.liked ? 'Liked' : 'Like Profile'}
             </button>
-            {p.status === 'mutual' ? (
+            {profileStatus === 'mutual' ? (
               <button
                 type="button"
                 onClick={() => onOpenChat(p.id)}
@@ -307,7 +310,7 @@ export default function ProfileDetailPage({
               >
                 <MessageCircle className="w-4 h-4" /> Message in Chat
               </button>
-            ) : p.status === 'sent' ? (
+            ) : profileStatus === 'sent' ? (
               <button
                 type="button"
                 disabled
@@ -559,7 +562,7 @@ export default function ProfileDetailPage({
                 className="surface-card rounded-3xl overflow-hidden text-left group hover:-translate-y-1 transition"
               >
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  <img
+                  <ProfileImage
                     src={sp.photo}
                     alt={sp.name}
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"

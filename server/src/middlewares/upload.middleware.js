@@ -12,13 +12,7 @@ const IMAGE_EXTENSIONS = {
   'image/gif': '.gif',
 };
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-  filename: (_req, file, cb) => {
-    const ext = IMAGE_EXTENSIONS[file.mimetype] || '.jpg';
-    cb(null, `saath_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`);
-  },
-});
+const storage = multer.memoryStorage();
 
 const uploadPhotoMiddleware = multer({
   storage,

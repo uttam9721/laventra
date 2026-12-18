@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSocket } from '../api/socket';
 import {
   authApi,
@@ -96,10 +96,36 @@ export function useProfilesQuery() {
     queryKey: ['profiles'],
     enabled: isAuthenticated,
     queryFn: async () => {
-      const res = await matchesApi.discover();
+      const res = await matchesApi.discover({ page: 1, limit: 50 });
       const list = extractArray(res, ['profiles', 'matches', 'items', 'results']);
       return list.map(normalizeProfile);
     },
+  });
+}
+
+export function useInfiniteProfilesQuery(limit = 20) {
+  const { isAuthenticated } = useAuth();
+  return useInfiniteQuery({
+    queryKey: ['profiles', 'infinite', limit],
+    enabled: isAuthenticated,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      const res = await matchesApi.discover({ page: pageParam, limit });
+      const list = extractArray(res, ['profiles', 'matches', 'items', 'results']);
+      const pagination = res?.pagination || {
+        page: pageParam,
+        limit,
+        hasMore: list.length >= limit,
+      };
+      return {
+        profiles: list.map(normalizeProfile),
+        pagination,
+      };
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage?.pagination?.hasMore
+        ? (lastPage.pagination.page || 1) + 1
+        : undefined,
   });
 }
 
@@ -129,12 +155,14 @@ export function useInterestsQuery() {
           sent: raw.filter((i) => i.direction === 'sent' && i.status === 'pending'),
           received: raw.filter((i) => i.direction === 'received' && i.status === 'pending'),
           mutual: raw.filter((i) => i.status === 'accepted'),
+          history: raw,
         };
       }
       return {
         sent: extractArray(raw, ['sent']),
         received: extractArray(raw, ['received']),
         mutual: extractArray(raw, ['mutual', 'accepted', 'matches']),
+        history: extractArray(raw, ['items', 'history']),
       };
     },
   });
@@ -155,6 +183,21 @@ export function useProfileDetailQuery(id) {
 
 export function useUserQuery() {
   const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const socket = getSocket();
+    if (!socket) return;
+    const onSync = () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+    };
+    socket.on('profile:updated', onSync);
+    return () => {
+      socket.off('profile:updated', onSync);
+    };
+  }, [isAuthenticated, queryClient]);
+
   return useQuery({
     queryKey: ['user'],
     enabled: isAuthenticated,
@@ -217,6 +260,7 @@ export function useUserQuery() {
             'free'
         ).toLowerCase(),
         subscriptionActivatedAt: userObj.subscriptionActivatedAt || null,
+        subscriptionCanceledAt: userObj.subscriptionCanceledAt || null,
         plan: (() => {
           const rawTier = String(
             userObj.subscriptionTier ||
@@ -233,7 +277,7 @@ export function useUserQuery() {
   });
 }
 
-export function useConversationsQuery() {
+export function useConversationsQuery(allowChat = true) {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
@@ -247,16 +291,18 @@ export function useConversationsQuery() {
     socket.on('chat:message', onNewMessage);
     socket.on('message:new', onNewMessage);
     socket.on('chat:seen', onNewMessage);
+    socket.on('profile:updated', onNewMessage);
     return () => {
       socket.off('chat:message', onNewMessage);
       socket.off('message:new', onNewMessage);
       socket.off('chat:seen', onNewMessage);
+      socket.off('profile:updated', onNewMessage);
     };
   }, [isAuthenticated, queryClient]);
 
   return useQuery({
     queryKey: ['conversations'],
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && allowChat,
     refetchInterval: 5000,
     queryFn: async () => {
       const res = await chatsApi.list();
@@ -418,6 +464,7 @@ export function useSelectPlanMutation(onSuccessToast) {
               subscriptionTier: activeTier,
               subscriptionActivatedAt:
                 resultData.activatedAt || new Date().toISOString(),
+              subscriptionCanceledAt: null,
             }
           : old
       );
@@ -426,6 +473,26 @@ export function useSelectPlanMutation(onSuccessToast) {
       if (onSuccessToast) {
         onSuccessToast(data?.message || `${displayPlan} Plan activated!`, 'crown');
       }
+    },
+  });
+}
+
+export function useCancelSubscriptionMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => subscriptionsApi.cancel(),
+    onSuccess: (response) => {
+      const result = response?.data || response || {};
+      queryClient.setQueryData(['user'], (old) => old ? {
+        ...old,
+        plan: 'Free',
+        subscriptionTier: 'free',
+        subscriptionCanceledAt: result.canceledAt || new Date().toISOString(),
+      } : old);
+      queryClient.removeQueries({ queryKey: ['conversations'], exact: true });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['paymentHistory'] });
+      onSuccessToast?.(response?.message || 'Membership cancelled. Your plan is now Free.', 'check-circle-2');
     },
   });
 }
