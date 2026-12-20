@@ -57,6 +57,7 @@ export function MatchesPage({
   );
   const receivedList = (interests.received || []).map((item) => ({
     interestId: item.id || item._id,
+    isSuperLike: Boolean(item.isSuperLike),
     profile: normalizeProfile(item.fromProfile || item.sender || item.profile || item),
   }));
   const getProfileStatus = (profileId) => {
@@ -64,9 +65,9 @@ export function MatchesPage({
     if ((interests.sent || []).some((item) => String(item.profileId || item.profile?.id) === String(profileId))) return 'sent';
     return 'none';
   };
-  const displayList = profiles.map((profile) => ({
+  const displayList = mutualList.map((profile) => ({
     ...profile,
-    status: getProfileStatus(profile.id),
+    status: 'mutual',
   }));
   const activeSwipeProfile = displayList[deckIndex] || null;
 
@@ -134,10 +135,12 @@ export function MatchesPage({
             </p>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
-            {receivedList.map(({ interestId, profile: p }) => (
+            {receivedList.map(({ interestId, isSuperLike, profile: p }) => (
               <div
                 key={interestId || p.id}
-                className="surface-card rounded-3xl p-4 flex items-center justify-between gap-4"
+                className={`surface-card rounded-3xl p-4 flex items-center justify-between gap-4 ${
+                  isSuperLike ? 'ring-2 ring-amber-400/70' : ''
+                }`}
               >
                 <div
                   className="flex items-center gap-3.5 min-w-0 cursor-pointer"
@@ -149,6 +152,11 @@ export function MatchesPage({
                     className="w-16 h-16 rounded-2xl object-cover object-top shrink-0"
                   />
                   <div className="min-w-0">
+                    {isSuperLike && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full btn-gold text-[10px] font-bold mb-1">
+                        ★ Super Liked You
+                      </span>
+                    )}
                     <div className="font-serif-brand font-bold text-base truncate">
                       {p.name}, {p.age}
                     </div>

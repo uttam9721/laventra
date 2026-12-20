@@ -3,6 +3,7 @@ const { ChatThread, Message } = require("../models/Chat.model");
 const Interest = require("../models/Interest.model");
 const Notification = require("../models/Notification.model");
 const Profile = require("../models/Profile.model");
+const Shortlist = require("../models/Shortlist.model");
 
 function serializeInterestProfile(profile) {
   if (!profile) return null;
@@ -26,13 +27,14 @@ function serializeInterestProfile(profile) {
 const listInterests = asyncHandler(async (req, res) => {
   const rows = await Interest.find({ userId: req.user._id })
     .populate("profileId")
-    .sort({ updatedAt: -1 });
+    .sort({ isSuperLike: -1, updatedAt: -1 });
   const items = rows.map((r) => ({
     id: String(r._id),
     profileId: String(r.profileId?._id || r.profileId),
     profile: serializeInterestProfile(r.profileId),
     direction: r.direction,
     status: r.status,
+    isSuperLike: Boolean(r.isSuperLike),
     note: r.note,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
@@ -45,11 +47,55 @@ const listInterests = asyncHandler(async (req, res) => {
   });
 });
 
-const sendInterest = asyncHandler(async (req, res) => {
+async function handleSendInterest(req, res, forceSuperLike = false) {
   const { targetProfileId, note } = req.body;
+  const isSuperLike = forceSuperLike || Boolean(req.body.isSuperLike);
   const profile = await Profile.findById(targetProfileId);
   if (!profile) {
     throw new ApiError(404, "PROFILE_NOT_FOUND", "Target profile not found");
+  }
+
+  const tier = String(req.user.subscriptionTier || 'free').toLowerCase();
+  if (isSuperLike) {
+    if (tier === 'free') {
+      throw new ApiError(
+        403,
+        'PLAN_UPGRADE_REQUIRED',
+        'Super Like requires Silver, Gold, or Premium membership.',
+        undefined,
+        { feature: 'superLike', requiredPlan: 'silver' },
+      );
+    }
+    const superLimit = tier === 'silver' ? 3 : tier === 'gold' ? 5 : Infinity;
+    if (Number.isFinite(superLimit)) {
+      const dayStart = new Date();
+      dayStart.setUTCHours(0, 0, 0, 0);
+      const superUsedToday = await Interest.countDocuments({
+        userId: req.user._id,
+        direction: 'sent',
+        isSuperLike: true,
+        createdAt: { $gte: dayStart },
+      });
+      if (superUsedToday >= superLimit) {
+        throw new ApiError(
+          429,
+          'PLAN_LIMIT_EXCEEDED',
+          `You have reached your ${superLimit} daily Super Likes on the ${tier} plan.`,
+          undefined,
+          {
+            feature: 'superLike',
+            used: superUsedToday,
+            limit: superLimit,
+            requiredPlan: tier === 'silver' ? 'gold' : 'premium',
+          },
+        );
+      }
+    }
+    await Shortlist.findOneAndUpdate(
+      { userId: req.user._id, profileId: targetProfileId },
+      { $setOnInsert: { userId: req.user._id, profileId: targetProfileId } },
+      { upsert: true },
+    );
   }
 
   const existing = await Interest.findOne({
@@ -58,6 +104,10 @@ const sendInterest = asyncHandler(async (req, res) => {
     direction: "sent",
   });
   if (existing) {
+    if (isSuperLike && !existing.isSuperLike) {
+      existing.isSuperLike = true;
+      await existing.save();
+    }
     return res.status(200).json({
       success: true,
       data: {
@@ -65,18 +115,18 @@ const sendInterest = asyncHandler(async (req, res) => {
         profileId: String(existing.profileId),
         direction: existing.direction,
         status: existing.status,
+        isSuperLike: Boolean(existing.isSuperLike),
         note: existing.note,
         createdAt: existing.createdAt.toISOString(),
         updatedAt: existing.updatedAt.toISOString(),
       },
-      message: "Interest already sent",
+      message: isSuperLike ? "Super Like sent!" : "Interest already sent",
       timestamp: new Date().toISOString(),
     });
   }
 
-  const tier = String(req.user.subscriptionTier || 'free').toLowerCase();
   const dailyLimit = tier === 'free' ? 5 : tier === 'silver' ? 30 : Infinity;
-  if (Number.isFinite(dailyLimit)) {
+  if (!isSuperLike && Number.isFinite(dailyLimit)) {
     const dayStart = new Date();
     dayStart.setUTCHours(0, 0, 0, 0);
     const usedToday = await Interest.countDocuments({
@@ -120,6 +170,7 @@ const sendInterest = asyncHandler(async (req, res) => {
     profileId: targetProfileId,
     direction: "sent",
     status: isMutualMatch ? "accepted" : "pending",
+    isSuperLike,
     note,
   });
 
@@ -195,18 +246,37 @@ const sendInterest = asyncHandler(async (req, res) => {
         profileId: myProfile._id,
         direction: "received",
         status: isMutualMatch ? "accepted" : "pending",
+        isSuperLike,
         note,
       });
-    } else if (isMutualMatch && existingReceived.status !== "accepted") {
-      existingReceived.status = "accepted";
-      await existingReceived.save();
+    } else {
+      let dirty = false;
+      if (isMutualMatch && existingReceived.status !== "accepted") {
+        existingReceived.status = "accepted";
+        dirty = true;
+      }
+      if (isSuperLike && !existingReceived.isSuperLike) {
+        existingReceived.isSuperLike = true;
+        dirty = true;
+      }
+      if (dirty) await existingReceived.save();
     }
 
     await Notification.create({
       userId: profile.userId,
       type: isMutualMatch ? "accepted_interest" : "new_interest",
-      title: isMutualMatch ? "It's a Match!" : "New Interest Received",
-      body: `${myProfile.fullName || "A Laventra member"} ${isMutualMatch ? "matched with you!" : "sent you an interest."}`,
+      title: isMutualMatch
+        ? "It's a Match!"
+        : isSuperLike
+        ? "★ Super Like Received!"
+        : "New Interest Received",
+      body: `${myProfile.fullName || "A Laventra member"} ${
+        isMutualMatch
+          ? "matched with you!"
+          : isSuperLike
+          ? "Super Liked your profile!"
+          : "sent you an interest."
+      }`,
       profileId: myProfile._id,
       read: false,
     });
@@ -227,14 +297,19 @@ const sendInterest = asyncHandler(async (req, res) => {
       profileId: String(created.profileId),
       direction: created.direction,
       status: created.status,
+      isSuperLike: Boolean(created.isSuperLike),
       isMatch: isMutualMatch,
       note: created.note,
       createdAt: created.createdAt.toISOString(),
       updatedAt: created.updatedAt.toISOString(),
     },
+    message: isSuperLike ? "Super Like sent!" : undefined,
     timestamp: new Date().toISOString(),
   });
-});
+}
+
+const sendInterest = asyncHandler((req, res) => handleSendInterest(req, res, false));
+const sendSuperLike = asyncHandler((req, res) => handleSendInterest(req, res, true));
 
 const respondInterest = asyncHandler(async (req, res) => {
   const { action } = req.body;
@@ -335,4 +410,4 @@ const respondInterest = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listInterests, sendInterest, respondInterest };
+module.exports = { listInterests, sendInterest, sendSuperLike, respondInterest };

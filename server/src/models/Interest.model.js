@@ -7,6 +7,7 @@ const interestSchema = new mongoose.Schema(
     profileId: { type: mongoose.Schema.Types.ObjectId, ref: 'Profile', required: true },
     direction: { type: String, enum: ['sent', 'received'], required: true },
     status: { type: String, enum: INTEREST_STATUSES, default: 'pending' },
+    isSuperLike: { type: Boolean, default: false },
     note: { type: String, trim: true, maxlength: 300 },
   },
   { timestamps: true },

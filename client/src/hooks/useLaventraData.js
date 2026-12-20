@@ -387,6 +387,21 @@ export function useSendInterestMutation(onSuccessToast) {
   });
 }
 
+export function useSuperLikeMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => interestsApi.superLike(id),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['interests'] });
+      if (onSuccessToast) {
+        onSuccessToast(data?.message || '★ Super Like sent!', 'sparkles');
+      }
+    },
+  });
+}
+
 export function useRespondInterestMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({

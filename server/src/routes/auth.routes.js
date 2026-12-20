@@ -19,7 +19,7 @@ router.post('/login', authLimiter, validate(loginEmailSchema), authController.lo
 router.post('/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendOtp);
 router.post('/verify-otp', otpLimiter, validate(verifyOtpSchema), authController.verifyOtp);
 
-router.post('/refresh', validate(refreshTokenSchema), authController.refreshSession);
+router.post('/refresh', authLimiter, validate(refreshTokenSchema), authController.refreshSession);
 router.post('/logout', requireAuth, authController.logout);
 router.get('/me', requireAuth, authController.getMe);
 // User administration requires a separate, explicit admin authorization layer.

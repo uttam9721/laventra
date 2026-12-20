@@ -172,8 +172,8 @@ export default function MembershipPage({
         </div>
       )}
 
-      {/* Current Membership Summary & Billing History */}
-      <div className="grid md:grid-cols-2 gap-5">
+      {/* Current Membership Summary */}
+      <div className="grid gap-5">
         <div className="surface-card rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold flex items-center gap-2">
@@ -201,6 +201,7 @@ export default function MembershipPage({
           )}
         </div>
 
+        {/* Recent Upgrade & Billing History hidden as redundant
         <div className="surface-card rounded-3xl p-5 space-y-3">
           <h2 className="text-base font-bold flex items-center gap-2">
             <Receipt className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
@@ -234,6 +235,7 @@ export default function MembershipPage({
             </div>
           )}
         </div>
+        */}
       </div>
     </div>
   );

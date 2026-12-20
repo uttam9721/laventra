@@ -1,6 +1,7 @@
 const express = require('express');
 const subNotifController = require('../controllers/subscriptionNotification.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
+const { paymentLimiter } = require('../middlewares/rateLimit.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 const {
   confirmPaymentSchema,
@@ -14,20 +15,23 @@ router.get('/subscriptions/plans', subNotifController.getPlans);
 router.post(
   '/subscriptions/create-payment-intent',
   requireAuth,
+  paymentLimiter,
   validate(createPaymentIntentSchema),
   subNotifController.createStripePaymentIntent,
 );
 router.post(
   '/subscriptions/confirm-payment',
   requireAuth,
+  paymentLimiter,
   validate(confirmPaymentSchema),
   subNotifController.confirmStripePayment,
 );
 router.get('/subscriptions/history', requireAuth, subNotifController.getPaymentHistory);
-router.post('/subscriptions/cancel', requireAuth, subNotifController.cancelSubscription);
+router.post('/subscriptions/cancel', requireAuth, paymentLimiter, subNotifController.cancelSubscription);
 router.post(
   '/subscriptions/select',
   requireAuth,
+  paymentLimiter,
   validate(selectPlanSchema),
   subNotifController.selectPlan,
 );

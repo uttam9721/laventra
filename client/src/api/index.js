@@ -98,6 +98,11 @@ export const interestsApi = {
       method: 'POST',
       body: { targetProfileId, note },
     }),
+  superLike: (targetProfileId, note = '') =>
+    apiRequest('/interests/super-like', {
+      method: 'POST',
+      body: { targetProfileId, note },
+    }),
   respond: (id, action) =>
     apiRequest(`/interests/${id}`, {
       method: 'PATCH',

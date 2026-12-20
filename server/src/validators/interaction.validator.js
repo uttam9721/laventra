@@ -3,6 +3,7 @@ const { z } = require('zod');
 const sendInterestSchema = z.object({
   targetProfileId: z.string().min(1),
   note: z.string().trim().max(300).optional(),
+  isSuperLike: z.boolean().optional(),
 });
 
 const respondInterestSchema = z.object({

@@ -13,6 +13,7 @@ import {
   MessageCircle,
   ChevronDown,
   Smartphone,
+  Star,
 } from 'lucide-react';
 import {
   IMG_GREEN,
@@ -42,6 +43,7 @@ export default function HomePage({
   onOpenOtpModal,
   onOpenDetail,
   onToggleLike,
+  onSuperLike,
   onSendInterest,
   onOpenChat,
   onNavigate,
@@ -336,7 +338,7 @@ export default function HomePage({
                         {p.bio}
                       </p>
                       <div
-                        className="mt-4 pt-3 border-t flex items-center gap-1.5"
+                        className="mt-4 pt-3 border-t flex flex-wrap items-center gap-1.5"
                         style={{ borderColor: 'var(--border-soft)' }}
                       >
                         <button
@@ -351,7 +353,36 @@ export default function HomePage({
                           }`}
                         >
                           <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-red-500 text-red-500' : ''}`} />
-                          {p.liked ? 'Liked' : 'Like'}
+                          <span>{p.liked ? 'Liked' : 'Like'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (onSuperLike) {
+                              onSuperLike(p);
+                              return;
+                            }
+                            if (!p.liked) onToggleLike(p.id);
+                            if (status === 'none') onSendInterest(p.id);
+                          }}
+                          title="Super Like"
+                          className="px-2.5 py-2.5 rounded-xl btn-gold text-xs font-semibold flex items-center gap-1"
+                        >
+                          <Star className="w-3.5 h-3.5 fill-current" />
+                          <span>Super</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenChat(p.id);
+                          }}
+                          title="Chat"
+                          className="px-2.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Chat</span>
                         </button>
                         <button
                           type="button"
@@ -360,7 +391,7 @@ export default function HomePage({
                             if (status === 'mutual') onOpenChat(p.id);
                             else onSendInterest(p.id);
                           }}
-                          className={`flex-1 py-2.5 rounded-xl ${
+                          className={`flex-1 min-w-[110px] py-2.5 rounded-xl ${
                             status !== 'none'
                               ? 'surface-subtle opacity-80'
                               : 'btn-primary'
@@ -387,6 +418,30 @@ export default function HomePage({
                 })
               )}
             </div>
+
+            {(visibleCount < filteredProfiles.length || hasMoreProfiles || isFetchingMore) && (
+              <div ref={loadMoreRef} className="mt-8 flex justify-center">
+                {isFetchingMore ? (
+                  <span className="px-4 py-2 rounded-full surface-subtle text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                    Loading more matches...
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (visibleCount < filteredProfiles.length) {
+                        setVisibleCount((prev) => prev + 20);
+                      } else if (onLoadMoreProfiles) {
+                        onLoadMoreProfiles();
+                      }
+                    }}
+                    className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
+                  >
+                    Load More Profiles
+                  </button>
+                )}
+              </div>
+            )}
           </section>
         </div>
       </div>

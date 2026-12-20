@@ -18,6 +18,7 @@ import {
   usePlansQuery,
   useToggleLikeMutation,
   useSendInterestMutation,
+  useSuperLikeMutation,
   useUpdateUserMutation,
   useSelectPlanMutation,
   useCancelSubscriptionMutation,
@@ -172,6 +173,7 @@ export default function App() {
 
   const toggleLikeMutation = useToggleLikeMutation(showToast);
   const sendInterestMutation = useSendInterestMutation(showToast);
+  const superLikeMutation = useSuperLikeMutation(showToast);
   const updateUserMutation = useUpdateUserMutation(showToast);
   const selectPlanMutation = useSelectPlanMutation(showToast);
   const cancelSubscriptionMutation = useCancelSubscriptionMutation(showToast);
@@ -228,6 +230,16 @@ export default function App() {
       }
     }
     sendInterestMutation.mutate(profileId, { onError: handleAccessError });
+  };
+
+  const handleSuperLike = (targetProfile) => {
+    const pid = targetProfile?.id || targetProfile;
+    if (!pid) return;
+    if (userTier === 'free') {
+      openAccessModal('superLike', { requiredPlan: 'silver' });
+      return;
+    }
+    superLikeMutation.mutate(pid, { onError: handleAccessError });
   };
 
   const currentPage = location.pathname.startsWith('/profile/')
@@ -326,7 +338,7 @@ export default function App() {
     currentPage === 'privacy' ||
     (isAuthenticated && !profileCompleted);
 
-  const matchCount = interests?.mutual?.length || profiles.length;
+  const matchCount = interests?.mutual?.length ?? 0;
   const likedCount = shortlist.length || profiles.filter((p) => p.liked).length;
   const chatCount = Array.isArray(conversations)
     ? conversations.length
@@ -408,6 +420,7 @@ export default function App() {
                 onOpenOtpModal={() => goToPage('login')}
                 onOpenDetail={openProfileDetailPage}
                 onToggleLike={(id) => toggleLikeMutation.mutate(id)}
+                onSuperLike={handleSuperLike}
                 onSendInterest={handleSendInterest}
                 onOpenChat={handleOpenChat}
                 onNavigate={goToPage}
@@ -433,6 +446,7 @@ export default function App() {
                   previousPage={previousPage}
                   onBack={() => goToPage(previousPage || 'home')}
                   onToggleLike={(id) => toggleLikeMutation.mutate(id)}
+                  onSuperLike={handleSuperLike}
                   onSendInterest={handleSendInterest}
                   onOpenChat={handleOpenChat}
                   onOpenDetail={openProfileDetailPage}

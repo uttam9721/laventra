@@ -25,6 +25,7 @@ import {
   IndianRupee,
   ChevronLeft,
   ChevronRight,
+  Star,
 } from 'lucide-react';
 import ProfileImage from './ProfileImage';
 
@@ -34,6 +35,7 @@ export default function ProfileDetailPage({
   previousPage,
   onBack,
   onToggleLike,
+  onSuperLike,
   onSendInterest,
   onOpenChat,
 }) {
@@ -287,34 +289,59 @@ export default function ProfileDetailPage({
 
           {/* Action Row */}
           <div
-            className="flex flex-wrap sm:flex-nowrap items-center gap-3 pt-4 border-t"
+            className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
             style={{ borderColor: 'var(--border-soft)' }}
           >
             <button
               type="button"
               onClick={() => onToggleLike(p.id)}
-              className="py-3.5 px-6 rounded-2xl btn-secondary text-sm font-bold flex items-center justify-center gap-2"
+              className={`py-3 px-4 rounded-2xl btn-secondary text-sm font-bold flex items-center justify-center gap-2 ${
+                p.liked ? 'text-red-500 border-red-200 bg-red-50/70' : ''
+              }`}
             >
               <Heart
                 className={`w-4 h-4 ${
-                  p.liked ? 'fill-pink-600 text-pink-600' : ''
+                  p.liked ? 'fill-red-500 text-red-500' : ''
                 }`}
               />
-              {p.liked ? 'Liked' : 'Like Profile'}
+              <span>{p.liked ? 'Liked' : 'Like'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (onSuperLike) {
+                  onSuperLike(p);
+                  return;
+                }
+                if (!p.liked) onToggleLike(p.id);
+                if (profileStatus === 'none') onSendInterest(p.id);
+              }}
+              className="py-3 px-4 rounded-2xl btn-gold text-sm font-bold flex items-center justify-center gap-2"
+            >
+              <Star className="w-4 h-4 fill-current" />
+              <span>Super Like</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenChat(p.id)}
+              className="py-3 px-4 rounded-2xl btn-secondary text-sm font-bold flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Chat</span>
             </button>
             {profileStatus === 'mutual' ? (
               <button
                 type="button"
                 onClick={() => onOpenChat(p.id)}
-                className="flex-1 py-3.5 px-5 rounded-2xl btn-primary text-sm font-bold flex items-center justify-center gap-2"
+                className="flex-1 min-w-[160px] py-3 px-5 rounded-2xl btn-primary text-sm font-bold flex items-center justify-center gap-2"
               >
-                <MessageCircle className="w-4 h-4" /> Message in Chat
+                <MessageCircle className="w-4 h-4" /> Mutual Match
               </button>
             ) : profileStatus === 'sent' ? (
               <button
                 type="button"
                 disabled
-                className="flex-1 py-3.5 px-5 rounded-2xl surface-subtle text-sm font-bold opacity-75 cursor-default flex items-center justify-center gap-2"
+                className="flex-1 min-w-[160px] py-3 px-5 rounded-2xl surface-subtle text-sm font-bold opacity-75 cursor-default flex items-center justify-center gap-2"
               >
                 <Check className="w-4 h-4" /> Interest Sent
               </button>
@@ -322,7 +349,7 @@ export default function ProfileDetailPage({
               <button
                 type="button"
                 onClick={() => onSendInterest(p.id)}
-                className="flex-1 py-3.5 px-5 rounded-2xl btn-primary text-sm font-bold flex items-center justify-center gap-2"
+                className="flex-1 min-w-[160px] py-3 px-5 rounded-2xl btn-primary text-sm font-bold flex items-center justify-center gap-2"
               >
                 <Send className="w-4 h-4" /> Send Interest
               </button>
