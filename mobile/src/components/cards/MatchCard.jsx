@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Briefcase,
@@ -30,9 +30,15 @@ export function MatchCard({
   onPressRewind,
   onPressChat,
   compact = false,
+  fillHeight = false,
+  hideActions = false,
 }) {
   const { colors, isDark } = useAppTheme();
+  const { height: screenHeight } = useWindowDimensions();
   const [photoIdx, setPhotoIdx] = useState(0);
+  const cardHeight = compact
+    ? 360
+    : Math.min(440, Math.max(320, Math.round(screenHeight * 0.5)));
 
   const photos =
     Array.isArray(profile?.photos) && profile.photos.length > 0
@@ -58,18 +64,20 @@ export function MatchCard({
   const dockBorder = isDark ? 'rgba(255,255,255,0.12)' : colors.border;
 
   return (
-    <View style={{ marginBottom: 22 }}>
+    <View style={fillHeight ? { flex: 1 } : { marginBottom: compact ? 16 : 0 }}>
       {/* Portrait Full-Bleed Card */}
       <View
-        style={{
-          borderRadius: 26,
-          overflow: 'hidden',
-          borderWidth: 1,
-          borderColor: isDark ? 'rgba(255,255,255,0.12)' : colors.border,
-          backgroundColor: '#190D15',
-          height: compact ? 370 : 470,
-          position: 'relative',
-        }}
+        style={[
+          {
+            borderRadius: 24,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: isDark ? 'rgba(255,255,255,0.12)' : colors.border,
+            backgroundColor: '#190D15',
+            position: 'relative',
+          },
+          fillHeight ? { flex: 1 } : { height: cardHeight },
+        ]}
       >
         <Pressable
           onPress={handlePhotoTap}
@@ -268,15 +276,16 @@ export function MatchCard({
       </View>
 
       {/* Circular Action Dock Below Card (Rewind, Pass, Like, Super Like, Chat) */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 11,
-          marginTop: 14,
-        }}
-      >
+      {!hideActions ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 11,
+            marginTop: 10,
+          }}
+        >
         <Pressable
           onPress={onPressRewind || onPressDetails}
           accessibilityLabel="Rewind or view profile"
@@ -368,7 +377,8 @@ export function MatchCard({
         >
           <MessageCircle size={22} color="#FFFFFF" />
         </Pressable>
-      </View>
+        </View>
+      ) : null}
     </View>
   );
 }

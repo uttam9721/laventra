@@ -10,16 +10,22 @@ const escapeRegex = (value) => String(value).slice(0, 80).replace(/[.*+?^${}()|[
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
   const userProfile = await Profile.findOne({ userId: req.user._id });
-  const [excluded, shortlistedRows, hiddenUsers] = await Promise.all([
+  const [excluded, shortlistedRows, sentInterestRows, hiddenUsers] = await Promise.all([
     SkipBlock.find({
       userId: req.user._id,
       action: { $in: ['skip', 'block'] },
     }).select('profileId'),
     Shortlist.find({ userId: req.user._id }).select('profileId'),
+    Interest.find({ userId: req.user._id, direction: 'sent' }).select('profileId'),
     User.find({ 'privacy.profileVisible': false }).select('_id'),
   ]);
 
-  const excludedIds = excluded.map((e) => e.profileId);
+  const excludedIdSet = new Set([
+    ...excluded.map((e) => String(e.profileId)),
+    ...shortlistedRows.map((s) => String(s.profileId)),
+    ...sentInterestRows.map((i) => String(i.profileId)),
+  ]);
+  const excludedIds = Array.from(excludedIdSet);
   const hiddenUserIds = hiddenUsers.map((user) => user._id);
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
 

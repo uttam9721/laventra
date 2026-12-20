@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, Dimensions, PanResponder, Pressable, View } from 'react-native';
+import { Animated, Dimensions, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { Bell, RotateCcw } from 'lucide-react-native';
+import { Bell, RotateCcw, SlidersHorizontal, Sparkles } from 'lucide-react-native';
 import { MatchCard } from '@/components/cards/MatchCard';
 import { SaathButton } from '@/components/common/SaathButton';
 import { SaathLogo } from '@/components/common/SaathLogo';
@@ -37,15 +37,7 @@ export default function HomeDiscoverScreen() {
 
   const firstName = (userProfile.fullName || 'Member').trim().split(' ')[0];
   const unreadNotifications = notifications.filter((n) => !n.read).length;
-
-  const matches = useMemo(() => {
-    if (!ENV.USE_MOCK_API && remoteCandidates.length > 0) {
-      return remoteCandidates.filter(
-        (p) => !skippedIds.includes(p.id) && !blockedIds.includes(p.id),
-      );
-    }
-    return matchService.getDiscoverFeed(userProfile, skippedIds, blockedIds);
-  }, [remoteCandidates, userProfile, skippedIds, blockedIds]);
+  const [quickFilter, setQuickFilter] = useState('All');
 
   const sentIds = useMemo(
     () =>
@@ -56,6 +48,37 @@ export default function HomeDiscoverScreen() {
       ),
     [interests],
   );
+
+  const userCityLower = String(userProfile.city || '').trim().toLowerCase();
+  const quickFilters = useMemo(() => {
+    const base = ['All'];
+    if (userCityLower) base.push('Near Me');
+    base.push('Hindu', 'Sikh', 'Muslim');
+    return base;
+  }, [userCityLower]);
+
+  const matches = useMemo(() => {
+    const baseList =
+      !ENV.USE_MOCK_API && remoteCandidates.length > 0
+        ? remoteCandidates.filter(
+            (p) => !skippedIds.includes(p.id) && !blockedIds.includes(p.id),
+          )
+        : matchService.getDiscoverFeed(userProfile, skippedIds, blockedIds);
+
+    return baseList.filter((p) => {
+      if (shortlistedIds.includes(p.id) || sentIds.has(p.id)) {
+        return false;
+      }
+      if (quickFilter === 'Near Me' && userCityLower) {
+        const candCity = String(p.city || '').trim().toLowerCase();
+        return candCity === userCityLower || candCity.includes(userCityLower);
+      }
+      if (quickFilter !== 'All' && quickFilter !== 'Near Me') {
+        return String(p.religion || '').toLowerCase() === quickFilter.toLowerCase();
+      }
+      return true;
+    });
+  }, [remoteCandidates, userProfile, skippedIds, blockedIds, shortlistedIds, sentIds, quickFilter, userCityLower]);
 
   const activeProfile = matches[0] || null;
   const nextProfile = matches[1] || null;
@@ -129,7 +152,11 @@ export default function HomeDiscoverScreen() {
   });
 
   return (
-    <ScreenContainer scroll={false} bottomPadding={0}>
+    <ScreenContainer
+      scroll={false}
+      bottomPadding={6}
+      contentStyle={{ paddingHorizontal: 14, paddingTop: 8 }}
+    >
       {/* Compact Top Bar */}
       <View
         style={{
@@ -147,11 +174,12 @@ export default function HomeDiscoverScreen() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable
-            onPress={refreshData}
+            onPress={() => router.push('/(tabs)/search')}
+            accessibilityLabel="Open filters and search"
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 19,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.border,
@@ -159,14 +187,31 @@ export default function HomeDiscoverScreen() {
               justifyContent: 'center',
             }}
           >
-            <RotateCcw size={16} color={colors.text} />
+            <SlidersHorizontal size={15} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={refreshData}
+            accessibilityLabel="Refresh discover feed"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RotateCcw size={15} color={colors.text} />
           </Pressable>
           <Pressable
             onPress={() => router.push('/notifications')}
+            accessibilityLabel="Notifications"
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 19,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.border,
@@ -175,7 +220,7 @@ export default function HomeDiscoverScreen() {
               position: 'relative',
             }}
           >
-            <Bell size={17} color={colors.text} />
+            <Bell size={16} color={colors.text} />
             {unreadNotifications > 0 ? (
               <View
                 style={{
@@ -193,20 +238,81 @@ export default function HomeDiscoverScreen() {
         </View>
       </View>
 
+      {/* Quick Filter Chips & Match Counter */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 8,
+          gap: 8,
+        }}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ flexDirection: 'row', gap: 7, paddingRight: 6 }}
+        >
+          {quickFilters.map((label) => {
+            const active = quickFilter === label;
+            return (
+              <Pressable
+                key={label}
+                onPress={() => setQuickFilter(label)}
+                style={{
+                  paddingHorizontal: 13,
+                  paddingVertical: 6,
+                  borderRadius: 99,
+                  backgroundColor: active ? colors.rose : colors.surface,
+                  borderWidth: 1,
+                  borderColor: active ? colors.rose : colors.border,
+                }}
+              >
+                <SaathText
+                  variant="caption"
+                  color={active ? '#FFFFFF' : colors.text}
+                  style={{ fontWeight: active ? '700' : '600', fontSize: 12 }}
+                >
+                  {label}
+                </SaathText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            backgroundColor: colors.roseSoft,
+            paddingHorizontal: 10,
+            paddingVertical: 5,
+            borderRadius: 99,
+          }}
+        >
+          <Sparkles size={11} color={colors.rose} />
+          <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700', fontSize: 11.5 }}>
+            {matches.length}
+          </SaathText>
+        </View>
+      </View>
+
       {/* Single Stacked Tinder-Style Swipe Deck (No Vertical Scroll) */}
-      <View style={{ flex: 1, justifyContent: 'center' }}>
+      <View style={{ flex: 1 }}>
         {activeProfile ? (
-          <View style={{ position: 'relative' }}>
+          <View style={{ flex: 1, position: 'relative' }}>
             {nextProfile ? (
               <View
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  top: 8,
+                  top: 6,
                   left: 0,
                   right: 0,
+                  bottom: 64,
                   transform: [{ scale: 0.96 }],
-                  opacity: 0.6,
+                  opacity: 0.55,
                 }}
               >
                 <MatchCard
@@ -214,6 +320,8 @@ export default function HomeDiscoverScreen() {
                   matchPercentage={nextProfile.matchPercentage}
                   isShortlisted={shortlistedIds.includes(nextProfile.id)}
                   interestSent={sentIds.has(nextProfile.id)}
+                  fillHeight
+                  hideActions
                 />
               </View>
             ) : null}
@@ -221,6 +329,7 @@ export default function HomeDiscoverScreen() {
             <Animated.View
               {...panResponder.panHandlers}
               style={{
+                flex: 1,
                 transform: [
                   { translateX: position.x },
                   { translateY: position.y },
@@ -276,6 +385,7 @@ export default function HomeDiscoverScreen() {
                 matchPercentage={activeProfile.matchPercentage}
                 isShortlisted={shortlistedIds.includes(activeProfile.id)}
                 interestSent={sentIds.has(activeProfile.id)}
+                fillHeight
                 onPressDetails={() => router.push(`/profile/${activeProfile.id}`)}
                 onPressShortlist={() => toggleShortlist(activeProfile.id)}
                 onPressSkip={() => swipeOut('left', activeProfile)}

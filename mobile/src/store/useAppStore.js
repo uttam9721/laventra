@@ -22,6 +22,7 @@ export const DEFAULT_USER_PROFILE = {
   dob: '',
   height: '5\'8"',
   city: '',
+  state: '',
   maritalStatus: 'Never married',
   religion: 'Hindu',
   community: '',

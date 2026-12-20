@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useToast } from '@/hooks/useToast';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/theme/typography';
@@ -15,11 +15,11 @@ export function ToastBanner() {
             position: 'absolute',
             left: 16,
             right: 16,
-            bottom: Math.max(insets.bottom + 84, 96),
+            top: Math.max(insets.top + 8, 16),
             alignItems: 'center',
             zIndex: 100,
         }}>
-      <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOutDown.duration(200)} style={{
+      <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(200)} style={{
             backgroundColor: colors.purple,
             paddingHorizontal: 18,
             paddingVertical: 10,

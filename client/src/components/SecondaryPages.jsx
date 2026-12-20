@@ -1323,10 +1323,10 @@ export function ProfilePage({
   const profileEditSteps = ['Basic details', 'Culture', 'Career', 'Family', 'Preferences', 'About you'];
 
   useEffect(() => {
-    if (user) {
+    if (user && !isEditing) {
       queueMicrotask(() => setForm((prev) => ({ ...prev, ...user })));
     }
-  }, [user]);
+  }, [user, isEditing]);
 
   const handleUseCurrentLocation = async () => {
     setLocating(true);
@@ -1940,7 +1940,13 @@ export function ProfilePage({
                 <input
                   name="dob"
                   type="date"
-                  value={form.dob || ''}
+                  value={(() => {
+                    const raw = String(form.dob || '').trim();
+                    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+                    const dmy = raw.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+                    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+                    return raw;
+                  })()}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
                 />

@@ -82,6 +82,7 @@ export default function RegisterWizardScreen() {
       dob: formatDobDisplay(userProfile.dob),
       height: userProfile.height,
       city: userProfile.city,
+      state: userProfile.state || '',
       maritalStatus: userProfile.maritalStatus,
       religion: userProfile.religion,
       community: userProfile.community,
@@ -116,6 +117,7 @@ export default function RegisterWizardScreen() {
       dob: formatDobDisplay(userProfile.dob),
       height: userProfile.height,
       city: userProfile.city,
+      state: userProfile.state || '',
       maritalStatus: userProfile.maritalStatus,
       religion: userProfile.religion,
       community: userProfile.community,
@@ -140,7 +142,8 @@ export default function RegisterWizardScreen() {
       liveSelfieCaptured: Boolean(userProfile.liveSelfiePhoto),
       consentAccepted: userProfile.consentAccepted,
     });
-  }, [step, reset, userProfile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, reset]);
 
   const handleBack = () => {
     if (step > 0) {
@@ -382,6 +385,19 @@ export default function RegisterWizardScreen() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.city?.message}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="state"
+              render={({ field: { value, onChange } }) => (
+                <TextInputField
+                  label="State"
+                  placeholder="e.g. Punjab, Maharashtra, Delhi"
+                  value={value}
+                  onChangeText={onChange}
+                  error={errors.state?.message}
                 />
               )}
             />

@@ -15,6 +15,7 @@ export const step1Schema = z.object({
         .refine(isAtLeast18, 'Minimum age must be 18 years (and valid calendar date)'),
     height: z.string().min(2, 'Please select height'),
     city: z.string().trim().min(2, 'Please enter your city'),
+    state: z.string().trim().optional().default(''),
     maritalStatus: z.enum(['Never married', 'Divorced', 'Widowed']),
 });
 export const step2Schema = z.object({

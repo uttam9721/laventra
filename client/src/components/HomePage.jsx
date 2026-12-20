@@ -83,8 +83,16 @@ export default function HomePage({
     onJump('#matches');
   };
 
+  const sentProfileIds = new Set(
+    [...(interests?.sent || []), ...(interests?.mutual || [])].map((item) =>
+      String(item.profileId || item.id || item._id || '')
+    )
+  );
   const q = search.trim().toLowerCase();
   const filteredProfiles = profiles.filter((p) => {
+    if (isAuthenticated && (p.liked || p.isShortlisted || sentProfileIds.has(String(p.id)))) {
+      return false;
+    }
     if (community !== 'All' && p.religion !== community) return false;
     if (
       q &&
