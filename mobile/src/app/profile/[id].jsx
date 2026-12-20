@@ -14,6 +14,7 @@ import {
   MessageCircle,
   MoreVertical,
   Send,
+  Star,
 } from 'lucide-react-native';
 import { MatchBadge, VerifiedBadge } from '@/components/common/Badge';
 import { ProgressBar } from '@/components/common/ProgressBar';
@@ -42,6 +43,9 @@ export default function ProfileDetailScreen() {
   const interests = useAppStore((s) => s.interests);
   const toggleShortlist = useAppStore((s) => s.toggleShortlist);
   const sendInterest = useAppStore((s) => s.sendInterest);
+  const sendSuperLike = useAppStore((s) => s.sendSuperLike);
+  const subscription = useAppStore((s) => s.subscription);
+  const showToast = useAppStore((s) => s.showToast);
   const blockProfile = useAppStore((s) => s.blockProfile);
   const reportProfile = useAppStore((s) => s.reportProfile);
   const ensureChatThread = useAppStore((s) => s.ensureChatThread);
@@ -384,33 +388,93 @@ export default function ProfileDetailScreen() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          paddingHorizontal: 18,
-          paddingTop: 12,
-          paddingBottom: Math.max(insets.bottom, 14),
+          paddingHorizontal: 14,
+          paddingTop: 10,
+          paddingBottom: Math.max(insets.bottom, 12),
           flexDirection: 'row',
-          gap: 10,
+          alignItems: 'center',
+          gap: 8,
         }}
       >
-        <View style={{ flex: 1 }}>
-          <SaathButton
-            label={isShortlisted ? 'Shortlisted' : 'Shortlist'}
-            variant="ghost"
-            onPress={() => toggleShortlist(profile.id)}
-            leftIcon={
-              <Heart
-                size={16}
-                color={colors.rose}
-                fill={isShortlisted ? colors.rose : 'transparent'}
-              />
-            }
+        <Pressable
+          onPress={() => toggleShortlist(profile.id)}
+          accessibilityLabel={isShortlisted ? 'Liked' : 'Like'}
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: isShortlisted ? colors.rose : colors.border,
+            backgroundColor: isShortlisted ? colors.soft : colors.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Heart
+            size={20}
+            color={colors.rose}
+            fill={isShortlisted ? colors.rose : 'transparent'}
           />
-        </View>
-        <View style={{ flex: 1.5 }}>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            const res = sendSuperLike(profile.id);
+            if (res?.upgradeRequired) router.push('/membership');
+          }}
+          accessibilityLabel="Super Like"
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: 'rgba(245, 184, 46, 0.55)',
+            backgroundColor: 'rgba(245, 184, 46, 0.16)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Star size={20} color="#F5B82E" fill="#F5B82E" />
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            const tier = String(subscription?.currentTier || 'free').toLowerCase();
+            if (tier === 'free') {
+              showToast('Chat requires Silver or higher plan. Upgrade to continue.');
+              router.push('/membership');
+              return;
+            }
+            ensureChatThread(profile.id);
+            router.push(`/chat/${profile.id}`);
+          }}
+          accessibilityLabel="Chat"
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <MessageCircle size={20} color={colors.purple} />
+        </Pressable>
+
+        <View style={{ flex: 1 }}>
           {isAccepted ? (
             <SaathButton
-              label="Message Now"
+              label="Mutual Match"
               leftIcon={<MessageCircle size={16} color="#FFFFFF" />}
               onPress={() => {
+                const tier = String(subscription?.currentTier || 'free').toLowerCase();
+                if (tier === 'free') {
+                  showToast('Chat requires Silver or higher plan.');
+                  router.push('/membership');
+                  return;
+                }
                 ensureChatThread(profile.id);
                 router.push(`/chat/${profile.id}`);
               }}
@@ -421,7 +485,10 @@ export default function ProfileDetailScreen() {
               variant={isSent ? 'muted' : 'primary'}
               disabled={isSent}
               leftIcon={!isSent ? <Send size={15} color="#FFFFFF" /> : undefined}
-              onPress={() => sendInterest(profile.id)}
+              onPress={() => {
+                const res = sendInterest(profile.id);
+                if (res?.upgradeRequired) router.push('/membership');
+              }}
             />
           )}
         </View>

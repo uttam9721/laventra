@@ -10,6 +10,7 @@ import {
   MessageCircle,
   RotateCcw,
   Sparkles,
+  Star,
   X,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -25,6 +26,7 @@ export function MatchCard({
   onPressShortlist,
   onPressSkip,
   onPressSendInterest,
+  onPressSuperLike,
   onPressRewind,
   onPressChat,
   compact = false,
@@ -265,13 +267,13 @@ export function MatchCard({
         </LinearGradient>
       </View>
 
-      {/* Circular Action Dock Below Card (Rewind, Pass, Like, Chat) */}
+      {/* Circular Action Dock Below Card (Rewind, Pass, Like, Super Like, Chat) */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 14,
+          gap: 11,
           marginTop: 14,
         }}
       >
@@ -279,9 +281,9 @@ export function MatchCard({
           onPress={onPressRewind || onPressDetails}
           accessibilityLabel="Rewind or view profile"
           style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
             backgroundColor: dockBg,
             borderWidth: 1,
             borderColor: 'rgba(245, 184, 46, 0.32)',
@@ -289,16 +291,16 @@ export function MatchCard({
             justifyContent: 'center',
           }}
         >
-          <RotateCcw size={19} color="#F5B82E" />
+          <RotateCcw size={18} color="#F5B82E" />
         </Pressable>
 
         <Pressable
           onPress={onPressSkip}
           accessibilityLabel="Skip profile"
           style={{
-            width: 54,
-            height: 54,
-            borderRadius: 27,
+            width: 50,
+            height: 50,
+            borderRadius: 25,
             backgroundColor: dockBg,
             borderWidth: 1,
             borderColor: dockBorder,
@@ -306,16 +308,16 @@ export function MatchCard({
             justifyContent: 'center',
           }}
         >
-          <X size={23} color="#E12F77" />
+          <X size={21} color="#E12F77" />
         </Pressable>
 
         <Pressable
           onPress={onPressShortlist}
           accessibilityLabel={isShortlisted ? 'Remove from liked' : 'Like profile'}
           style={{
-            width: 54,
-            height: 54,
-            borderRadius: 27,
+            width: 50,
+            height: 50,
+            borderRadius: 25,
             backgroundColor: dockBg,
             borderWidth: 1,
             borderColor: isShortlisted ? '#E12F77' : dockBorder,
@@ -324,19 +326,36 @@ export function MatchCard({
           }}
         >
           <Heart
-            size={22}
+            size={20}
             color="#E12F77"
             fill={isShortlisted ? '#E12F77' : 'transparent'}
           />
         </Pressable>
 
         <Pressable
+          onPress={onPressSuperLike || onPressSendInterest}
+          accessibilityLabel="Super Like"
+          style={{
+            width: 50,
+            height: 50,
+            borderRadius: 25,
+            backgroundColor: 'rgba(245, 184, 46, 0.16)',
+            borderWidth: 1,
+            borderColor: 'rgba(245, 184, 46, 0.55)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Star size={20} color="#F5B82E" fill="#F5B82E" />
+        </Pressable>
+
+        <Pressable
           onPress={onPressChat || onPressSendInterest}
           accessibilityLabel={interestSent ? 'Open chat' : 'Connect & chat'}
           style={{
-            width: 60,
-            height: 60,
-            borderRadius: 30,
+            width: 54,
+            height: 54,
+            borderRadius: 27,
             backgroundColor: '#C81D63',
             alignItems: 'center',
             justifyContent: 'center',
@@ -347,7 +366,7 @@ export function MatchCard({
             elevation: 6,
           }}
         >
-          <MessageCircle size={24} color="#FFFFFF" />
+          <MessageCircle size={22} color="#FFFFFF" />
         </Pressable>
       </View>
     </View>

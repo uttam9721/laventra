@@ -2,7 +2,7 @@ export const MEMBERSHIP_PLANS = [
     {
         id: 'free',
         name: 'Free',
-        tagline: 'Begin your rishta journey',
+        tagline: 'Begin your matchmaking journey',
         priceMonthlyInr: 0,
         priceLabel: '₹0',
         durationLabel: 'Forever (Demo)',

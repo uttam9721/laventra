@@ -78,7 +78,7 @@ export default function WelcomeScreen() {
           </View>
 
           <SaathText variant="hero" color="#FFFFFF" style={{ marginBottom: 8 }}>
-            Rishta wahi, jo dil se jude.
+            Matches built on trust and shared values.
           </SaathText>
           <SaathText variant="body" color="rgba(255,255,255,0.92)" style={{ fontSize: 15, lineHeight: 22 }}>
             Verified Indian matrimonial profiles, thoughtful family compatibility, and respectful conversations.
@@ -110,7 +110,7 @@ export default function WelcomeScreen() {
           </View>
 
           <View style={{ gap: 10 }}>
-            <SaathButton label={hasDraft ? 'Resume Registration' : 'Shuru Karein · Get Started'} onPress={() => router.push('/(auth)/login')}/>
+            <SaathButton label={hasDraft ? 'Resume Registration' : 'Get Started'} onPress={() => router.push('/(auth)/login')}/>
             <SaathButton label="Already have an account? Login" variant="ghost" onPress={() => router.push('/(auth)/login')}/>
           </View>
 

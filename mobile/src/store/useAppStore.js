@@ -392,7 +392,22 @@ export const useAppStore = create((set, get) => ({
     );
     if (existing) {
       set({ toastMessage: 'Interest already sent to this profile' });
-      return;
+      return { ok: true };
+    }
+    const tier = String(get().subscription?.currentTier || 'free').toLowerCase();
+    const dailyLimit = tier === 'free' ? 5 : tier === 'silver' ? 30 : Infinity;
+    if (Number.isFinite(dailyLimit)) {
+      const dayStart = new Date();
+      dayStart.setUTCHours(0, 0, 0, 0);
+      const usedToday = get().interests.filter(
+        (item) => item.direction === 'sent' && item.createdAt && new Date(item.createdAt) >= dayStart,
+      ).length;
+      if (usedToday >= dailyLimit) {
+        set({
+          toastMessage: `Your ${tier} plan allows ${dailyLimit} interests/day. Upgrade to continue.`,
+        });
+        return { upgradeRequired: true, requiredPlan: tier === 'free' ? 'silver' : 'gold' };
+      }
     }
     const now = new Date().toISOString();
     const reverseReceived = get().interests.find(
@@ -448,8 +463,79 @@ export const useAppStore = create((set, get) => ({
           get().syncWithServer();
         }
         persistState(get());
+      } else if (res && res.success === false && res.error?.message) {
+        set({ toastMessage: res.error.message });
       }
     }).catch(() => {});
+    return { ok: true };
+  },
+
+  sendSuperLike: (profileId, note) => {
+    const tier = String(get().subscription?.currentTier || 'free').toLowerCase();
+    if (tier === 'free') {
+      set({ toastMessage: 'Super Like requires Silver, Gold, or Premium membership.' });
+      return { upgradeRequired: true, requiredPlan: 'silver' };
+    }
+    const superLimit = tier === 'silver' ? 3 : tier === 'gold' ? 5 : Infinity;
+    if (Number.isFinite(superLimit)) {
+      const dayStart = new Date();
+      dayStart.setUTCHours(0, 0, 0, 0);
+      const usedToday = get().interests.filter(
+        (item) =>
+          item.direction === 'sent' &&
+          item.isSuperLike &&
+          item.createdAt &&
+          new Date(item.createdAt) >= dayStart,
+      ).length;
+      if (usedToday >= superLimit) {
+        set({
+          toastMessage: `Daily limit of ${superLimit} Super Likes reached on ${tier} plan.`,
+        });
+        return { upgradeRequired: true, requiredPlan: tier === 'silver' ? 'gold' : 'premium' };
+      }
+    }
+
+    const currentShortlist = get().shortlistedIds;
+    if (!currentShortlist.includes(profileId)) {
+      set({ shortlistedIds: [...currentShortlist, profileId] });
+    }
+
+    const now = new Date().toISOString();
+    const existing = get().interests.find(
+      (item) => item.profileId === profileId && item.direction === 'sent',
+    );
+    if (existing) {
+      set({
+        interests: get().interests.map((item) =>
+          item.id === existing.id ? { ...item, isSuperLike: true, updatedAt: now } : item,
+        ),
+        toastMessage: '★ Super Like sent!',
+      });
+    } else {
+      const newSuper = {
+        id: `int_super_${profileId}_${Date.now()}`,
+        profileId,
+        direction: 'sent',
+        status: 'pending',
+        isSuperLike: true,
+        note,
+        createdAt: now,
+        updatedAt: now,
+      };
+      set({
+        interests: [newSuper, ...get().interests],
+        toastMessage: '★ Super Like sent!',
+      });
+    }
+    persistState(get());
+    matchService.sendSuperLikeRemote(profileId, note).then((res) => {
+      if (res?.success && res.data?.id && !ENV.USE_MOCK_API) {
+        get().syncWithServer();
+      } else if (res && res.success === false && res.error?.message) {
+        set({ toastMessage: res.error.message });
+      }
+    }).catch(() => {});
+    return { ok: true };
   },
 
   respondToInterest: (interestId, action) => {
@@ -484,7 +570,7 @@ export const useAppStore = create((set, get) => ({
                 id: `welcome_${Date.now()}`,
                 threadId,
                 sender: 'them',
-                text: 'Namaste! Thank you for accepting my interest. Would love to connect with you and your family.',
+                text: 'Hello! Thank you for accepting my interest. Would love to connect with you and your family.',
                 createdAt: now,
                 read: false,
               },
@@ -540,7 +626,7 @@ export const useAppStore = create((set, get) => ({
           id: `intro_${Date.now()}`,
           threadId,
           sender: 'them',
-          text: 'Namaste! Glad to connect on Laventra. Feel free to start the conversation.',
+          text: 'Hello! Glad to connect on Laventra. Feel free to start the conversation.',
           createdAt: now,
           read: true,
         },

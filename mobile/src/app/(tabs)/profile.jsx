@@ -88,7 +88,7 @@ export default function MyProfileScreen() {
           marginBottom: 16,
         }}
       >
-        <SaathText variant="h1">Meri Profile</SaathText>
+        <SaathText variant="h1">My Profile</SaathText>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
             onPress={() => router.push('/notifications')}

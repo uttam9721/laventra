@@ -29,6 +29,9 @@ export default function HomeDiscoverScreen() {
   const toggleShortlist = useAppStore((s) => s.toggleShortlist);
   const skipProfile = useAppStore((s) => s.skipProfile);
   const sendInterest = useAppStore((s) => s.sendInterest);
+  const sendSuperLike = useAppStore((s) => s.sendSuperLike);
+  const subscription = useAppStore((s) => s.subscription);
+  const showToast = useAppStore((s) => s.showToast);
   const resetSkipped = useAppStore((s) => s.resetSkipped);
   const ensureChatThread = useAppStore((s) => s.ensureChatThread);
 
@@ -139,7 +142,7 @@ export default function HomeDiscoverScreen() {
         <View>
           <SaathLogo />
           <SaathText variant="muted" style={{ fontSize: 12.5, marginTop: 1 }}>
-            Namaste, {firstName} · {isSyncing ? 'Syncing...' : serverStatus === 'online' ? 'Live API' : 'Local Mode'}
+            Hello, {firstName} · {isSyncing ? 'Syncing...' : serverStatus === 'online' ? 'Live API' : 'Local Mode'}
           </SaathText>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -276,9 +279,22 @@ export default function HomeDiscoverScreen() {
                 onPressDetails={() => router.push(`/profile/${activeProfile.id}`)}
                 onPressShortlist={() => toggleShortlist(activeProfile.id)}
                 onPressSkip={() => swipeOut('left', activeProfile)}
-                onPressSendInterest={() => swipeOut('right', activeProfile)}
+                onPressSendInterest={() => {
+                  const res = sendInterest(activeProfile.id);
+                  if (res?.upgradeRequired) router.push('/membership');
+                }}
+                onPressSuperLike={() => {
+                  const res = sendSuperLike(activeProfile.id);
+                  if (res?.upgradeRequired) router.push('/membership');
+                }}
                 onPressRewind={resetSkipped}
                 onPressChat={() => {
+                  const tier = String(subscription?.currentTier || 'free').toLowerCase();
+                  if (tier === 'free') {
+                    showToast('Chat requires Silver or higher plan. Upgrade to continue.');
+                    router.push('/membership');
+                    return;
+                  }
                   if (!sentIds.has(activeProfile.id)) sendInterest(activeProfile.id);
                   ensureChatThread(activeProfile.id);
                   router.push(`/chat/${activeProfile.id}`);

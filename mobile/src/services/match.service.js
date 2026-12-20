@@ -56,9 +56,9 @@ export const matchService = {
       .map(({ _locationRank, ...rest }) => rest);
   },
 
-  async fetchDiscoverFeedRemote() {
+  async fetchDiscoverFeedRemote(page = 1, limit = 20) {
     if (ENV.USE_MOCK_API) return null;
-    const res = await apiClient.request('/matches/discover');
+    const res = await apiClient.request(`/matches/discover?page=${page}&limit=${limit}`);
     if (res.success && Array.isArray(res.data)) {
       res.data = res.data.map(attachLocalPhotos);
     }
@@ -194,7 +194,29 @@ export const matchService = {
         createdAt: now,
         updatedAt: now,
       },
-      timestamp: now,
+    };
+  },
+
+  async sendSuperLikeRemote(targetProfileId, note) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/interests/super-like', {
+        method: 'POST',
+        body: JSON.stringify({ targetProfileId, note }),
+      });
+    }
+    const now = new Date().toISOString();
+    return {
+      success: true,
+      data: {
+        id: `int_super_${targetProfileId}_${Date.now()}`,
+        profileId: targetProfileId,
+        direction: 'sent',
+        status: 'pending',
+        isSuperLike: true,
+        note,
+        createdAt: now,
+        updatedAt: now,
+      },
     };
   },
 

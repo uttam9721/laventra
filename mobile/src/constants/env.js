@@ -4,7 +4,7 @@
  */
 export const ENV = {
   APP_NAME: 'Laventra',
-  APP_TAGLINE: 'Rishta wahi, jo dil se jude.',
+  APP_TAGLINE: 'Matches built on trust and shared values.',
   LOGO_BG: '#252331',
   API_BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:5000/api/v1',
   SOCKET_URL: process.env.EXPO_PUBLIC_SOCKET_URL ?? 'http://127.0.0.1:5000',
