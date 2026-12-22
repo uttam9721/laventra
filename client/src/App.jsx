@@ -6,7 +6,20 @@ import {
   useNavigate,
   useLocation,
 } from 'react-router-dom';
-import { Bell, CheckCheck, PanelLeft, Search, Sparkles, User, X } from 'lucide-react';
+import {
+  Bell,
+  CheckCheck,
+  Heart,
+  Home,
+  MessageCircle,
+  Moon,
+  PanelLeft,
+  Search,
+  Sparkles,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
 import { apiRequest } from './api/client';
 import { useAuth, isProfileComplete } from './context/AuthContext';
 import {
@@ -528,6 +541,19 @@ export default function App() {
                   )}
                   <button
                     type="button"
+                    onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                    className="w-10 h-10 rounded-xl btn-secondary flex items-center justify-center shrink-0"
+                    aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                    title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                  >
+                    {theme === 'dark' ? (
+                      <Sun className="w-4 h-4 text-amber-400" />
+                    ) : (
+                      <Moon className="w-4 h-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setNotifOpen((prev) => !prev)}
                     className="relative w-10 h-10 rounded-xl btn-secondary flex items-center justify-center"
                     aria-label="Notifications"
@@ -684,6 +710,8 @@ export default function App() {
                 onToggleLike={(id) => toggleLikeMutation.mutate(id)}
                 onSuperLike={handleSuperLike}
                 onSendInterest={handleSendInterest}
+                onSkipProfile={(id) => skipProfileMutation.mutate(id)}
+                onResetSkips={() => resetSkipsMutation.mutate()}
                 onOpenChat={handleOpenChat}
                 onNavigate={goToPage}
                 onJump={handleJump}
@@ -722,7 +750,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
                   <MatchesPage
                     profiles={profiles}
                     interests={interests}
@@ -749,7 +777,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
                   <LikedPage
                     profiles={profiles}
                     shortlist={shortlist}
@@ -770,7 +798,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
                   <ChatPage
                     profiles={profiles}
                     conversations={conversations}
@@ -796,7 +824,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
                   <ProfilePage
                     user={user}
                     isAuthenticated={isAuthenticated}
@@ -887,6 +915,46 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
+
+      {/* Mobile App-Style Bottom Tab Bar (< lg) */}
+      {isAuthenticated && !isAuthScreen && profileCompleted && (
+        <nav
+          aria-label="Mobile navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 surface-card border-x-0 border-b-0 backdrop-blur-md flex items-center justify-around px-1 py-1.5"
+        >
+          {[
+            { key: 'home', label: 'Home', Icon: Home, badge: 0 },
+            { key: 'matches', label: 'Matches', Icon: Sparkles, badge: matchCount },
+            { key: 'liked', label: 'Liked', Icon: Heart, badge: likedCount },
+            { key: 'chat', label: 'Chat', Icon: MessageCircle, badge: chatCount },
+            { key: 'profile', label: 'Profile', Icon: User, badge: 0 },
+          ].map(({ key, label, Icon: TabIcon, badge }) => {
+            const active = currentPage === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => goToPage(key)}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl transition ${
+                  active ? 'text-pink-600' : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                <div className="relative">
+                  <TabIcon className={`w-5 h-5 ${active && key === 'liked' ? 'fill-pink-600' : ''}`} />
+                  {badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-pink-600 text-white text-[9px] font-bold flex items-center justify-center">
+                      {badge > 9 ? '9+' : badge}
+                    </span>
+                  )}
+                </div>
+                <span className={`text-[10px] ${active ? 'font-bold' : 'font-medium'}`}>
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       <Modal isOpen={Boolean(modalState)} onClose={() => setModalState(null)} size={modalState?.type === 'access' ? 'wide' : 'md'}>
         {modalState?.type === 'otp' && (

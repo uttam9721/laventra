@@ -53,14 +53,31 @@ export function MatchesPage({
   const [dragging, setDragging] = useState(false);
   const dragStartRef = useRef(null);
 
-  const mutualList = (interests.mutual || []).map((item) =>
-    normalizeProfile(item.profile || item.targetProfile || item.fromProfile || item)
-  );
-  const receivedList = (interests.received || []).map((item) => ({
-    interestId: item.id || item._id,
-    isSuperLike: Boolean(item.isSuperLike),
-    profile: normalizeProfile(item.fromProfile || item.sender || item.profile || item),
-  }));
+  const seenMutualIds = new Set();
+  const mutualList = (interests.mutual || [])
+    .map((item) =>
+      normalizeProfile(item.profile || item.targetProfile || item.fromProfile || item)
+    )
+    .filter((p) => {
+      const pid = String(p?.id || '');
+      if (!pid || seenMutualIds.has(pid)) return false;
+      seenMutualIds.add(pid);
+      return true;
+    });
+
+  const seenReceivedIds = new Set();
+  const receivedList = (interests.received || [])
+    .map((item) => ({
+      interestId: item.id || item._id,
+      isSuperLike: Boolean(item.isSuperLike),
+      profile: normalizeProfile(item.fromProfile || item.sender || item.profile || item),
+    }))
+    .filter(({ profile }) => {
+      const pid = String(profile?.id || '');
+      if (!pid || seenReceivedIds.has(pid)) return false;
+      seenReceivedIds.add(pid);
+      return true;
+    });
   const getProfileStatus = (profileId) => {
     if (mutualList.some((profile) => String(profile.id) === String(profileId))) return 'mutual';
     if ((interests.sent || []).some((item) => String(item.profileId || item.profile?.id) === String(profileId))) return 'sent';

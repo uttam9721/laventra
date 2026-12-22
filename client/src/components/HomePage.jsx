@@ -13,6 +13,11 @@ import {
   MessageCircle,
   ChevronDown,
   Smartphone,
+  RotateCcw,
+  X,
+  Info,
+  Briefcase,
+  MapPin,
 } from 'lucide-react';
 import {
   IMG_GREEN,
@@ -44,6 +49,8 @@ export default function HomePage({
   onToggleLike,
   onSuperLike,
   onSendInterest,
+  onSkipProfile,
+  onResetSkips,
   onOpenChat,
   onNavigate,
   onJump,
@@ -65,6 +72,9 @@ export default function HomePage({
   const [appLinkPhone, setAppLinkPhone] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const loadMoreRef = useRef(null);
+  const [mobileDragX, setMobileDragX] = useState(0);
+  const [mobileDragging, setMobileDragging] = useState(false);
+  const mobileDragRef = useRef(null);
   const memberName = user?.name || user?.fullName || '';
   const normalizedUserPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
   const hasPaidPlan = isAuthenticated && normalizedUserPlan !== 'free';
@@ -151,12 +161,255 @@ export default function HomePage({
 
   const displayedProfiles = filteredProfiles.slice(0, visibleCount);
 
+  const activeMobileProfile = filteredProfiles[0] || null;
+  const nextMobileProfile = filteredProfiles[1] || null;
+
   if (isAuthenticated) {
   return (
       <div className="flex-1 flex flex-col">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 animate-fade-up">
-          {/* MEMBER DASHBOARD HEADER */}
-          <section className="relative isolate overflow-hidden brand-gradient rounded-[32px] p-6 sm:p-8 lg:p-10 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-7 shadow-xl">
+        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-20 md:py-8 space-y-4 md:space-y-8 animate-fade-up">
+          {/* MOBILE APP-STYLE SWIPE VIEW (< md) */}
+          <div className="md:hidden space-y-3">
+            {/* Quick Filter Chips + Remaining Count */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                {filterChips.map((c) => {
+                  const active = community === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => {
+                        if (c === 'Near Me' && !userCityLower && !userStateLower) {
+                          onShowToast?.('Add your city in Profile to filter Near Me matches', 'info');
+                        }
+                        setCommunity(c);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${
+                        active ? 'btn-primary' : 'surface-card'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
+                <Sparkles className="w-3 h-3" />
+                {filteredProfiles.length}
+              </span>
+            </div>
+
+            {activeMobileProfile ? (
+              <div className="relative">
+                {nextMobileProfile && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-1.5 h-[calc(100dvh-285px)] min-h-[340px] max-h-[480px] rounded-3xl overflow-hidden scale-[0.96] opacity-55 pointer-events-none surface-card"
+                  >
+                    <ProfileImage
+                      src={nextMobileProfile.photo}
+                      alt={nextMobileProfile.name}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                )}
+
+                <div
+                  onPointerDown={(e) => {
+                    mobileDragRef.current = e.clientX;
+                    setMobileDragging(true);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!mobileDragging || mobileDragRef.current === null) return;
+                    setMobileDragX(e.clientX - mobileDragRef.current);
+                  }}
+                  onPointerUp={() => {
+                    if (!mobileDragging) return;
+                    if (mobileDragX > 90 && activeMobileProfile) {
+                      if (!activeMobileProfile.liked) onToggleLike(activeMobileProfile.id);
+                      onSendInterest(activeMobileProfile.id);
+                    } else if (mobileDragX < -90 && activeMobileProfile) {
+                      onSkipProfile?.(activeMobileProfile.id);
+                    }
+                    setMobileDragging(false);
+                    setMobileDragX(0);
+                    mobileDragRef.current = null;
+                  }}
+                  onPointerCancel={() => {
+                    setMobileDragging(false);
+                    setMobileDragX(0);
+                    mobileDragRef.current = null;
+                  }}
+                  style={{
+                    transform: `translateX(${mobileDragX}px) rotate(${mobileDragX * 0.04}deg)`,
+                    transition: mobileDragging ? 'none' : 'transform 0.22s ease',
+                    touchAction: 'pan-y',
+                  }}
+                  className="relative h-[calc(100dvh-285px)] min-h-[340px] max-h-[480px] rounded-3xl overflow-hidden border select-none shadow-xl bg-[#190D15]"
+                >
+                  <ProfileImage
+                    src={activeMobileProfile.photo}
+                    alt={activeMobileProfile.name}
+                    className="w-full h-full object-cover object-top pointer-events-none"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0C0509]/95 via-[#0E060B]/40 to-transparent pointer-events-none" />
+
+                  {mobileDragX > 40 && (
+                    <div className="absolute top-8 left-5 z-20 px-3.5 py-1 rounded-xl border-4 border-emerald-400 text-emerald-400 font-black text-lg tracking-widest -rotate-12 pointer-events-none">
+                      LIKE
+                    </div>
+                  )}
+                  {mobileDragX < -40 && (
+                    <div className="absolute top-8 right-5 z-20 px-3.5 py-1 rounded-xl border-4 border-rose-400 text-rose-400 font-black text-lg tracking-widest rotate-12 pointer-events-none">
+                      PASS
+                    </div>
+                  )}
+
+                  {/* Top story bar */}
+                  <div className="absolute top-3 left-3.5 right-3.5 flex gap-1.5 pointer-events-none">
+                    <div className="flex-1 h-1 rounded-full bg-white" />
+                  </div>
+
+                  {/* Bottom overlay info */}
+                  <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/70 border border-white/15 text-[11px] font-bold">
+                          <Sparkles className="w-3 h-3" /> {activeMobileProfile.match}% Match
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-400/50 text-amber-300 text-[11px] font-bold">
+                          <BadgeCheck className="w-3 h-3" /> Verified
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onOpenDetail(activeMobileProfile.id)}
+                        aria-label={`View ${activeMobileProfile.name} full profile`}
+                        className="w-9 h-9 rounded-full bg-white/20 border border-white/25 flex items-center justify-center shrink-0"
+                      >
+                        <Info className="w-4 h-4 text-white" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenDetail(activeMobileProfile.id)}
+                      className="text-left w-full"
+                    >
+                      <div className="font-serif-brand text-2xl font-extrabold leading-tight truncate">
+                        {activeMobileProfile.name}, {activeMobileProfile.age}
+                      </div>
+                      <div className="flex items-center flex-wrap gap-3 mt-1 text-xs text-pink-100/90">
+                        <span className="inline-flex items-center gap-1">
+                          <Briefcase className="w-3.5 h-3.5 text-amber-400" />
+                          {activeMobileProfile.profession || 'Professional'}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                          {activeMobileProfile.city || 'India'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                        {[activeMobileProfile.religion, activeMobileProfile.height, activeMobileProfile.education]
+                          .filter(Boolean)
+                          .slice(0, 3)
+                          .map((tag) => (
+                            <span
+                              key={String(tag)}
+                              className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 5 Circular Action Buttons Dock */}
+                <div className="flex items-center justify-center gap-3 mt-3">
+                  <button
+                    type="button"
+                    onClick={() => onResetSkips?.()}
+                    aria-label="Rewind skipped profiles"
+                    className="w-11 h-11 rounded-full surface-card border border-amber-400/40 flex items-center justify-center shadow-sm active:scale-95 transition"
+                  >
+                    <RotateCcw className="w-4 h-4 text-amber-400" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSkipProfile?.(activeMobileProfile.id)}
+                    aria-label="Pass profile"
+                    className="w-12 h-12 rounded-full surface-card border flex items-center justify-center shadow-sm active:scale-95 transition"
+                  >
+                    <X className="w-5 h-5 text-rose-500" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleLike(activeMobileProfile.id)}
+                    aria-label={activeMobileProfile.liked ? 'Unlike profile' : 'Like profile'}
+                    className="w-12 h-12 rounded-full surface-card border flex items-center justify-center shadow-sm active:scale-95 transition"
+                  >
+                    <Heart
+                      className={`w-5 h-5 text-rose-500 ${
+                        activeMobileProfile.liked ? 'fill-red-500 text-red-500' : ''
+                      }`}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onSuperLike) {
+                        onSuperLike(activeMobileProfile);
+                        return;
+                      }
+                      if (!activeMobileProfile.liked) onToggleLike(activeMobileProfile.id);
+                      onSendInterest(activeMobileProfile.id);
+                    }}
+                    aria-label="Super Like"
+                    className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 via-rose-500 to-pink-600 text-white flex items-center justify-center shadow-md active:scale-95 transition"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenChat(activeMobileProfile.id)}
+                    aria-label="Chat now"
+                    className="w-13 h-13 rounded-full bg-[#C81D63] text-white flex items-center justify-center shadow-lg active:scale-95 transition"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="surface-card rounded-3xl p-6 text-center space-y-3">
+                <div className="font-serif-brand text-xl font-bold">You&apos;re all caught up!</div>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Try switching filters or bring back skipped profiles.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCommunity('All')}
+                    className="px-4 py-2 rounded-xl btn-primary text-xs font-bold"
+                  >
+                    Show All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onResetSkips?.()}
+                    className="px-4 py-2 rounded-xl btn-secondary text-xs font-bold"
+                  >
+                    Reset Skipped
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* MEMBER DASHBOARD HEADER (Desktop md+) */}
+          <section className="hidden md:flex relative isolate overflow-hidden brand-gradient rounded-[32px] p-6 sm:p-8 lg:p-10 text-white flex-col lg:flex-row lg:items-center justify-between gap-7 shadow-xl">
             <div aria-hidden="true" className="absolute -right-20 -top-24 w-72 h-72 rounded-full bg-amber-300/10 blur-2xl" />
             <div className="relative space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
@@ -220,7 +473,7 @@ export default function HomePage({
             </div>
           </section>
 
-          <section className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+          <section className="hidden md:flex surface-card rounded-3xl p-5 sm:p-6 flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-3 mb-2">
                 <div>
@@ -239,8 +492,8 @@ export default function HomePage({
             </button>
           </section>
 
-          {/* BROWSE PROFILES */}
-          <section id="matches" className="space-y-6">
+          {/* BROWSE PROFILES (Desktop md+) */}
+          <section id="matches" className="hidden md:block space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div>
                 <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified">
