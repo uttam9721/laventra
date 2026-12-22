@@ -139,6 +139,7 @@ export default function App() {
   const [notifications, setNotifications] = useState([]);
   const [navbarSearch, setNavbarSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState('');
   const [modalState, setModalState] = useState(null);
   const [toasts, setToasts] = useState([]);
 
@@ -546,19 +547,30 @@ export default function App() {
                       setNotifOpen(false);
                       goToPage('profile');
                     }}
-                    className="w-10 h-10 rounded-full border-2 border-red-500 brand-gradient text-white flex items-center justify-center overflow-hidden shadow-sm hover:brightness-105 transition"
+                    className="w-10 h-10 rounded-full border-2 border-red-500 brand-gradient text-white flex items-center justify-center overflow-hidden shadow-sm hover:brightness-105 transition shrink-0"
                     aria-label="My Profile"
                     title={user?.name || user?.fullName || 'Open My Profile'}
                   >
-                    {user?.photo ? (
-                      <img
-                        src={user.photo}
-                        alt={user?.name || 'Profile'}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User className="w-4 h-4" />
-                    )}
+                    {(() => {
+                      const avatarSrc =
+                        user?.photo ||
+                        (Array.isArray(user?.photos) && user.photos[0]
+                          ? typeof user.photos[0] === 'string'
+                            ? user.photos[0]
+                            : user.photos[0]?.url
+                          : '') ||
+                        '';
+                      return avatarSrc && avatarSrc !== failedAvatarSrc ? (
+                        <img
+                          src={avatarSrc}
+                          alt=""
+                          onError={() => setFailedAvatarSrc(avatarSrc)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User className="w-4 h-4" />
+                      );
+                    })()}
                   </button>
 
                   {isNotifOpen && (

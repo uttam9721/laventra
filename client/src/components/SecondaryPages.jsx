@@ -148,7 +148,7 @@ export function MatchesPage({
             {receivedList.map(({ interestId, isSuperLike, profile: p }) => (
               <div
                 key={interestId || p.id}
-                className={`surface-card rounded-3xl p-4 flex items-center justify-between gap-4 ${
+                className={`surface-card rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isSuperLike ? 'ring-2 ring-amber-400/70' : ''
                 }`}
               >
@@ -175,11 +175,11 @@ export function MatchesPage({
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => onRespondInterest?.(interestId, 'accept')}
-                    className="px-3.5 py-2 rounded-xl btn-primary text-xs font-semibold flex items-center gap-1"
+                    className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl btn-primary text-xs font-semibold flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" />
                     Accept
@@ -187,7 +187,7 @@ export function MatchesPage({
                   <button
                     type="button"
                     onClick={() => onRespondInterest?.(interestId, 'decline')}
-                    className="px-3 py-2 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1"
+                    className="flex-1 sm:flex-initial justify-center px-3 py-2 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1"
                   >
                     <X className="w-3.5 h-3.5" />
                     Decline
@@ -905,7 +905,7 @@ export function ChatPage({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [msgs.length, activeChatId, isPartnerTyping]);
+  }, [msgs.length, activeChatId, isPartnerTyping, mobileShowThread]);
 
   const emitTyping = (isTyping) => {
     const socket = getSocket();
