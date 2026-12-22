@@ -834,6 +834,7 @@ export function ChatPage({
   const [text, setText] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [typingMap, setTypingMap] = useState({});
+  const [mobileShowThread, setMobileShowThread] = useState(Boolean(activeChatId));
   const scrollRef = useRef(null);
   const typingTimerRef = useRef(null);
 
@@ -939,11 +940,11 @@ export function ChatPage({
   ];
 
   return (
-    <div className="space-y-5 animate-fade-up">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+    <div className="space-y-3 sm:space-y-5 animate-fade-up">
+      <div className={`${mobileShowThread ? 'hidden lg:flex' : 'flex'} flex-col sm:flex-row sm:items-end justify-between gap-2 px-1 sm:px-0`}>
         <div>
-          <h1 className="font-serif-brand text-3xl font-bold">Laventra Chat</h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
+          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold">thelaventra Chat</h1>
+          <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {t('chatSubtitle')}
           </p>
         </div>
@@ -982,10 +983,10 @@ export function ChatPage({
           </p>
         </div>
       ) : (
-        <div className="surface-card rounded-3xl overflow-hidden grid lg:grid-cols-12 h-[calc(100dvh-230px)] min-h-[420px] max-h-[680px] lg:h-[calc(100vh-150px)]">
-          {/* Left Threads Pane */}
+        <div className="surface-card rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col lg:grid lg:grid-cols-12 h-[calc(100dvh-90px)] sm:h-[calc(100dvh-180px)] lg:h-[calc(100vh-150px)]">
+          {/* Left Threads Pane (full screen on mobile when no thread is open) */}
           <div
-            className="lg:col-span-4 border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 max-h-[220px] lg:max-h-none overflow-hidden"
+            className={`${mobileShowThread ? 'hidden lg:flex' : 'flex'} flex-1 lg:flex-initial lg:col-span-4 lg:border-r flex-col min-h-0 overflow-hidden`}
             style={{ borderColor: 'var(--border-soft)' }}
           >
             <div className="p-4 border-b space-y-3" style={{ borderColor: 'var(--border-soft)' }}>
@@ -1022,7 +1023,10 @@ export function ChatPage({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => onSelectChat(t.id)}
+                    onClick={() => {
+                      onSelectChat(t.id);
+                      setMobileShowThread(true);
+                    }}
                     className={`w-full text-left p-3 rounded-2xl flex items-center gap-3 transition border ${
                       selected
                         ? 'border-pink-500/50 shadow-xs'
@@ -1075,64 +1079,75 @@ export function ChatPage({
             </div>
           </div>
 
-          {/* Right Active Chat Pane */}
-          <div className="lg:col-span-8 flex flex-col min-h-0 h-full overflow-hidden">
+          {/* Right Active Chat Pane (full screen on mobile when thread is open) */}
+          <div className={`${mobileShowThread ? 'flex' : 'hidden lg:flex'} flex-1 lg:col-span-8 flex-col min-h-0 h-full overflow-hidden`}>
             {activeProfile && (
               <>
                 <div
-                  className="px-5 py-3.5 border-b flex items-center justify-between gap-3"
+                  className="px-3 sm:px-5 py-3 border-b flex items-center justify-between gap-2 sm:gap-3 shrink-0"
                   style={{ borderColor: 'var(--border-soft)' }}
                 >
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileShowThread(false)}
+                      className="lg:hidden w-9 h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0"
+                      aria-label="Back to chats"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenDetail(activeProfile.id)}
+                      className="flex items-center gap-2.5 sm:gap-3 text-left min-w-0 flex-1"
+                    >
+                      <div className="relative shrink-0">
+                        <ProfileImage
+                          src={activeProfile.photo}
+                          alt={activeProfile.name}
+                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover object-top"
+                        />
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm sm:text-base truncate flex items-center gap-1.5">
+                          <span className="truncate">
+                            {activeProfile.name}
+                            {activeProfile.age ? `, ${activeProfile.age}` : ''}
+                          </span>
+                          {activeProfile.verified && (
+                            <BadgeCheck className="w-4 h-4 text-amber-500 shrink-0" />
+                          )}
+                        </div>
+                        <div
+                          className="text-[11px] sm:text-xs truncate"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {isPartnerTyping ? (
+                            <span className="text-emerald-500 font-semibold">{t('typing')}</span>
+                          ) : (
+                            <>
+                              {activeProfile.profession || t('verifiedMember')} ·{' '}
+                              {activeProfile.city || 'India'}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => onOpenDetail(activeProfile.id)}
-                    className="flex items-center gap-3 text-left min-w-0"
+                    className="px-3 sm:px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold shrink-0"
                   >
-                    <div className="relative shrink-0">
-                      <ProfileImage
-                        src={activeProfile.photo}
-                        alt={activeProfile.name}
-                        className="w-11 h-11 rounded-full object-cover object-top"
-                      />
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm sm:text-base truncate flex items-center gap-1.5">
-                        <span>
-                          {activeProfile.name}
-                          {activeProfile.age ? `, ${activeProfile.age}` : ''}
-                        </span>
-                        {activeProfile.verified && (
-                          <BadgeCheck className="w-4 h-4 text-amber-500 shrink-0" />
-                        )}
-                      </div>
-                      <div
-                        className="text-xs truncate"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        {isPartnerTyping ? (
-                          <span className="text-emerald-500 font-semibold">{t('typing')}</span>
-                        ) : (
-                          <>
-                            {activeProfile.profession || t('verifiedMember')} ·{' '}
-                            {activeProfile.city || 'India'}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenDetail(activeProfile.id)}
-                    className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold shrink-0"
-                  >
-                    {t('viewProfile')}
+                    <span className="hidden sm:inline">{t('viewProfile')}</span>
+                    <Info className="w-4 h-4 sm:hidden" />
                   </button>
                 </div>
 
                 <div
                   ref={scrollRef}
-                  className="flex-1 overflow-y-auto p-5 space-y-3"
+                  className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2.5 sm:space-y-3"
                   style={{ background: 'var(--bg-page)' }}
                 >
                   <div className="flex justify-center pb-2">
@@ -1216,7 +1231,7 @@ export function ChatPage({
 
                 <form
                   onSubmit={handleSubmit}
-                  className="p-3.5 border-t flex items-center gap-2.5"
+                  className="p-2.5 sm:p-3.5 border-t flex items-center gap-2 shrink-0"
                   style={{ borderColor: 'var(--border-soft)' }}
                 >
                   <input
@@ -1225,7 +1240,7 @@ export function ChatPage({
                     onChange={handleTextChange}
                     placeholder={`${t('writeMessage')} ${activeProfile.name}...`}
                     autoComplete="off"
-                    className="flex-1 px-4 py-3 rounded-2xl input-surface text-sm"
+                    className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl input-surface text-sm"
                   />
                   <button
                     type="submit"

@@ -710,7 +710,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
+                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
                   <MatchesPage
                     profiles={profiles}
                     interests={interests}
@@ -737,7 +737,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
+                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
                   <LikedPage
                     profiles={profiles}
                     shortlist={shortlist}
@@ -758,7 +758,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
+                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
                   <ChatPage
                     profiles={profiles}
                     conversations={conversations}
@@ -784,7 +784,7 @@ export default function App() {
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
               ) : (
-                <main className="flex-1 min-w-0 w-full px-4 sm:px-8 pt-16 pb-8 lg:py-8">
+                <main className="flex-1 min-w-0 w-full px-2 sm:px-8 py-2 sm:py-6">
                   <ProfilePage
                     user={user}
                     isAuthenticated={isAuthenticated}
