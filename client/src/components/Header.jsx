@@ -2,12 +2,12 @@ import { PanelLeft, Moon, Sun, Heart, Languages } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const PAGE_TITLES = {
-  home: 'Laventra',
+  home: 'thelaventra',
   detail: 'Profile Details',
   matches: 'Matches',
   liked: 'Liked Profiles',
-  chat: 'Laventra Chat',
-  profile: 'Meri Profile',
+  chat: 'thelaventra Chat',
+  profile: 'My Profile',
   loggedout: 'Logged Out',
 };
 
@@ -24,8 +24,8 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {isAuthenticated && (
             <button
               type="button"
@@ -47,8 +47,8 @@ export default function Header({
             <div className="w-8 h-8 rounded-xl brand-gradient flex items-center justify-center shadow-sm">
               <Heart className="w-4 h-4 text-amber-300" />
             </div>
-            <span className="font-serif-brand text-lg font-bold">
-              {PAGE_TITLES[currentPage] || 'Laventra'}
+            <span className="font-serif-brand text-base sm:text-lg font-bold truncate">
+              {PAGE_TITLES[currentPage] || 'thelaventra'}
             </span>
           </button>
 
@@ -106,8 +106,8 @@ export default function Header({
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl btn-secondary text-xs font-semibold">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl btn-secondary text-xs font-semibold">
             <Languages className="w-3.5 h-3.5 opacity-75" />
             <select
               aria-label={t('language')}
@@ -124,7 +124,7 @@ export default function Header({
             type="button"
             onClick={onToggleTheme}
             title="Toggle Dark/Light Mode"
-            className="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0"
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4" />
@@ -133,18 +133,18 @@ export default function Header({
             )}
           </button>
           {!isAuthenticated ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => onNavigate('login')}
-                className="px-3.5 py-2 rounded-xl btn-secondary text-xs sm:text-sm font-semibold"
+                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl btn-secondary text-xs sm:text-sm font-semibold whitespace-nowrap"
               >
                 {t('login')}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('register')}
-                className="px-4 py-2 rounded-xl btn-primary text-xs sm:text-sm font-semibold"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl btn-primary text-xs sm:text-sm font-semibold whitespace-nowrap"
               >
                 {t('shuruKarein')}
               </button>

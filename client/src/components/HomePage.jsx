@@ -12,7 +12,6 @@ import {
   Check,
   MessageCircle,
   ChevronDown,
-  Smartphone,
   RotateCcw,
   X,
   Info,
@@ -1732,17 +1731,22 @@ export default function HomePage({
 
       {/* APP DOWNLOAD CTA */}
       <section className="py-10 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto brand-gradient rounded-[32px] p-7 sm:p-10 text-white flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <h2 className="font-serif-brand text-3xl font-bold">
-              {t('ctaTitle')}
+        <div className="max-w-7xl mx-auto relative overflow-hidden brand-gradient rounded-[32px] p-7 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-10 shadow-2xl">
+          {/* Concentric decorative rings on right */}
+          <div aria-hidden="true" className="hidden lg:block absolute -right-12 -top-16 w-[420px] h-[420px] rounded-full border border-white/10 pointer-events-none" />
+          <div aria-hidden="true" className="hidden lg:block absolute right-4 top-0 w-[300px] h-[300px] rounded-full border border-white/10 pointer-events-none" />
+
+          <div className="relative z-10 space-y-4 max-w-xl w-full">
+            <h2 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-[1.12]">
+              Carry Your Rishta Journey{' '}
+              <span className="text-amber-400 block sm:inline">Anywhere</span>
             </h2>
-            <p className="text-sm text-pink-100/90">
-              {t('ctaDesc')}
+            <p className="text-sm sm:text-base text-pink-100/90 max-w-md">
+              Get instant match alerts and chat securely on the thelaventra Android app.
             </p>
             <form
               onSubmit={handleAppLinkSubmit}
-              className="flex gap-2 pt-2 max-w-md"
+              className="flex flex-col sm:flex-row gap-2.5 pt-1 max-w-md"
             >
               <input
                 type="tel"
@@ -1750,42 +1754,70 @@ export default function HomePage({
                 value={appLinkPhone}
                 onChange={(e) => setAppLinkPhone(e.target.value)}
                 placeholder="Enter 10-digit mobile"
-                className="flex-1 px-4 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white placeholder:text-pink-100/60 text-sm focus:outline-none"
+                className="flex-1 px-4 py-3 rounded-2xl bg-white text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:outline-none shadow-sm"
                 required
               />
               <button
                 type="submit"
-                className="px-4 py-2.5 rounded-xl btn-gold text-xs sm:text-sm"
+                className="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-sm font-bold transition shadow-md shrink-0"
               >
                 {t('sendLink')}
               </button>
             </form>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenInfoModal(
+                    'thelaventra on Google Play',
+                    'The thelaventra Android app is currently under development and will be available on Google Play soon.'
+                  )
+                }
+                className="px-4 py-2.5 rounded-2xl bg-black/75 hover:bg-black/90 border border-white/20 flex items-center gap-3 transition shadow-md"
+              >
+                <svg className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none">
+                  <path d="M3.6 2.3C3.2 2.7 3 3.3 3 4.1v15.8c0 .8.2 1.4.6 1.8l.1.1 8.9-8.9v-.2L3.7 2.2l-.1.1z" fill="#32BBFF" />
+                  <path d="M15.6 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1 0z" fill="#FFCE00" />
+                  <path d="M15.7 15.7L12.6 12.6 3.6 21.6c.3.3.9.4 1.6 0l10.5-5.9z" fill="#F14336" />
+                  <path d="M15.7 8.3L5.2 2.4c-.7-.4-1.3-.3-1.6 0l9 9 3.1-3.1z" fill="#00F076" />
+                </svg>
+                <div className="text-left leading-tight">
+                  <div className="text-[10px] uppercase tracking-wider text-white/75 font-semibold">
+                    GET IT ON
+                  </div>
+                  <div className="text-sm font-bold text-white">Google Play</div>
+                </div>
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() =>
-                onOpenInfoModal(
-                  'Laventra on App Store',
-                  'Enter your mobile number in the SMS box to receive the official Laventra App Store link.'
-                )
-              }
-              className="px-5 py-3 rounded-2xl bg-black/40 border border-white/25 text-xs font-bold flex items-center gap-2"
-            >
-              <Smartphone className="w-4 h-4" /> App Store
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onOpenInfoModal(
-                  'Laventra on Google Play',
-                  'Enter your mobile number in the SMS box to receive the official Laventra Google Play link.'
-                )
-              }
-              className="px-5 py-3 rounded-2xl bg-black/40 border border-white/25 text-xs font-bold flex items-center gap-2"
-            >
-              <Smartphone className="w-4 h-4" /> Google Play
-            </button>
+
+          {/* Tilted Phone Preview Mockup */}
+          <div className="relative z-10 lg:pr-6">
+            <div className="w-60 sm:w-64 rounded-[34px] bg-white text-slate-900 p-4 shadow-2xl border-[6px] border-[#1A0D15] rotate-3 hover:rotate-0 transition-transform duration-300 space-y-3">
+              <div className="w-16 h-1.5 rounded-full bg-slate-800 mx-auto mb-2" />
+              <div className="font-serif-brand text-xl font-bold text-[#6B1246] px-1">
+                thelaventra
+              </div>
+              <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3 flex items-center gap-3 shadow-xs">
+                <div className="w-9 h-9 rounded-full bg-pink-50 flex items-center justify-center shrink-0">
+                  <Heart className="w-4 h-4 fill-[#A01D5E] text-[#A01D5E]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900">New match</div>
+                  <div className="text-[11px] text-slate-500 truncate">Someone liked you</div>
+                </div>
+              </div>
+              <div className="space-y-2 pt-1 pb-2">
+                <div className="inline-block px-3.5 py-2 rounded-2xl rounded-bl-sm bg-pink-50 text-slate-800 text-xs font-medium">
+                  Namaste! 🙏
+                </div>
+                <div className="flex justify-end">
+                  <div className="inline-block px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#8B154A] text-white text-xs font-medium shadow-xs">
+                    Hello, nice to meet you
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
