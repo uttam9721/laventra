@@ -479,6 +479,7 @@ export default function HomePage({
                   {t('liked')}
                 </div>
               </button>
+              {/*
               <button
                 type="button"
                 onClick={() => onNavigate('profile')}
@@ -492,9 +493,11 @@ export default function HomePage({
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </button>
+              */}
             </div>
           </section>
 
+          {/*
           <section className="hidden md:flex surface-card rounded-3xl p-5 sm:p-6 flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-3 mb-2">
@@ -513,6 +516,7 @@ export default function HomePage({
               {t('completeProfile')}
             </button>
           </section>
+          */}
 
           {/* BROWSE PROFILES (Desktop md+) */}
           <section id="matches" className="hidden md:block space-y-6">
@@ -559,11 +563,13 @@ export default function HomePage({
                   ))}
                 </div>
               </div>
+              {/*
               {filteredProfiles.length > 6 && (
                 <button type="button" onClick={() => onNavigate('matches')} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-secondary text-sm font-semibold self-start">
                   {t('seeAllMatches')} <ArrowRight className="w-4 h-4" />
                 </button>
               )}
+              */}
             </div>
 
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
