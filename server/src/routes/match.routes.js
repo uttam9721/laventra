@@ -16,6 +16,7 @@ router.post('/shortlist/:id', matchController.toggleShortlist);
 router.post('/skip/:id', matchController.skipProfile);
 router.delete('/skip', matchController.resetSkipped);
 router.get('/blocked', matchController.getBlockedProfiles);
+router.get('/reported', matchController.getReportedProfiles);
 router.post('/block/:id', matchController.blockProfile);
 router.delete('/block/:id', matchController.unblockProfile);
 router.post('/report/:id', validate(reportSchema), matchController.reportProfile);

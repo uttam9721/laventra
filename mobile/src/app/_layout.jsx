@@ -96,7 +96,7 @@ function BrandedLoadingScreen() {
             marginBottom: 6,
           }}
         >
-          Laventra
+          thelaventra
         </Text>
         <Text
           style={{

@@ -35,6 +35,7 @@ import ProfileImage from './ProfileImage';
 export function MatchesPage({
   profiles = [],
   interests = { mutual: [], received: [], sent: [] },
+  searchQuery = '',
   isLoading,
   onOpenDetail,
   onOpenChat,
@@ -65,10 +66,19 @@ export function MatchesPage({
     if ((interests.sent || []).some((item) => String(item.profileId || item.profile?.id) === String(profileId))) return 'sent';
     return 'none';
   };
-  const displayList = mutualList.map((profile) => ({
-    ...profile,
-    status: 'mutual',
-  }));
+  const q = searchQuery.trim().toLowerCase();
+  const displayList = mutualList
+    .map((profile) => ({
+      ...profile,
+      status: 'mutual',
+    }))
+    .filter((p) =>
+      !q
+        ? true
+        : `${p.name || ''} ${p.city || ''} ${p.profession || ''} ${p.religion || ''} ${p.community || ''}`
+            .toLowerCase()
+            .includes(q)
+    );
   const activeSwipeProfile = displayList[deckIndex] || null;
 
   useEffect(() => {
@@ -189,8 +199,8 @@ export function MatchesPage({
         </div>
       )}
 
-      <div className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
+      {/* <div className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4"> */}
+        {/* <div>
           <h1 className="font-serif-brand text-3xl font-bold">
             Discover your next connection
           </h1>
@@ -201,9 +211,9 @@ export function MatchesPage({
               ? `${displayList.length} profiles · Swipe to pass or send interest`
               : `${displayList.length} profiles selected around your preferences`}
           </p>
-        </div>
+        </div> */}
 
-        {displayList.length > 0 && (
+        {/* {displayList.length > 0 && (
           <div className="inline-flex p-1 rounded-2xl surface-subtle self-start sm:self-auto">
             <button
               type="button"
@@ -224,10 +234,10 @@ export function MatchesPage({
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               Grid View
-            </button>
-          </div>
-        )}
-      </div>
+            </button> */}
+          {/* </div> */}
+        {/* )} */}
+      {/* </div> */}
 
       {isLoading && displayList.length === 0 ? (
         <div className="grid md:grid-cols-2 gap-5">
@@ -641,15 +651,15 @@ export function MatchesPage({
 export function LikedPage({
   profiles = [],
   shortlist = [],
+  searchQuery = '',
   onOpenDetail,
   onToggleLike,
   onSendInterest,
   onOpenChat,
   onNavigate,
 }) {
-  const [filterText, setFilterText] = useState('');
   const rawLiked = shortlist.length ? shortlist : profiles.filter((p) => p.liked);
-  const q = filterText.trim().toLowerCase();
+  const q = searchQuery.trim().toLowerCase();
   const likedList = q
     ? rawLiked.filter((p) =>
         `${p.name} ${p.city} ${p.profession} ${p.religion} ${p.community}`
@@ -660,41 +670,6 @@ export function LikedPage({
 
   return (
     <div className="space-y-6 animate-fade-up">
-      <div className="surface-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified inline-flex items-center gap-1.5">
-            <Heart className="w-3.5 h-3.5 fill-current" /> Shortlisted Profiles
-          </span>
-          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold mt-2">
-            Liked Profiles ({rawLiked.length})
-          </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Profiles you saved for family review and next steps.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {rawLiked.length > 0 && (
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
-              <input
-                type="text"
-                value={filterText}
-                onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Filter liked..."
-                className="pl-9 pr-3.5 py-2 rounded-xl input-surface text-sm w-44 sm:w-52"
-              />
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => onNavigate('matches')}
-            className="px-4 py-2 rounded-xl btn-primary text-xs font-bold"
-          >
-            Browse Matches
-          </button>
-        </div>
-      </div>
 
       {likedList.length ? (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">

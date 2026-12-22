@@ -22,9 +22,11 @@ async function createPaymentIntent({ user, plan, billing = 'monthly' }) {
   const effectiveAmountInr =
     plan.priceMonthlyInr <= 0
       ? 0
-      : billing === 'annual'
-        ? Math.round(plan.priceMonthlyInr * 0.8) * 12
-        : plan.priceMonthlyInr;
+      : billing === 'weekly'
+        ? (plan.priceWeeklyInr ?? Math.max(1, Math.round(plan.priceMonthlyInr * 0.35)))
+        : billing === 'annual'
+          ? Math.round(plan.priceMonthlyInr * 0.8) * 12
+          : plan.priceMonthlyInr;
 
   if (effectiveAmountInr <= 0) {
     return {

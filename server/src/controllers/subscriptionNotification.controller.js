@@ -10,6 +10,7 @@ const MEMBERSHIP_PLANS = [
     id: 'free',
     name: 'Free',
     tagline: 'Begin your rishta journey',
+    priceWeeklyInr: 0,
     priceMonthlyInr: 0,
     priceLabel: '₹0',
     durationLabel: 'Forever',
@@ -32,6 +33,7 @@ const MEMBERSHIP_PLANS = [
     id: 'silver',
     name: 'Silver',
     tagline: 'Connect with serious families',
+    priceWeeklyInr: 19,
     priceMonthlyInr: 49,
     priceLabel: '₹49',
     durationLabel: 'per month',
@@ -54,6 +56,7 @@ const MEMBERSHIP_PLANS = [
     id: 'gold',
     name: 'Gold',
     tagline: 'Most loved by modern families',
+    priceWeeklyInr: 35,
     priceMonthlyInr: 99,
     priceLabel: '₹99',
     durationLabel: 'per month',
@@ -78,6 +81,7 @@ const MEMBERSHIP_PLANS = [
     id: 'premium',
     name: 'Premium',
     tagline: 'Concierge-guided matchmaking',
+    priceWeeklyInr: 69,
     priceMonthlyInr: 199,
     priceLabel: '₹199',
     durationLabel: 'per month',
@@ -241,9 +245,11 @@ const selectPlan = asyncHandler(async (req, res) => {
   const amountInr =
     plan.priceMonthlyInr <= 0
       ? 0
-      : billing === 'annual'
-        ? Math.round(plan.priceMonthlyInr * 0.8) * 12
-        : plan.priceMonthlyInr;
+      : billing === 'weekly'
+        ? (plan.priceWeeklyInr ?? Math.max(1, Math.round(plan.priceMonthlyInr * 0.35)))
+        : billing === 'annual'
+          ? Math.round(plan.priceMonthlyInr * 0.8) * 12
+          : plan.priceMonthlyInr;
 
   const user = await User.findOneAndUpdate(
     { _id: req.user._id, subscriptionTier: 'free' },

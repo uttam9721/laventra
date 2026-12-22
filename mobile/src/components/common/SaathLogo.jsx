@@ -29,7 +29,7 @@ export function LaventraLogo({ inverted = false, size = 'md' }) {
           color: inverted ? '#FFFFFF' : colors.purple,
         }}
       >
-        Laventra
+        thelaventra
       </Text>
     </View>
   );

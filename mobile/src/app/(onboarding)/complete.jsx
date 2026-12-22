@@ -29,7 +29,7 @@ export default function RegistrationCompleteScreen() {
       >
         <ProfileAvatar
           source={userProfile.photos[0]}
-          name={userProfile.fullName || 'Laventra Member'}
+          name={userProfile.fullName || 'thelaventra Member'}
           size={112}
           online
         />
@@ -62,7 +62,7 @@ export default function RegistrationCompleteScreen() {
           variant="muted"
           style={{ textAlign: 'center', marginBottom: 22 }}
         >
-          Your Laventra profile is ready. Profile completeness: {pct}%
+          Your thelaventra profile is ready. Profile completeness: {pct}%
         </SaathText>
 
         <View style={{ width: '100%', maxWidth: 320, marginBottom: 28 }}>

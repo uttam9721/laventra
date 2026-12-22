@@ -116,7 +116,7 @@ export default function ChatThreadScreen() {
     );
   }
 
-  const chatModeLabel = ENV.USE_MOCK_API ? 'Demo Chat' : 'Laventra Chat';
+  const chatModeLabel = ENV.USE_MOCK_API ? 'Demo Chat' : 'thelaventra Chat';
 
   return (
     <SafeAreaView

@@ -15,22 +15,32 @@ export const subscriptionService = {
     };
   },
 
-  async createPaymentIntent(tier) {
+  async createPaymentIntent(tier, billing = 'monthly') {
     if (!ENV.USE_MOCK_API) {
       return apiClient.request('/subscriptions/create-payment-intent', {
         method: 'POST',
-        body: JSON.stringify({ tier }),
+        body: JSON.stringify({ tier, billing }),
       });
     }
 
     const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+    const monthly = plan?.priceMonthlyInr ?? 0;
+    const amountInr =
+      monthly <= 0
+        ? 0
+        : billing === 'weekly'
+          ? (plan?.priceWeeklyInr ?? Math.max(1, Math.round(monthly * 0.35)))
+          : billing === 'annual'
+            ? Math.round(monthly * 0.8) * 12
+            : monthly;
     const id = `pi_mock_${Date.now()}`;
     return {
       success: true,
       data: {
         mode: 'stripe_test_fallback',
         tier,
-        amountInr: plan?.priceMonthlyInr ?? 0,
+        billing,
+        amountInr,
         currency: 'inr',
         paymentIntentId: id,
         clientSecret: `${id}_secret_mock`,

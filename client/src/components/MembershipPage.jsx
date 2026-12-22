@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Check, Crown, Receipt } from 'lucide-react';
+import { Check, Crown } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { usePaymentHistoryQuery } from '../hooks/useLaventraData';
 
 export default function MembershipPage({
   plans = [],
@@ -15,7 +14,6 @@ export default function MembershipPage({
 }) {
   const { t } = useLanguage();
   const [billing, setBilling] = useState('monthly');
-  const { data: paymentHistory = [] } = usePaymentHistoryQuery();
   const normalizedPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
   const activePlanObj = plans.find(
     (p) =>
@@ -36,6 +34,15 @@ export default function MembershipPage({
           </h1>
         </div>
         <div className="inline-flex items-center p-1 rounded-2xl surface-subtle self-start">
+          <button
+            type="button"
+            onClick={() => setBilling('weekly')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+              billing === 'weekly' ? 'btn-primary' : ''
+            }`}
+          >
+            Weekly
+          </button>
           <button
             type="button"
             onClick={() => setBilling('monthly')}
@@ -81,7 +88,12 @@ export default function MembershipPage({
             const planId = String(plan.id || '').toLowerCase();
             const currentRank = PLAN_RANK[normalizedPlan] ?? 0;
             const planRank = PLAN_RANK[planId] ?? 0;
-            const price = billing === 'annual' ? plan.annual : plan.monthly;
+            const price =
+              billing === 'weekly'
+                ? (plan.weekly ?? Math.max(1, Math.round((plan.monthly || 0) * 0.35)))
+                : billing === 'annual'
+                  ? plan.annual
+                  : plan.monthly;
             const isActive = normalizedPlan === planId;
             const isPaidActive = isActive && normalizedPlan !== 'free';
             const isLowerTier = planRank < currentRank;
@@ -124,7 +136,7 @@ export default function MembershipPage({
                       ₹{price}
                     </div>
                     <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {price === 0 ? 'Forever' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
+                      {price === 0 ? 'Forever' : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
                     </div>
                   </div>
                 </div>

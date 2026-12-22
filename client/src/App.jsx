@@ -6,7 +6,8 @@ import {
   useNavigate,
   useLocation,
 } from 'react-router-dom';
-import { PanelLeft } from 'lucide-react';
+import { Bell, CheckCheck, PanelLeft, Search, Sparkles, User, X } from 'lucide-react';
+import { apiRequest } from './api/client';
 import { useAuth, isProfileComplete } from './context/AuthContext';
 import {
   useProfilesQuery,
@@ -134,6 +135,10 @@ export default function App() {
   const [previousPage, setPreviousPage] = useState('home');
   const [activeChatId, setActiveChatId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [navbarSearch, setNavbarSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [modalState, setModalState] = useState(null);
   const [toasts, setToasts] = useState([]);
 
@@ -173,6 +178,46 @@ export default function App() {
 
   const toggleLikeMutation = useToggleLikeMutation(showToast);
   const sendInterestMutation = useSendInterestMutation(showToast);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    apiRequest('/notifications')
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        setNotifications(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, interests.received?.length]);
+
+  const visibleNotifications = isAuthenticated ? notifications : [];
+  const isNotifOpen = isAuthenticated && notifOpen;
+  const unreadNotifCount =
+    visibleNotifications.filter((n) => !n.read).length || (interests.received?.length || 0);
+
+  const navbarSearchTerm = navbarSearch.trim().toLowerCase();
+  const navbarSearchResults = navbarSearchTerm
+    ? homeProfiles
+        .filter((p) =>
+          `${p.name || ''} ${p.city || ''} ${p.state || ''} ${p.profession || ''} ${p.religion || ''} ${p.community || ''} ${p.education || ''}`
+            .toLowerCase()
+            .includes(navbarSearchTerm)
+        )
+        .slice(0, 8)
+    : [];
+
+  const handleMarkAllNotifsRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      await apiRequest('/notifications/read-all', { method: 'PATCH' });
+    } catch {
+      // ignore
+    }
+  };
   const superLikeMutation = useSuperLikeMutation(showToast);
   const updateUserMutation = useUpdateUserMutation(showToast);
   const selectPlanMutation = useSelectPlanMutation(showToast);
@@ -371,14 +416,217 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         {!isAuthScreen &&
           (isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="fixed top-3 left-3 z-30 lg:hidden w-9 h-9 rounded-xl btn-secondary flex items-center justify-center"
-              aria-label="Open sidebar"
-            >
-              <PanelLeft className="w-5 h-5" />
-            </button>
+            <header className="sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(true)}
+                    className="lg:hidden w-9 h-9 rounded-xl btn-secondary flex items-center justify-center"
+                    aria-label="Open sidebar"
+                  >
+                    <PanelLeft className="w-5 h-5" />
+                  </button>
+                  <div className="font-serif-brand text-lg font-bold tracking-tight">
+                    {currentPage === 'home'
+                      ? 'Discover Matches'
+                      : currentPage === 'matches'
+                      ? 'Matches'
+                      : currentPage === 'liked'
+                      ? 'Liked Profiles'
+                      : currentPage === 'chat'
+                      ? 'Messages'
+                      : currentPage === 'profile'
+                      ? 'My Profile'
+                      : currentPage === 'membership'
+                      ? 'Membership Plans'
+                      : 'thelaventra'}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 relative">
+                  {(currentPage === 'matches' || currentPage === 'liked') && (
+                    <div className="hidden sm:block w-48 md:w-64 lg:w-72 relative">
+                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={navbarSearch}
+                      onFocus={() => setSearchFocused(true)}
+                      onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && navbarSearch.trim()) {
+                          setSearchFocused(false);
+                          if (currentPage !== 'home' && currentPage !== 'liked' && currentPage !== 'matches') {
+                            goToPage('home');
+                          }
+                        } else if (e.key === 'Escape') {
+                          setSearchFocused(false);
+                        }
+                      }}
+                      onChange={(e) => {
+                        setNavbarSearch(e.target.value);
+                        setSearchFocused(true);
+                      }}
+                      placeholder="Search name, city, profession..."
+                      className="w-full pl-10 pr-8 py-2 rounded-xl input-surface text-sm"
+                    />
+                    {navbarSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setNavbarSearch('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100"
+                        aria-label="Clear search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {searchFocused && navbarSearchTerm && (
+                      <div className="absolute left-0 right-0 top-11 surface-card rounded-2xl shadow-2xl border p-2 z-50 max-h-80 overflow-y-auto">
+                        {navbarSearchResults.length > 0 ? (
+                          navbarSearchResults.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                setSearchFocused(false);
+                                openProfileDetailPage(p.id);
+                              }}
+                              className="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-pink-500/10 transition"
+                            >
+                              {p.photo ? (
+                                <img
+                                  src={p.photo}
+                                  alt={p.name}
+                                  className="w-9 h-9 rounded-lg object-cover shrink-0"
+                                />
+                              ) : (
+                                <div className="w-9 h-9 rounded-lg brand-gradient text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                  {(p.name || 'M').slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold truncate">
+                                  {p.name}{p.age ? `, ${p.age}` : ''}
+                                </div>
+                                <div className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                                  {[p.profession, p.city].filter(Boolean).join(' · ') || 'Member'}
+                                </div>
+                              </div>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="py-4 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                            No profiles found for &ldquo;{navbarSearch.trim()}&rdquo;
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen((prev) => !prev)}
+                    className="relative w-10 h-10 rounded-xl btn-secondary flex items-center justify-center"
+                    aria-label="Notifications"
+                    title="Notifications"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadNotifCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-pink-600 text-white text-[10px] font-bold flex items-center justify-center">
+                        {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      goToPage('profile');
+                    }}
+                    className="w-10 h-10 rounded-full border-2 border-red-500 brand-gradient text-white flex items-center justify-center overflow-hidden shadow-sm hover:brightness-105 transition"
+                    aria-label="My Profile"
+                    title={user?.name || user?.fullName || 'Open My Profile'}
+                  >
+                    {user?.photo ? (
+                      <img
+                        src={user.photo}
+                        alt={user?.name || 'Profile'}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
+                  </button>
+
+                  {isNotifOpen && (
+                    <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] surface-card rounded-2xl shadow-2xl border p-3 z-50">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b" style={{ borderColor: 'var(--border-soft)' }}>
+                        <span className="text-xs font-bold flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-pink-500" /> Notifications
+                        </span>
+                        {visibleNotifications.some((n) => !n.read) && (
+                          <button
+                            type="button"
+                            onClick={handleMarkAllNotifsRead}
+                            className="text-[11px] font-semibold text-pink-500 hover:underline flex items-center gap-1"
+                          >
+                            <CheckCheck className="w-3 h-3" /> Mark all read
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-72 overflow-y-auto space-y-1.5">
+                        {visibleNotifications.length > 0 ? (
+                          visibleNotifications.slice(0, 8).map((n) => (
+                            <button
+                              key={n._id || n.id}
+                              type="button"
+                              onClick={() => {
+                                setNotifOpen(false);
+                                goToPage('matches');
+                              }}
+                              className={`w-full text-left p-2.5 rounded-xl transition hover:bg-pink-500/10 ${
+                                !n.read ? 'bg-pink-500/5' : ''
+                              }`}
+                            >
+                              <div className="text-xs font-semibold">{n.title || 'New Activity'}</div>
+                              <div className="text-[11px] mt-0.5 line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+                                {n.body || n.message || 'Tap to view updates.'}
+                              </div>
+                            </button>
+                          ))
+                        ) : interests.received?.length > 0 ? (
+                          interests.received.slice(0, 5).map((item) => (
+                            <button
+                              key={item.id || item._id}
+                              type="button"
+                              onClick={() => {
+                                setNotifOpen(false);
+                                goToPage('matches');
+                              }}
+                              className="w-full text-left p-2.5 rounded-xl bg-pink-500/5 hover:bg-pink-500/10 transition"
+                            >
+                              <div className="text-xs font-semibold">
+                                {item.isSuperLike ? '★ Super Like Received!' : 'New Interest Received'}
+                              </div>
+                              <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                                {item.name || 'A member'} wants to connect with you.
+                              </div>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="py-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                            No new notifications yet.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </header>
           ) : (
             <Header
             currentPage={currentPage}
@@ -415,6 +663,8 @@ export default function App() {
                 isAuthenticated={isAuthenticated}
                 user={user}
                 userPlan={user?.plan || 'Free'}
+                searchQuery={navbarSearch}
+                onSearchChange={setNavbarSearch}
                 theme={theme}
                 onSetTheme={setTheme}
                 onOpenOtpModal={() => goToPage('login')}
@@ -425,8 +675,8 @@ export default function App() {
                 onOpenChat={handleOpenChat}
                 onNavigate={goToPage}
                 onJump={handleJump}
-                onOpenPlanModal={(planId) =>
-                  openPlanSelection(planId, 'monthly')
+                onOpenPlanModal={(planId, billingCycle) =>
+                  openPlanSelection(planId, billingCycle || 'monthly')
                 }
                 onOpenInfoModal={(title, body) =>
                   setModalState({ type: 'info', title, body })
@@ -464,6 +714,7 @@ export default function App() {
                   <MatchesPage
                     profiles={profiles}
                     interests={interests}
+                    searchQuery={navbarSearch}
                     isLoading={profilesLoading}
                     onOpenDetail={openProfileDetailPage}
                     onOpenChat={handleOpenChat}
@@ -490,6 +741,7 @@ export default function App() {
                   <LikedPage
                     profiles={profiles}
                     shortlist={shortlist}
+                    searchQuery={navbarSearch}
                     onOpenDetail={openProfileDetailPage}
                     onToggleLike={(id) => toggleLikeMutation.mutate(id)}
                     onSendInterest={handleSendInterest}

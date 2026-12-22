@@ -162,6 +162,21 @@ export const matchService = {
     return apiClient.request(`/matches/block/${id}`, { method: 'POST' });
   },
 
+  async unblockProfileRemote(id) {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request(`/matches/block/${id}`, { method: 'DELETE' });
+  },
+
+  async getBlockedProfilesRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request('/matches/blocked');
+  },
+
+  async getReportedProfilesRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    return apiClient.request('/matches/reported');
+  },
+
   async reportProfileRemote(id, reason) {
     if (ENV.USE_MOCK_API) return null;
     return apiClient.request(`/matches/report/${id}`, {

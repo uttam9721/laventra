@@ -362,6 +362,30 @@ const getBlockedProfiles = asyncHandler(async (req, res) => {
   });
 });
 
+const getReportedProfiles = asyncHandler(async (req, res) => {
+  const userProfile = await Profile.findOne({ userId: req.user._id });
+  const rows = await SkipBlock.find({
+    userId: req.user._id,
+    action: 'report',
+  })
+    .sort({ updatedAt: -1 })
+    .populate('profileId');
+
+  const items = rows
+    .filter((r) => r.profileId)
+    .map((r) => ({
+      ...serializeCandidate(r.profileId, userProfile),
+      reportReason: r.reason || 'Reported',
+      reportedAt: r.updatedAt || r.createdAt,
+    }));
+
+  res.status(200).json({
+    success: true,
+    data: items,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 const unblockProfile = asyncHandler(async (req, res) => {
   await SkipBlock.deleteOne({
     userId: req.user._id,
@@ -385,6 +409,7 @@ module.exports = {
   skipProfile,
   resetSkipped,
   getBlockedProfiles,
+  getReportedProfiles,
   blockProfile,
   unblockProfile,
   reportProfile,

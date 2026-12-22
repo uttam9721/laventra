@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   ArrowLeft,
+  Ban,
   ChevronRight,
+  Flag,
   HelpCircle,
   LogOut,
   Pencil,
@@ -11,17 +13,21 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { SaathButton } from '@/components/common/SaathButton';
+import { SaathImage } from '@/components/common/SaathImage';
 import { SaathText } from '@/components/common/SaathText';
 import { SegmentControl } from '@/components/forms/SegmentControl';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { ENV } from '@/constants/env';
 import {
   HELP_SUPPORT_TEXT,
   LEGAL_EFFECTIVE_DATE,
   PRIVACY_POLICY_SECTIONS,
   TERMS_OF_SERVICE_SECTIONS,
 } from '@/constants/legal';
+import { CANDIDATE_PROFILES } from '@/data/profiles';
 import { useApi } from '@/context/ApiContext';
+import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { safeGoBack } from '@/utils/navigation';
@@ -38,11 +44,63 @@ export default function SettingsScreen() {
   const setThemePreference = useAppStore((s) => s.setThemePreference);
   const setRegistrationStep = useAppStore((s) => s.setRegistrationStep);
   const setIsEditingFromProfile = useAppStore((s) => s.setIsEditingFromProfile);
+  const blockedIds = useAppStore((s) => s.blockedIds);
+  const reportedIds = useAppStore((s) => s.reportedIds);
+  const remoteCandidates = useAppStore((s) => s.remoteCandidates);
+  const unblockProfile = useAppStore((s) => s.unblockProfile);
   const logout = useAppStore((s) => s.logout);
   const deleteDemoAccount = useAppStore((s) => s.deleteDemoAccount);
 
   const [infoSheet, setInfoSheet] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [remoteBlocked, setRemoteBlocked] = useState([]);
+  const [remoteReported, setRemoteReported] = useState([]);
+  const [loadingSafety, setLoadingSafety] = useState(!ENV.USE_MOCK_API);
+
+  useEffect(() => {
+    if (ENV.USE_MOCK_API) return;
+    let active = true;
+    Promise.all([
+      matchService.getBlockedProfilesRemote().catch(() => null),
+      matchService.getReportedProfilesRemote().catch(() => null),
+    ])
+      .then(([blk, rpt]) => {
+        if (!active) return;
+        if (blk?.success && Array.isArray(blk.data)) setRemoteBlocked(blk.data);
+        if (rpt?.success && Array.isArray(rpt.data)) setRemoteReported(rpt.data);
+      })
+      .finally(() => {
+        if (active) setLoadingSafety(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allLocalPool = useMemo(() => {
+    const map = new Map();
+    [...CANDIDATE_PROFILES, ...remoteCandidates].forEach((p) => {
+      if (p?.id) map.set(p.id, p);
+    });
+    return map;
+  }, [remoteCandidates]);
+
+  const blockedProfiles = useMemo(() => {
+    if (!ENV.USE_MOCK_API && remoteBlocked.length > 0) {
+      return remoteBlocked.filter((p) => blockedIds.includes(p.id) || remoteBlocked.some((r) => r.id === p.id));
+    }
+    return blockedIds.map((id) => allLocalPool.get(id) || { id, name: 'Blocked Member', city: 'thelaventra' });
+  }, [remoteBlocked, blockedIds, allLocalPool]);
+
+  const reportedProfiles = useMemo(() => {
+    if (!ENV.USE_MOCK_API && remoteReported.length > 0) {
+      return remoteReported;
+    }
+    return reportedIds.map((id) => ({
+      ...(allLocalPool.get(id) || { id, name: 'Reported Member', city: 'thelaventra' }),
+      reportReason: 'Reported',
+    }));
+  }, [remoteReported, reportedIds, allLocalPool]);
 
   const renderToggleRow = (label, subtitle, value, onChange) => (
     <View
@@ -227,6 +285,166 @@ export default function SettingsScreen() {
           undefined,
           notificationPrefs.profileViews,
           (v) => updateNotificationPrefs({ profileViews: v }),
+        )}
+      </View>
+
+      {/* Blocked & Reported Profiles */}
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: 18,
+          padding: 16,
+          borderWidth: 1,
+          borderColor: colors.border,
+          marginBottom: 12,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 6,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Shield size={17} color={colors.rose} />
+            <SaathText variant="h3">Blocked & Reported</SaathText>
+          </View>
+          <SaathText variant="caption" color={colors.muted}>
+            {loadingSafety ? 'Loading...' : `${blockedProfiles.length} blocked · ${reportedProfiles.length} reported`}
+          </SaathText>
+        </View>
+        <SaathText variant="caption" style={{ marginBottom: 12 }}>
+          Profiles you have blocked or reported are listed here. You can unblock profiles anytime.
+        </SaathText>
+
+        {/* Blocked Sub-section */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+          <Ban size={13} color={colors.rose} />
+          <SaathText variant="bodySemibold" style={{ fontSize: 13 }}>
+            Blocked Profiles ({blockedProfiles.length})
+          </SaathText>
+        </View>
+        {blockedProfiles.length === 0 ? (
+          <SaathText variant="caption" color={colors.muted} style={{ marginBottom: 12 }}>
+            No blocked profiles.
+          </SaathText>
+        ) : (
+          <View style={{ gap: 8, marginBottom: 14 }}>
+            {blockedProfiles.map((p) => (
+              <View
+                key={`blk_${p.id}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 10,
+                  borderRadius: 14,
+                  backgroundColor: colors.bg,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  gap: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <SaathImage
+                    source={p.photo || p.photos?.[0]}
+                    fallbackName={p.name}
+                    accentColor={p.accentColor}
+                    initialsSize={14}
+                    style={{ width: 38, height: 38, borderRadius: 19 }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <SaathText variant="bodySemibold" numberOfLines={1}>
+                      {p.name}{p.age ? `, ${p.age}` : ''}
+                    </SaathText>
+                    <SaathText variant="caption" numberOfLines={1}>
+                      {p.city || 'Member'}
+                    </SaathText>
+                  </View>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    unblockProfile(p.id);
+                    setRemoteBlocked((prev) => prev.filter((item) => item.id !== p.id));
+                  }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 99,
+                    backgroundColor: colors.roseSoft,
+                  }}
+                >
+                  <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
+                    Unblock
+                  </SaathText>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Reported Sub-section */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+          <Flag size={13} color="#D97706" />
+          <SaathText variant="bodySemibold" style={{ fontSize: 13 }}>
+            Reported Profiles ({reportedProfiles.length})
+          </SaathText>
+        </View>
+        {reportedProfiles.length === 0 ? (
+          <SaathText variant="caption" color={colors.muted}>
+            No reported profiles.
+          </SaathText>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {reportedProfiles.map((p) => (
+              <View
+                key={`rpt_${p.id}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 10,
+                  borderRadius: 14,
+                  backgroundColor: colors.bg,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  gap: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <SaathImage
+                    source={p.photo || p.photos?.[0]}
+                    fallbackName={p.name}
+                    accentColor={p.accentColor}
+                    initialsSize={14}
+                    style={{ width: 38, height: 38, borderRadius: 19 }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <SaathText variant="bodySemibold" numberOfLines={1}>
+                      {p.name}{p.age ? `, ${p.age}` : ''}
+                    </SaathText>
+                    <SaathText variant="caption" numberOfLines={1}>
+                      {p.reportReason || 'Reported'}
+                    </SaathText>
+                  </View>
+                </View>
+                <View
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: 99,
+                    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                  }}
+                >
+                  <SaathText variant="caption" color="#B45309" style={{ fontWeight: '700' }}>
+                    Reported
+                  </SaathText>
+                </View>
+              </View>
+            ))}
+          </View>
         )}
       </View>
 

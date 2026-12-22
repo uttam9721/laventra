@@ -36,6 +36,7 @@ export default function MembershipScreen() {
   const [checkoutSheet, setCheckoutSheet] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [billing, setBilling] = useState('monthly');
 
   const requestCancelMembership = () => {
     Alert.alert(
@@ -108,7 +109,7 @@ export default function MembershipScreen() {
 
     setProcessingTier(plan.id);
     try {
-      const intentRes = await subscriptionService.createPaymentIntent(plan.id);
+      const intentRes = await subscriptionService.createPaymentIntent(plan.id, billing);
       if (!intentRes?.success || !intentRes.data) {
         showToast(intentRes?.error?.message || 'Unable to start Stripe checkout');
         return;
@@ -197,7 +198,7 @@ export default function MembershipScreen() {
         >
           <ArrowLeft size={20} color={colors.purple} />
         </Pressable>
-        <SaathText variant="h1">Laventra Membership</SaathText>
+        <SaathText variant="h1">thelaventra Membership</SaathText>
       </View>
 
       <LinearGradient
@@ -242,12 +243,73 @@ export default function MembershipScreen() {
         </SaathText>
       </View>
 
+      {/* Billing Cycle Toggle (Weekly / Monthly / Annual) */}
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: colors.surface,
+          borderRadius: 16,
+          padding: 4,
+          marginBottom: 14,
+          borderWidth: 1,
+          borderColor: colors.border,
+          gap: 4,
+        }}
+      >
+        {[
+          { id: 'weekly', label: 'Weekly' },
+          { id: 'monthly', label: 'Monthly' },
+          { id: 'annual', label: 'Annual (20% off)' },
+        ].map((opt) => {
+          const active = billing === opt.id;
+          return (
+            <Pressable
+              key={opt.id}
+              onPress={() => setBilling(opt.id)}
+              style={{
+                flex: 1,
+                paddingVertical: 9,
+                borderRadius: 12,
+                alignItems: 'center',
+                backgroundColor: active ? colors.rose : 'transparent',
+              }}
+            >
+              <SaathText
+                variant="caption"
+                color={active ? '#FFFFFF' : colors.text}
+                style={{ fontWeight: '700' }}
+              >
+                {opt.label}
+              </SaathText>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {plans.map((plan) => {
         const isCurrent = currentTier === plan.id;
         const hasPaidPlan = currentTier !== 'free';
         const blockedByActivePlan = hasPaidPlan && !isCurrent && plan.id !== 'free';
         const checkoutBusy = processingTier !== null;
         const planActionDisabled = isCurrent || blockedByActivePlan || checkoutBusy;
+        const monthly = plan.priceMonthlyInr ?? 0;
+        const displayPrice =
+          monthly <= 0
+            ? 0
+            : billing === 'weekly'
+              ? (plan.priceWeeklyInr ?? Math.max(1, Math.round(monthly * 0.35)))
+              : billing === 'annual'
+                ? Math.round(monthly * 0.8) * 12
+                : monthly;
+        const displayPriceLabel = `₹${displayPrice}`;
+        const displayDurationLabel =
+          monthly <= 0
+            ? plan.durationLabel
+            : billing === 'weekly'
+              ? 'per week'
+              : billing === 'annual'
+                ? 'per year'
+                : 'per month';
         return (
           <View
             key={plan.id}
@@ -274,9 +336,9 @@ export default function MembershipScreen() {
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <SaathText variant="h1" color={colors.rose}>
-                  {plan.priceLabel}
+                  {displayPriceLabel}
                 </SaathText>
-                <SaathText variant="caption">{plan.durationLabel}</SaathText>
+                <SaathText variant="caption">{displayDurationLabel}</SaathText>
               </View>
             </View>
 
@@ -322,7 +384,7 @@ export default function MembershipScreen() {
                     : hasPaidPlan && plan.id === 'free'
                       ? 'Cancel current plan'
                       : plan.priceMonthlyInr > 0
-                        ? `Pay ${plan.priceLabel} via Stripe`
+                        ? `Pay ${displayPriceLabel} via Stripe`
                         : 'Switch to Free'
               }
               variant={planActionDisabled ? 'muted' : plan.id === 'gold' ? 'gold' : 'primary'}

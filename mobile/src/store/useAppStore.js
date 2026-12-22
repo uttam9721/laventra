@@ -377,6 +377,15 @@ export const useAppStore = create((set, get) => ({
     matchService.blockProfileRemote(profileId).catch(() => {});
   },
 
+  unblockProfile: (profileId) => {
+    set({
+      blockedIds: get().blockedIds.filter((id) => id !== profileId),
+      toastMessage: 'Profile unblocked',
+    });
+    persistState(get());
+    matchService.unblockProfileRemote(profileId).catch(() => {});
+  },
+
   reportProfile: (profileId, reason) => {
     const current = get().reportedIds;
     set({
@@ -594,7 +603,7 @@ export const useAppStore = create((set, get) => ({
       ];
       if (get().notificationPrefs.pushEnabled && get().notificationPrefs.acceptedInterests) {
         notificationService.scheduleDemoLocalNotification(
-          'Laventra Match Connected',
+          'thelaventra Match Connected',
           'You can now message each other in Inbox.',
         );
       }
@@ -627,7 +636,7 @@ export const useAppStore = create((set, get) => ({
           id: `intro_${Date.now()}`,
           threadId,
           sender: 'them',
-          text: 'Hello! Glad to connect on Laventra. Feel free to start the conversation.',
+          text: 'Hello! Glad to connect on thelaventra. Feel free to start the conversation.',
           createdAt: now,
           read: true,
         },

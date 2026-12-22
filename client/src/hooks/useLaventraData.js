@@ -330,10 +330,12 @@ export function usePlansQuery() {
       const list = extractArray(res, ['plans']);
       return list.map((plan) => {
         const monthly = plan.monthly ?? plan.priceMonthlyInr ?? 0;
+        const weekly = plan.weekly ?? plan.priceWeeklyInr ?? (monthly > 0 ? Math.max(1, Math.round(monthly * 0.35)) : 0);
         const annual = plan.annual ?? Math.round(monthly * 0.8);
         return {
           ...plan,
           subtitle: plan.subtitle || plan.tagline || '',
+          weekly,
           monthly,
           annual,
           highlight: plan.highlight ?? plan.id === 'gold',

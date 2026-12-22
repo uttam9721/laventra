@@ -25,7 +25,7 @@ import {
   IndianRupee,
   ChevronLeft,
   ChevronRight,
-  Star,
+  Sparkles,
 } from 'lucide-react';
 import ProfileImage from './ProfileImage';
 
@@ -295,8 +295,10 @@ export default function ProfileDetailPage({
             <button
               type="button"
               onClick={() => onToggleLike(p.id)}
-              className={`py-3 px-4 rounded-2xl btn-secondary text-sm font-bold flex items-center justify-center gap-2 ${
-                p.liked ? 'text-red-500 border-red-200 bg-red-50/70' : ''
+              className={`py-3 px-4 rounded-2xl border-0 text-sm font-bold flex items-center justify-center gap-2 transition ${
+                p.liked
+                  ? 'bg-red-500/15 text-red-500'
+                  : 'surface-subtle hover:bg-red-500/10'
               }`}
             >
               <Heart
@@ -316,9 +318,9 @@ export default function ProfileDetailPage({
                 if (!p.liked) onToggleLike(p.id);
                 if (profileStatus === 'none') onSendInterest(p.id);
               }}
-              className="py-3 px-4 rounded-2xl btn-gold text-sm font-bold flex items-center justify-center gap-2"
+              className="py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-rose-500 to-pink-600 text-white shadow-md hover:brightness-105 transition text-sm font-bold flex items-center justify-center gap-2"
             >
-              <Star className="w-4 h-4 fill-current" />
+              <Sparkles className="w-4 h-4" />
               <span>Super Like</span>
             </button>
             <button

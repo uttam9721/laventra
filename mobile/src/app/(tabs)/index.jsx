@@ -50,12 +50,11 @@ export default function HomeDiscoverScreen() {
   );
 
   const userCityLower = String(userProfile.city || '').trim().toLowerCase();
-  const quickFilters = useMemo(() => {
-    const base = ['All'];
-    if (userCityLower) base.push('Near Me');
-    base.push('Hindu', 'Sikh', 'Muslim');
-    return base;
-  }, [userCityLower]);
+  const userStateLower = String(userProfile.state || '').trim().toLowerCase();
+  const quickFilters = useMemo(
+    () => ['All', 'Near Me', 'Hindu', 'Sikh', 'Muslim'],
+    [],
+  );
 
   const matches = useMemo(() => {
     const baseList =
@@ -69,16 +68,25 @@ export default function HomeDiscoverScreen() {
       if (shortlistedIds.includes(p.id) || sentIds.has(p.id)) {
         return false;
       }
-      if (quickFilter === 'Near Me' && userCityLower) {
+      if (quickFilter === 'Near Me') {
+        if (p.sameLocation) return true;
         const candCity = String(p.city || '').trim().toLowerCase();
-        return candCity === userCityLower || candCity.includes(userCityLower);
+        const candState = String(p.state || '').trim().toLowerCase();
+        const cityHit =
+          Boolean(userCityLower && candCity) &&
+          (candCity === userCityLower ||
+            candCity.includes(userCityLower) ||
+            userCityLower.includes(candCity));
+        const stateHit =
+          Boolean(userStateLower && candState) && candState === userStateLower;
+        return cityHit || stateHit;
       }
-      if (quickFilter !== 'All' && quickFilter !== 'Near Me') {
+      if (quickFilter !== 'All') {
         return String(p.religion || '').toLowerCase() === quickFilter.toLowerCase();
       }
       return true;
     });
-  }, [remoteCandidates, userProfile, skippedIds, blockedIds, shortlistedIds, sentIds, quickFilter, userCityLower]);
+  }, [remoteCandidates, userProfile, skippedIds, blockedIds, shortlistedIds, sentIds, quickFilter, userCityLower, userStateLower]);
 
   const activeProfile = matches[0] || null;
   const nextProfile = matches[1] || null;
@@ -258,7 +266,12 @@ export default function HomeDiscoverScreen() {
             return (
               <Pressable
                 key={label}
-                onPress={() => setQuickFilter(label)}
+                onPress={() => {
+                  if (label === 'Near Me' && !userCityLower && !userStateLower) {
+                    showToast('Set your city or state in Profile to see nearby matches');
+                  }
+                  setQuickFilter(label);
+                }}
                 style={{
                   paddingHorizontal: 13,
                   paddingVertical: 6,

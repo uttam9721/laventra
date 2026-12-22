@@ -13,7 +13,6 @@ import {
   MessageCircle,
   ChevronDown,
   Smartphone,
-  Star,
 } from 'lucide-react';
 import {
   IMG_GREEN,
@@ -52,6 +51,7 @@ export default function HomePage({
   onOpenInfoModal,
   onShowToast,
   user,
+  searchQuery = '',
 }) {
   const { t } = useLanguage();
   const [heroReligion, setHeroReligion] = useState('All');
@@ -88,12 +88,30 @@ export default function HomePage({
       String(item.profileId || item.id || item._id || '')
     )
   );
-  const q = search.trim().toLowerCase();
+  const q = (searchQuery || search).trim().toLowerCase();
+  const userCityLower = String(user?.city || '').trim().toLowerCase();
+  const userStateLower = String(user?.state || '').trim().toLowerCase();
+  const filterChips = ['All', 'Near Me', ...COMMUNITIES.filter((c) => c !== 'All')];
   const filteredProfiles = profiles.filter((p) => {
     if (isAuthenticated && (p.liked || p.isShortlisted || sentProfileIds.has(String(p.id)))) {
       return false;
     }
-    if (community !== 'All' && p.religion !== community) return false;
+    if (community === 'Near Me') {
+      if (!p.sameLocation) {
+        const candCity = String(p.city || '').trim().toLowerCase();
+        const candState = String(p.state || '').trim().toLowerCase();
+        const cityHit =
+          Boolean(userCityLower && candCity) &&
+          (candCity === userCityLower ||
+            candCity.includes(userCityLower) ||
+            userCityLower.includes(candCity));
+        const stateHit =
+          Boolean(userStateLower && candState) && candState === userStateLower;
+        if (!cityHit && !stateHit) return false;
+      }
+    } else if (community !== 'All' && p.religion !== community) {
+      return false;
+    }
     if (
       q &&
       !`${p.name} ${p.city} ${p.profession} ${p.community} ${p.religion}`
@@ -114,7 +132,6 @@ export default function HomePage({
   };
 
   useEffect(() => {
-    if (isAuthenticated) return;
     const el = loadMoreRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
@@ -130,14 +147,14 @@ export default function HomePage({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [isAuthenticated, visibleCount, filteredProfiles.length, hasMoreProfiles, onLoadMoreProfiles, isFetchingMore]);
+  }, [visibleCount, filteredProfiles.length, hasMoreProfiles, onLoadMoreProfiles, isFetchingMore]);
 
   const displayedProfiles = filteredProfiles.slice(0, visibleCount);
 
   if (isAuthenticated) {
   return (
       <div className="flex-1 flex flex-col">
-        <div className={`max-w-7xl w-full mx-auto px-4 sm:px-6 ${isAuthenticated ? 'pt-16 lg:py-9' : 'py-6 sm:py-9'} space-y-8 animate-fade-up`}>
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 animate-fade-up">
           {/* MEMBER DASHBOARD HEADER */}
           <section className="relative isolate overflow-hidden brand-gradient rounded-[32px] p-6 sm:p-8 lg:p-10 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-7 shadow-xl">
             <div aria-hidden="true" className="absolute -right-20 -top-24 w-72 h-72 rounded-full bg-amber-300/10 blur-2xl" />
@@ -249,11 +266,16 @@ export default function HomePage({
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {COMMUNITIES.map((c) => (
+                  {filterChips.map((c) => (
                     <button
                       key={c}
                       type="button"
-                      onClick={() => setCommunity(c)}
+                      onClick={() => {
+                        if (c === 'Near Me' && !userCityLower && !userStateLower) {
+                          onShowToast?.('Add your city in Profile to filter Near Me matches', 'info');
+                        }
+                        setCommunity(c);
+                      }}
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${
                         community === c ? 'btn-primary' : 'btn-secondary'
                       }`}
@@ -288,7 +310,7 @@ export default function HomePage({
                   </button>
                 </div>
               ) : (
-                filteredProfiles.slice(0, 6).map((p) => {
+                displayedProfiles.map((p) => {
                   const isMutual = interests.mutual?.some((item) => String(item.profileId || item.id) === String(p.id));
                   const hasSentInterest = interests.sent?.some((item) => String(item.profileId || item.id) === String(p.id));
                   const status = isMutual ? 'mutual' : hasSentInterest ? 'sent' : p.status;
@@ -356,8 +378,10 @@ export default function HomePage({
                             onToggleLike(p.id);
                           }}
                           title={p.liked ? 'Unlike Profile' : 'Like Profile'}
-                          className={`px-2.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1 ${
-                            p.liked ? 'text-red-500 border-red-200 bg-red-50/70' : ''
+                          className={`px-2.5 py-2.5 rounded-xl border-0 text-xs font-semibold flex items-center gap-1 transition ${
+                            p.liked
+                              ? 'bg-red-500/15 text-red-500'
+                              : 'surface-subtle hover:bg-red-500/10'
                           }`}
                         >
                           <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-red-500 text-red-500' : ''}`} />
@@ -375,9 +399,9 @@ export default function HomePage({
                             if (status === 'none') onSendInterest(p.id);
                           }}
                           title="Super Like"
-                          className="px-2.5 py-2.5 rounded-xl btn-gold text-xs font-semibold flex items-center gap-1"
+                          className="px-2.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-rose-500 to-pink-600 text-white shadow-sm hover:brightness-105 transition text-xs font-semibold flex items-center gap-1"
                         >
-                          <Star className="w-3.5 h-3.5 fill-current" />
+                          <Sparkles className="w-3.5 h-3.5" />
                           <span>Super</span>
                         </button>
                         <button
@@ -428,25 +452,11 @@ export default function HomePage({
             </div>
 
             {(visibleCount < filteredProfiles.length || hasMoreProfiles || isFetchingMore) && (
-              <div ref={loadMoreRef} className="mt-8 flex justify-center">
-                {isFetchingMore ? (
+              <div ref={loadMoreRef} className="mt-6 min-h-[24px] flex justify-center">
+                {isFetchingMore && (
                   <span className="px-4 py-2 rounded-full surface-subtle text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                     Loading more matches...
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (visibleCount < filteredProfiles.length) {
-                        setVisibleCount((prev) => prev + 20);
-                      } else if (onLoadMoreProfiles) {
-                        onLoadMoreProfiles();
-                      }
-                    }}
-                    className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
-                  >
-                    Load More Profiles
-                  </button>
                 )}
               </div>
             )}
@@ -986,11 +996,16 @@ export default function HomePage({
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {COMMUNITIES.map((c) => (
+                  {filterChips.map((c) => (
                     <button
                       key={c}
                       type="button"
-                      onClick={() => setCommunity(c)}
+                      onClick={() => {
+                        if (c === 'Near Me' && !userCityLower && !userStateLower) {
+                          onShowToast?.('Add your city in Profile to filter Near Me matches', 'info');
+                        }
+                        setCommunity(c);
+                      }}
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${community === c ? 'btn-primary' : 'btn-secondary'
                         }`}
                     >
@@ -1134,25 +1149,11 @@ export default function HomePage({
             </div>
 
             {(visibleCount < filteredProfiles.length || hasMoreProfiles || isFetchingMore) && (
-              <div ref={loadMoreRef} className="mt-8 flex justify-center">
-                {isFetchingMore ? (
+              <div ref={loadMoreRef} className="mt-6 min-h-[24px] flex justify-center">
+                {isFetchingMore && (
                   <span className="px-4 py-2 rounded-full surface-subtle text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                     Loading more matches...
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (visibleCount < filteredProfiles.length) {
-                        setVisibleCount((prev) => prev + 20);
-                      } else if (onLoadMoreProfiles) {
-                        onLoadMoreProfiles();
-                      }
-                    }}
-                    className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
-                  >
-                    Load More Profiles
-                  </button>
                 )}
               </div>
             )}
@@ -1171,6 +1172,14 @@ export default function HomePage({
               {t('choosePlan')}
             </h2>
             <div className="inline-flex items-center p-1 rounded-2xl surface-subtle mt-2">
+              <button
+                type="button"
+                onClick={() => setBilling('weekly')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold ${billing === 'weekly' ? 'btn-primary' : ''
+                  }`}
+              >
+                Weekly
+              </button>
               <button
                 type="button"
                 onClick={() => setBilling('monthly')}
@@ -1223,7 +1232,12 @@ export default function HomePage({
               </div>
             ) : (
               plans.map((plan) => {
-              const price = billing === 'annual' ? plan.annual : plan.monthly;
+              const price =
+                billing === 'weekly'
+                  ? (plan.weekly ?? (plan.monthly > 0 ? Math.max(1, Math.round(plan.monthly * 0.35)) : 0))
+                  : billing === 'annual'
+                    ? plan.annual
+                    : plan.monthly;
               const isActive =
                 normalizedUserPlan ===
                 String(plan.id || '').toLowerCase();
@@ -1268,7 +1282,7 @@ export default function HomePage({
                         className="text-[10px]"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {price === 0 ? 'Forever' : '/mo'}
+                        {price === 0 ? 'Forever' : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
                       </div>
                     </div>
                   </div>
@@ -1283,7 +1297,7 @@ export default function HomePage({
                   <button
                     type="button"
                     disabled={isPlanActionDisabled}
-                    onClick={() => onOpenPlanModal(plan.id)}
+                    onClick={() => onOpenPlanModal(plan.id, billing)}
                     className={`mt-5 w-full py-2.5 rounded-xl ${isPlanActionDisabled
                       ? 'surface-subtle opacity-80'
                       : plan.highlight
