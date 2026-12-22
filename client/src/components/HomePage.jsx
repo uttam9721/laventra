@@ -17,6 +17,8 @@ import {
   Info,
   SlidersHorizontal,
   Bell,
+  Home,
+  User,
 } from 'lucide-react';
 import {
   IMG_GREEN,
@@ -26,6 +28,7 @@ import {
 } from '../data/laventraData';
 import { useLanguage } from '../context/LanguageContext';
 import ProfileImage from './ProfileImage';
+import LaventraLogoMark from './LaventraLogoMark';
 
 const COMMUNITIES = ['All', 'Hindu', 'Sikh', 'Muslim'];
 
@@ -167,7 +170,7 @@ export default function HomePage({
   const nextMobileProfile = filteredProfiles[1] || null;
 
   if (isAuthenticated) {
-  return (
+    return (
       <div className="flex-1 flex flex-col">
         <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-20 md:py-8 space-y-4 md:space-y-8 animate-fade-up">
           {/* MOBILE APP-STYLE SWIPE VIEW (< md) */}
@@ -203,9 +206,8 @@ export default function HomePage({
                         }
                         setCommunity(c);
                       }}
-                      className={`px-4 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${
-                        active ? 'btn-primary' : 'surface-card border'
-                      }`}
+                      className={`px-4 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${active ? 'btn-primary' : 'surface-card border'
+                        }`}
                     >
                       {c === 'Near Me' ? 'Near me' : c}
                     </button>
@@ -215,9 +217,8 @@ export default function HomePage({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
-                  mobileFiltersOpen ? 'btn-primary' : 'surface-card'
-                }`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${mobileFiltersOpen ? 'btn-primary' : 'surface-card'
+                  }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>Filters</span>
@@ -231,9 +232,8 @@ export default function HomePage({
                     key={c}
                     type="button"
                     onClick={() => setCommunity(c)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
-                      community === c ? 'btn-primary' : 'surface-card'
-                    }`}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${community === c ? 'btn-primary' : 'surface-card'
+                      }`}
                   >
                     {c}
                   </button>
@@ -551,9 +551,8 @@ export default function HomePage({
                         }
                         setCommunity(c);
                       }}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${
-                        community === c ? 'btn-primary' : 'btn-secondary'
-                      }`}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${community === c ? 'btn-primary' : 'btn-secondary'
+                        }`}
                     >
                       {c}
                     </button>
@@ -589,138 +588,136 @@ export default function HomePage({
                   const isMutual = interests.mutual?.some((item) => String(item.profileId || item.id) === String(p.id));
                   const hasSentInterest = interests.sent?.some((item) => String(item.profileId || item.id) === String(p.id));
                   const status = isMutual ? 'mutual' : hasSentInterest ? 'sent' : p.status;
-  return (
-                  <article
-                    key={p.id}
-                    onClick={() => onOpenDetail(p.id)}
-                    className="surface-card rounded-3xl overflow-hidden flex flex-col group hover:-translate-y-1 transition cursor-pointer"
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <ProfileImage
-                        src={p.photo}
-                        alt={p.name}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
-                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
-                        <BadgeCheck className="w-3.5 h-3.5" /> Verified
-                      </span>
-                      <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold badge-match">
-                        ✦ {p.match}% Match
-                      </span>
-                      {p.online && (
-                        <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-[11px] bg-black/65 text-emerald-300 font-medium">
-                          ● Online
+                  return (
+                    <article
+                      key={p.id}
+                      onClick={() => onOpenDetail(p.id)}
+                      className="surface-card rounded-3xl overflow-hidden flex flex-col group hover:-translate-y-1 transition cursor-pointer"
+                    >
+                      <div className="relative aspect-[4/3] overflow-hidden">
+                        <ProfileImage
+                          src={p.photo}
+                          alt={p.name}
+                          className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
+                        <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
+                          <BadgeCheck className="w-3.5 h-3.5" /> Verified
                         </span>
-                      )}
-                    </div>
-                    <div className="p-5 flex-1 flex flex-col">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="font-serif-brand text-xl font-bold group-hover:text-pink-600 transition">
-                            {p.name}, {p.age}
-                          </h3>
-                          <div
-                            className="text-xs font-medium mt-0.5"
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            {p.religion} · {p.community}
+                        <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold badge-match">
+                          ✦ {p.match}% Match
+                        </span>
+                        {p.online && (
+                          <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-[11px] bg-black/65 text-emerald-300 font-medium">
+                            ● Online
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-5 flex-1 flex flex-col">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="font-serif-brand text-xl font-bold group-hover:text-pink-600 transition">
+                              {p.name}, {p.age}
+                            </h3>
+                            <div
+                              className="text-xs font-medium mt-0.5"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              {p.religion} · {p.community}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div
-                        className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        <span>📍 {p.city}</span>
-                        <span>📏 {p.height}</span>
-                        <span>💼 {p.profession}</span>
-                      </div>
-                      <p
-                        className="mt-3 text-xs sm:text-sm leading-relaxed line-clamp-2 flex-1"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        {p.bio}
-                      </p>
-                      <div
-                        className="mt-4 pt-3 border-t flex flex-wrap items-center gap-1.5"
-                        style={{ borderColor: 'var(--border-soft)' }}
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleLike(p.id);
-                          }}
-                          title={p.liked ? 'Unlike Profile' : 'Like Profile'}
-                          className={`px-2.5 py-2.5 rounded-xl border-0 text-xs font-semibold flex items-center gap-1 transition ${
-                            p.liked
+                        <div
+                          className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          <span>📍 {p.city}</span>
+                          <span>📏 {p.height}</span>
+                          <span>💼 {p.profession}</span>
+                        </div>
+                        <p
+                          className="mt-3 text-xs sm:text-sm leading-relaxed line-clamp-2 flex-1"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {p.bio}
+                        </p>
+                        <div
+                          className="mt-4 pt-3 border-t flex flex-wrap items-center gap-1.5"
+                          style={{ borderColor: 'var(--border-soft)' }}
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleLike(p.id);
+                            }}
+                            title={p.liked ? 'Unlike Profile' : 'Like Profile'}
+                            className={`px-2.5 py-2.5 rounded-xl border-0 text-xs font-semibold flex items-center gap-1 transition ${p.liked
                               ? 'bg-red-500/15 text-red-500'
                               : 'surface-subtle hover:bg-red-500/10'
-                          }`}
-                        >
-                          <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-red-500 text-red-500' : ''}`} />
-                          <span>{p.liked ? 'Liked' : 'Like'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onSuperLike) {
-                              onSuperLike(p);
-                              return;
-                            }
-                            if (!p.liked) onToggleLike(p.id);
-                            if (status === 'none') onSendInterest(p.id);
-                          }}
-                          title="Super Like"
-                          className="px-2.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-rose-500 to-pink-600 text-white shadow-sm hover:brightness-105 transition text-xs font-semibold flex items-center gap-1"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Super</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenChat(p.id);
-                          }}
-                          title="Chat"
-                          className="px-2.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          <span>Chat</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (status === 'mutual') onOpenChat(p.id);
-                            else onSendInterest(p.id);
-                          }}
-                          className={`flex-1 min-w-[110px] py-2.5 rounded-xl ${
-                            status !== 'none'
+                              }`}
+                          >
+                            <Heart className={`w-3.5 h-3.5 ${p.liked ? 'fill-red-500 text-red-500' : ''}`} />
+                            <span>{p.liked ? 'Liked' : 'Like'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (onSuperLike) {
+                                onSuperLike(p);
+                                return;
+                              }
+                              if (!p.liked) onToggleLike(p.id);
+                              if (status === 'none') onSendInterest(p.id);
+                            }}
+                            title="Super Like"
+                            className="px-2.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-rose-500 to-pink-600 text-white shadow-sm hover:brightness-105 transition text-xs font-semibold flex items-center gap-1"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Super</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenChat(p.id);
+                            }}
+                            title="Chat"
+                            className="px-2.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>Chat</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (status === 'mutual') onOpenChat(p.id);
+                              else onSendInterest(p.id);
+                            }}
+                            className={`flex-1 min-w-[110px] py-2.5 rounded-xl ${status !== 'none'
                               ? 'surface-subtle opacity-80'
                               : 'btn-primary'
-                          } text-xs font-semibold flex items-center justify-center gap-1.5`}
-                        >
-                          {status === 'mutual' ? (
-                            <>
-                              <MessageCircle className="w-3.5 h-3.5" /> Mutual Match
-                            </>
-                          ) : status === 'sent' ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" /> Interest Sent
-                            </>
-                          ) : (
-                            <>
-                              <Send className="w-3.5 h-3.5" /> Send Interest
-                            </>
-                          )}
-                        </button>
+                              } text-xs font-semibold flex items-center justify-center gap-1.5`}
+                          >
+                            {status === 'mutual' ? (
+                              <>
+                                <MessageCircle className="w-3.5 h-3.5" /> Mutual Match
+                              </>
+                            ) : status === 'sent' ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" /> Interest Sent
+                              </>
+                            ) : (
+                              <>
+                                <Send className="w-3.5 h-3.5" /> Send Interest
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </article>
+                    </article>
                   );
                 })
               )}
@@ -1003,52 +1000,402 @@ export default function HomePage({
         </div>
       </section>
 
+      {/* ALTERNATING FEATURE SHOWCASE */}
+      <section className="py-16 sm:py-24 space-y-24 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-24">
+          {/* 1. Complete Privacy */}
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <h2 className="font-serif-brand text-3xl sm:text-4xl font-bold">
+                {t('privacyTitle')}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {t('privacyDesc')}
+              </p>
+            </div>
+            <div className="lg:col-span-7 flex justify-center py-4">
+              <div className="flex items-center justify-center w-full max-w-[560px]">
+                {/* Left Rose-Gold iPhone */}
+                <div className="w-[195px] sm:w-[245px] rounded-[38px] sm:rounded-[44px] bg-gradient-to-b from-[#E8C5B5] via-[#D8AE9E] to-[#C29484] p-[4px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.38)] -mr-5 sm:-mr-7 mt-4 animate-float-slow">
+                  <div className="rounded-[34px] sm:rounded-[40px] bg-white text-slate-900 p-3 sm:p-3.5 min-h-[370px] sm:min-h-[450px] flex flex-col">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2 mb-1.5">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="text-xs font-serif-brand font-bold text-center text-[#8B154A] mb-1.5">
+                      thelaventra
+                    </div>
+                    <div className="flex justify-around text-[9px] font-semibold border-b border-slate-100 pb-1.5 mb-2 text-slate-400">
+                      <span className="text-[#8B154A] border-b border-[#8B154A] pb-0.5">Liked you •</span>
+                      <span>Visited you</span>
+                      <span>Favourited</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-1.5 mb-2">
+                      <span className="text-xs font-bold">Liked you</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#8B154A] text-white text-[9px] font-bold">24</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 flex-1">
+                      <div className="relative rounded-xl overflow-hidden bg-slate-200">
+                        <img src={IMG_GREEN} alt="" className="w-full h-full object-cover blur-[4px] scale-105" />
+                        <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-900 text-[8px] font-bold flex items-center justify-center">✓</span>
+                        <span className="absolute bottom-1.5 left-1.5 text-[8px] px-1.5 py-0.5 rounded bg-black/65 text-white font-semibold">ID Verified</span>
+                      </div>
+                      <div className="relative rounded-xl overflow-hidden bg-slate-200">
+                        <img src={IMG_PINK} alt="" className="w-full h-full object-cover blur-[4px] scale-105" />
+                        <span className="absolute bottom-1.5 left-1.5 text-[8px] px-1.5 py-0.5 rounded bg-black/65 text-white font-semibold">Verified</span>
+                      </div>
+                      <div className="relative rounded-xl overflow-hidden bg-slate-200">
+                        <img src={IMG_HERO_COUPLE} alt="" className="w-full h-full object-cover blur-[4px] scale-105" />
+                      </div>
+                      <div className="relative rounded-xl overflow-hidden bg-slate-200">
+                        <img src={IMG_GREEN} alt="" className="w-full h-full object-cover object-top blur-[4px] scale-105" />
+                      </div>
+                    </div>
+                    <div className="mt-2 py-2 rounded-full bg-[#8B154A] text-white text-[10px] font-bold text-center shadow">
+                      Unlock with Verification
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2" />
+                  </div>
+                </div>
+
+                {/* Right Titanium-Blue iPhone */}
+                <div className="w-[205px] sm:w-[255px] rounded-[40px] sm:rounded-[46px] bg-gradient-to-b from-[#6B8EC2] via-[#3A5A8C] to-[#1E3356] p-[4px] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.5)] -mt-4 animate-float-reverse z-10">
+                  <div className="relative rounded-[36px] sm:rounded-[42px] bg-gradient-to-b from-[#17284A] via-[#0F1D38] to-[#091224] text-white p-3.5 sm:p-4 min-h-[390px] sm:min-h-[470px] flex flex-col justify-between overflow-hidden">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-3">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 flex items-center justify-center shadow-xl">
+                        <Lock className="w-8 h-8 text-slate-900" />
+                      </div>
+
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="w-8 h-8 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">
+                          <Lock className="w-3.5 h-3.5 text-white" />
+                        </span>
+                        <span className="w-11 h-11 rounded-full bg-blue-500/40 border-2 border-white/60 flex items-center justify-center shadow-lg">
+                          <ShieldCheck className="w-5 h-5 text-white" />
+                        </span>
+                        <span className="w-11 h-11 rounded-full bg-amber-500/30 border-2 border-amber-300/70 flex items-center justify-center shadow-lg">
+                          <BadgeCheck className="w-5 h-5 text-amber-300" />
+                        </span>
+                      </div>
+
+                      <div className="w-full pt-1 space-y-2">
+                        <div className="grid grid-cols-3 gap-1 text-[9px] text-blue-100/90">
+                          <div>
+                            <div className="font-bold text-white">Step 1</div>
+                            <div>ID check</div>
+                          </div>
+                          <div>
+                            <div className="font-bold text-white">Step 2</div>
+                            <div>Selfie</div>
+                          </div>
+                          <div>
+                            <div className="font-bold text-white">Step 3</div>
+                            <div>Unlock</div>
+                          </div>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+                          <div className="w-2/3 h-full rounded-full bg-gradient-to-r from-amber-300 to-blue-300" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="w-16 h-1 rounded-full bg-white/30 mx-auto" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. We Block Screenshotting! */}
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5 lg:order-2 space-y-4">
+              <h2 className="font-serif-brand text-3xl sm:text-4xl font-bold">
+                {t('screenshotTitle')}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {t('screenshotDesc')}
+              </p>
+            </div>
+            <div className="lg:col-span-7 lg:order-1 flex justify-center py-4">
+              <div className="flex items-center justify-center w-full max-w-[560px]">
+                {/* Left Silver iPhone */}
+                <div className="w-[195px] sm:w-[245px] rounded-[38px] sm:rounded-[44px] bg-gradient-to-b from-slate-300 via-slate-400 to-slate-500 p-[4px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.38)] -mr-5 sm:-mr-7 mt-4 animate-float-slow">
+                  <div className="rounded-[34px] sm:rounded-[40px] bg-white text-slate-900 p-3 sm:p-3.5 min-h-[370px] sm:min-h-[450px] flex flex-col">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2 mb-1.5">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="text-xs font-serif-brand font-bold text-center text-[#8B154A] mb-2">
+                      thelaventra
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 flex-1">
+                      <img src={IMG_PINK} alt="" className="rounded-xl w-full h-full object-cover object-top" />
+                      <img src={IMG_HERO_COUPLE} alt="" className="rounded-xl w-full h-full object-cover" />
+                      <img src={IMG_GREEN} alt="" className="rounded-xl w-full h-full object-cover object-top" />
+                      <img src={IMG_PINK} alt="" className="rounded-xl w-full h-full object-cover" />
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2.5" />
+                  </div>
+                </div>
+
+                {/* Right Graphite iPhone */}
+                <div className="w-[205px] sm:w-[255px] rounded-[40px] sm:rounded-[46px] bg-gradient-to-b from-slate-600 via-slate-800 to-slate-950 p-[4px] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.5)] -mt-4 animate-float-reverse z-10">
+                  <div className="rounded-[36px] sm:rounded-[42px] bg-slate-950 text-white p-3.5 sm:p-4 min-h-[390px] sm:min-h-[470px] flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2 mb-2">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="relative flex-1 rounded-3xl overflow-hidden">
+                      <img src={IMG_GREEN} alt="" className="w-full h-full object-cover blur-md opacity-55 scale-105" />
+                      <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center gap-3 bg-black/45">
+                        <div className="w-16 h-16 rounded-full bg-rose-600 flex items-center justify-center shadow-xl border-2 border-white/40">
+                          <ShieldCheck className="w-8 h-8 text-white" />
+                        </div>
+                        <div className="text-base sm:text-lg font-bold">Screenshot Blocked</div>
+                        <div className="text-xs text-white/85 leading-relaxed">
+                          Your photos stay private &amp; protected from unauthorized sharing
+                        </div>
+                      </div>
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-white/30 mx-auto mt-2.5" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Chat Safely & Respectfully */}
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <h2 className="font-serif-brand text-3xl sm:text-4xl font-bold">
+                {t('chatFeatureTitle')}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {t('chatFeatureDesc')}
+              </p>
+            </div>
+            <div className="lg:col-span-7 flex justify-center py-4">
+              <div className="flex items-center justify-center w-full max-w-[560px]">
+                {/* Left Rose-Gold iPhone */}
+                <div className="w-[195px] sm:w-[245px] rounded-[38px] sm:rounded-[44px] bg-gradient-to-b from-[#E8C5B5] via-[#D8AE9E] to-[#C29484] p-[4px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.38)] -mr-5 sm:-mr-7 mt-4 animate-float-slow">
+                  <div className="rounded-[34px] sm:rounded-[40px] bg-white text-slate-900 p-3 sm:p-3.5 min-h-[370px] sm:min-h-[450px] flex flex-col">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2 mb-2">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold mb-3 px-1">Your Chats</div>
+                    <div className="space-y-2.5 text-xs flex-1">
+                      <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-pink-50 border border-pink-100">
+                        <img src={IMG_GREEN} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">Meera Iyer</div>
+                          <div className="text-[10px] text-slate-500 truncate">Namaste! Nice to connect</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50">
+                        <img src={IMG_PINK} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">Ananya Sharma</div>
+                          <div className="text-[10px] text-slate-500 truncate">Looking forward to talking</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50">
+                        <img src={IMG_HERO_COUPLE} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">Rohan &amp; Family</div>
+                          <div className="text-[10px] text-slate-500 truncate">Family intro scheduled</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2" />
+                  </div>
+                </div>
+
+                {/* Right Silver iPhone */}
+                <div className="w-[205px] sm:w-[255px] rounded-[40px] sm:rounded-[46px] bg-gradient-to-b from-slate-300 via-slate-500 to-slate-700 p-[4px] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.45)] -mt-4 animate-float-reverse z-10">
+                  <div className="rounded-[36px] sm:rounded-[42px] bg-white text-slate-900 p-3.5 sm:p-4 min-h-[390px] sm:min-h-[470px] flex flex-col">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2 mb-2">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100">
+                      <img src={IMG_GREEN} alt="" className="w-9 h-9 rounded-full object-cover" />
+                      <div>
+                        <div className="text-xs font-bold">Meera Iyer</div>
+                        <div className="text-[10px] text-emerald-600 font-semibold">● Mutual Match</div>
+                      </div>
+                    </div>
+                    <div className="space-y-2.5 py-4 text-[11px] flex-1">
+                      <div className="bg-slate-100 rounded-2xl rounded-bl-sm px-3 py-2 max-w-[85%] leading-relaxed">
+                        Namaste! Both families liked your profile.
+                      </div>
+                      <div className="bg-[#8B154A] text-white rounded-2xl rounded-br-sm px-3 py-2 max-w-[85%] ml-auto leading-relaxed shadow-sm">
+                        Namaste! Happy to connect respectfully.
+                      </div>
+                      <div className="bg-slate-100 rounded-2xl rounded-bl-sm px-3 py-2 max-w-[80%] leading-relaxed">
+                        Shall we schedule a family call this weekend?
+                      </div>
+                    </div>
+                    <div className="mt-auto px-3 py-2 rounded-full bg-slate-100 text-[10px] text-slate-400">
+                      Write a respectful message...
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2.5" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Verified Profiles */}
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5 lg:order-2 space-y-4">
+              <h2 className="font-serif-brand text-3xl sm:text-4xl font-bold">
+                {t('verifiedTitle')}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {t('verifiedDesc')}
+              </p>
+            </div>
+            <div className="lg:col-span-7 lg:order-1 flex justify-center py-4">
+              <div className="flex items-center justify-center w-full max-w-[560px]">
+                {/* Left Rose-Gold iPhone */}
+                <div className="w-[195px] sm:w-[245px] rounded-[38px] sm:rounded-[44px] bg-gradient-to-b from-[#E8C5B5] via-[#D8AE9E] to-[#C29484] p-[4px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.38)] -mr-5 sm:-mr-7 mt-4 animate-float-slow">
+                  <div className="rounded-[34px] sm:rounded-[40px] bg-white text-slate-900 p-3 sm:p-3.5 min-h-[370px] sm:min-h-[450px] flex flex-col">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2 mb-2">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="relative flex-1 rounded-3xl overflow-hidden">
+                      <img src={IMG_PINK} alt="" className="w-full h-full object-cover object-top" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
+                        <BadgeCheck className="w-3.5 h-3.5" /> Verified
+                      </span>
+                      <div className="absolute bottom-3 left-3 right-3 text-white">
+                        <div className="text-sm font-bold">Ananya, 25</div>
+                        <div className="text-[11px] opacity-90">MBBS · Delhi NCR</div>
+                      </div>
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2.5" />
+                  </div>
+                </div>
+
+                {/* Right Titanium-Blue iPhone */}
+                <div className="w-[205px] sm:w-[255px] rounded-[40px] sm:rounded-[46px] bg-gradient-to-b from-[#6B8EC2] via-[#3A5A8C] to-[#1E3356] p-[4px] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.5)] -mt-4 animate-float-reverse z-10">
+                  <div className="rounded-[36px] sm:rounded-[42px] bg-[#0F172A] text-white p-3.5 sm:p-4 min-h-[390px] sm:min-h-[470px] flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-[9px] font-bold px-2">
+                      <span>9:41</span>
+                      <div className="w-16 h-3.5 rounded-full bg-black" />
+                      <span>5G</span>
+                    </div>
+                    <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4">
+                      <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shadow-lg">
+                        <BadgeCheck className="w-8 h-8 text-emerald-400" />
+                      </div>
+                      <div className="text-base sm:text-lg font-bold">3-Step Verification</div>
+                      <div className="w-full space-y-2.5 text-left text-xs bg-white/5 rounded-3xl p-4 border border-white/10">
+                        <div className="flex items-center justify-between">
+                          <span>1. OTP Mobile Check</span>
+                          <span className="text-emerald-400 font-bold">✓</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>2. Govt ID Check</span>
+                          <span className="text-emerald-400 font-bold">✓</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>3. Live Selfie Match</span>
+                          <span className="text-emerald-400 font-bold">✓</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="w-16 h-1 rounded-full bg-white/30 mx-auto" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* APP PREVIEW / TOUR */}
       <section id="app-preview" className="py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
-            <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified">
-              {t('appTourBadge')}
+            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold badge-verified">
+              {t('appTourBadge')} · Coming Soon
             </span>
-            <h2 className="font-serif-brand text-3xl sm:text-4xl font-bold">
+            <h2 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-[1.15]">
               {t('appTourTitle')}
             </h2>
-            <p className="text-sm sm:text-base" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-sm sm:text-base max-w-lg" style={{ color: 'var(--text-muted)' }}>
               {t('appTourDesc')}
             </p>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-3 max-w-md pt-1">
               {[
-                { key: 'discover', label: '1. Discover' },
-                { key: 'biodata', label: '2. Bio-Data' },
-                { key: 'chat', label: '3. Chat' },
-                { key: 'privacy', label: '4. Theme & Privacy' },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveShowcase(tab.key)}
-                  className={`showcase-tab ${activeShowcase === tab.key ? 'active' : ''
-                    } px-4 py-2 rounded-xl btn-secondary text-xs font-semibold`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+                { key: 'discover', num: '1', label: 'Discover', desc: 'Verified matches picked for you' },
+                { key: 'biodata', num: '2', label: 'Bio-Data', desc: 'Full profile with family details' },
+                { key: 'chat', num: '3', label: 'Chat', desc: 'Respectful, secure conversations' },
+                { key: 'privacy', num: '4', label: 'Theme & Privacy', desc: 'You decide who sees what' },
+              ].map((tab) => {
+                const active = activeShowcase === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveShowcase(tab.key)}
+                    className={`w-full text-left flex items-center gap-3.5 px-4 py-3 rounded-2xl border transition ${
+                      active
+                        ? 'bg-[#8B154A] border-[#8B154A] text-white shadow-lg'
+                        : 'surface-card hover:border-pink-500/40'
+                    }`}
+                  >
+                    <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center shrink-0">
+                      {tab.num}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold leading-tight">{tab.label}</div>
+                      <div
+                        className={`text-xs mt-0.5 ${active ? 'text-pink-100/90' : ''}`}
+                        style={!active ? { color: 'var(--text-muted)' } : undefined}
+                      >
+                        {tab.desc}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="lg:col-span-6 flex justify-center">
-            <div className="w-full max-w-[320px] rounded-[36px] p-3 surface-card border-2">
+            <div className="w-full max-w-[340px] rounded-[44px] p-3 bg-slate-950 border-[6px] border-slate-800 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.5)]">
+              <div className="w-20 h-4 rounded-full bg-black mx-auto mb-2.5" />
               <div
-                className="rounded-[28px] overflow-hidden min-h-[420px] flex flex-col justify-between"
+                className="rounded-[32px] overflow-hidden min-h-[470px] flex flex-col justify-between"
                 style={{ background: 'var(--bg-page)' }}
               >
                 {activeShowcase === 'discover' && (
                   <>
                     <div className="p-4 space-y-3 animate-fade-up">
                       <div className="flex items-center justify-between">
-                        <div className="font-serif-brand font-bold text-base">
-                          Laventra
+                        <div className="flex items-center gap-2">
+                          <LaventraLogoMark className="w-6 h-6 shrink-0" />
+                          <div className="font-serif-brand font-bold text-base">
+                            thelaventra
+                          </div>
                         </div>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold badge-verified">
                           Verified
@@ -1065,15 +1412,28 @@ export default function HomePage({
                             88% Match
                           </span>
                         </div>
-                        <div className="p-3.5 space-y-1.5">
-                          <div className="font-serif-brand font-bold text-base">
-                            Meera Iyer, 26
+                        <div className="p-3.5 space-y-2">
+                          <div>
+                            <div className="font-serif-brand font-bold text-base">
+                              Meera Iyer, 26
+                            </div>
+                            <div
+                              className="text-[11px]"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              Bengaluru · Product Manager · MBA (IIM)
+                            </div>
                           </div>
-                          <div
-                            className="text-[11px]"
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            Bengaluru · Product Manager · MBA (IIM)
+                          <div className="flex items-center justify-center gap-3 pt-1">
+                            <span className="w-9 h-9 rounded-full surface-subtle border flex items-center justify-center">
+                              <X className="w-4 h-4 text-slate-500" />
+                            </span>
+                            <span className="w-10 h-10 rounded-full bg-amber-500/15 border border-amber-400/40 flex items-center justify-center">
+                              <Sparkles className="w-4 h-4 text-amber-500" />
+                            </span>
+                            <span className="w-9 h-9 rounded-full bg-pink-500/15 border border-pink-500/40 flex items-center justify-center">
+                              <Heart className="w-4 h-4 text-pink-500 fill-pink-500" />
+                            </span>
                           </div>
                           <button
                             type="button"
@@ -1082,7 +1442,7 @@ export default function HomePage({
                               else if (profiles[0]?.id) onOpenDetail(profiles[0].id);
                               else onNavigate('matches');
                             }}
-                            className="w-full mt-2 py-2 rounded-xl btn-primary text-[11px] font-semibold"
+                            className="w-full py-2 rounded-xl btn-primary text-[11px] font-semibold"
                           >
                             Open Detail Page
                           </button>
@@ -1090,14 +1450,29 @@ export default function HomePage({
                       </div>
                     </div>
                     <div
-                      className="px-5 py-3 border-t flex justify-between text-[10px] opacity-70"
+                      className="px-4 py-2.5 border-t flex justify-between items-center text-[10px]"
                       style={{ borderColor: 'var(--border-soft)' }}
                     >
-                      <span className="text-pink-600 font-bold">Home</span>
-                      <span>Matches</span>
-                      <span>Liked</span>
-                      <span>Chat</span>
-                      <span>Profile</span>
+                      <span className="flex flex-col items-center gap-0.5 text-pink-600 font-bold">
+                        <Home className="w-4 h-4" />
+                        <span>Home</span>
+                      </span>
+                      <span className="flex flex-col items-center gap-0.5 opacity-70">
+                        <Sparkles className="w-4 h-4" />
+                        <span>Matches</span>
+                      </span>
+                      <span className="flex flex-col items-center gap-0.5 opacity-70">
+                        <Heart className="w-4 h-4" />
+                        <span>Liked</span>
+                      </span>
+                      <span className="flex flex-col items-center gap-0.5 opacity-70">
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Chat</span>
+                      </span>
+                      <span className="flex flex-col items-center gap-0.5 opacity-70">
+                        <User className="w-4 h-4" />
+                        <span>Profile</span>
+                      </span>
                     </div>
                   </>
                 )}
@@ -1507,84 +1882,84 @@ export default function HomePage({
               </div>
             ) : (
               plans.map((plan) => {
-              const price =
-                billing === 'weekly'
-                  ? (plan.weekly ?? (plan.monthly > 0 ? Math.max(1, Math.round(plan.monthly * 0.35)) : 0))
-                  : billing === 'annual'
-                    ? plan.annual
-                    : plan.monthly;
-              const isActive =
-                normalizedUserPlan ===
-                String(plan.id || '').toLowerCase();
-              const blockedByActivePlan = hasPaidPlan && !isActive && plan.id !== 'free';
-              const isPlanActionDisabled = isActive || blockedByActivePlan;
-  return (
-                <div
-                  key={plan.id}
-                  className={`surface-card rounded-3xl p-5 flex flex-col relative ${plan.highlight ? 'ring-2 ring-amber-500' : ''
-                    }`}
-                >
-                  {plan.badge ? (
-                    <span
-                      className={`self-start mb-3 px-3 py-1 rounded-full text-[11px] font-bold ${plan.highlight ? 'btn-gold' : 'badge-verified'
-                        }`}
-                    >
-                      {plan.badge}
-                    </span>
-                  ) : (
-                    <div className="h-6 mb-3" />
-                  )}
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <h3 className="font-serif-brand text-xl font-bold">
-                        {plan.name}
-                      </h3>
-                      <p
-                        className="text-[11px]"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        {plan.subtitle}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <div
-                        className="text-2xl font-bold"
-                        style={{ color: 'var(--brand-primary)' }}
-                      >
-                        ₹{price}
-                      </div>
-                      <div
-                        className="text-[10px]"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        {price === 0 ? 'Forever' : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
-                      </div>
-                    </div>
-                  </div>
-                  <ul className="mt-4 space-y-2 text-xs flex-1">
-                    {(plan.features || []).map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    disabled={isPlanActionDisabled}
-                    onClick={() => onOpenPlanModal(plan.id, billing)}
-                    className={`mt-5 w-full py-2.5 rounded-xl ${isPlanActionDisabled
-                      ? 'surface-subtle opacity-80'
-                      : plan.highlight
-                        ? 'btn-gold'
-                        : 'btn-primary'
-                      } text-xs font-bold`}
+                const price =
+                  billing === 'weekly'
+                    ? (plan.weekly ?? (plan.monthly > 0 ? Math.max(1, Math.round(plan.monthly * 0.35)) : 0))
+                    : billing === 'annual'
+                      ? plan.annual
+                      : plan.monthly;
+                const isActive =
+                  normalizedUserPlan ===
+                  String(plan.id || '').toLowerCase();
+                const blockedByActivePlan = hasPaidPlan && !isActive && plan.id !== 'free';
+                const isPlanActionDisabled = isActive || blockedByActivePlan;
+                return (
+                  <div
+                    key={plan.id}
+                    className={`surface-card rounded-3xl p-5 flex flex-col relative ${plan.highlight ? 'ring-2 ring-amber-500' : ''
+                      }`}
                   >
-                    {isActive ? '✓ Active Plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && plan.id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
-                  </button>
-                </div>
-              );
-            })
+                    {plan.badge ? (
+                      <span
+                        className={`self-start mb-3 px-3 py-1 rounded-full text-[11px] font-bold ${plan.highlight ? 'btn-gold' : 'badge-verified'
+                          }`}
+                      >
+                        {plan.badge}
+                      </span>
+                    ) : (
+                      <div className="h-6 mb-3" />
+                    )}
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div>
+                        <h3 className="font-serif-brand text-xl font-bold">
+                          {plan.name}
+                        </h3>
+                        <p
+                          className="text-[11px]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {plan.subtitle}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div
+                          className="text-2xl font-bold"
+                          style={{ color: 'var(--brand-primary)' }}
+                        >
+                          ₹{price}
+                        </div>
+                        <div
+                          className="text-[10px]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {price === 0 ? 'Forever' : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
+                        </div>
+                      </div>
+                    </div>
+                    <ul className="mt-4 space-y-2 text-xs flex-1">
+                      {(plan.features || []).map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      disabled={isPlanActionDisabled}
+                      onClick={() => onOpenPlanModal(plan.id, billing)}
+                      className={`mt-5 w-full py-2.5 rounded-xl ${isPlanActionDisabled
+                        ? 'surface-subtle opacity-80'
+                        : plan.highlight
+                          ? 'btn-gold'
+                          : 'btn-primary'
+                        } text-xs font-bold`}
+                    >
+                      {isActive ? '✓ Active Plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && plan.id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
+                    </button>
+                  </div>
+                );
+              })
             )}
           </div>
 
@@ -1833,8 +2208,11 @@ export default function HomePage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b" style={{ borderColor: 'var(--border-soft)' }}>
             <div className="space-y-3">
-              <div className="font-serif-brand font-bold text-2xl text-[var(--text-main)]">
-                Laventra
+              <div className="flex items-center gap-2.5">
+                <LaventraLogoMark className="w-8 h-8 shrink-0" />
+                <span className="font-serif-brand font-bold text-2xl text-[var(--text-main)]">
+                  thelaventra
+                </span>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                 Rishta wahi, jo dil se jude. India&apos;s family-first matrimony platform with 100% OTP &amp; ID-verified profiles and zero-spam privacy.
@@ -1896,15 +2274,28 @@ export default function HomePage({
                 <li>
                   <button
                     type="button"
-                    onClick={() =>
-                      onOpenInfoModal(
-                        'Privacy & Safety',
-                        'Laventra hides your mobile number until mutual interest and lets you control photo visibility anytime.'
-                      )
-                    }
+                    onClick={() => onNavigate('privacy')}
                     className="hover:text-pink-600"
                   >
                     Privacy &amp; Safety
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('terms')}
+                    className="hover:text-pink-600"
+                  >
+                    Terms &amp; Conditions
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('refund')}
+                    className="hover:text-pink-600"
+                  >
+                    Refund Policy
                   </button>
                 </li>
                 <li><button type="button" onClick={() => onJump('#faq')} className="hover:text-pink-600">FAQ</button></li>

@@ -25,6 +25,7 @@ import {
   useProfilesQuery,
   useInfiniteProfilesQuery,
   useShortlistQuery,
+  useWhoLikedMeQuery,
   useInterestsQuery,
   useUserQuery,
   useConversationsQuery,
@@ -178,6 +179,7 @@ export default function App() {
       ? infiniteProfilesData.pages.flatMap((page) => page.profiles || [])
       : profiles;
   const { data: shortlist = [] } = useShortlistQuery();
+  const { data: whoLikedMe = [] } = useWhoLikedMeQuery();
   const { data: interests = { mutual: [], received: [], sent: [] } } =
     useInterestsQuery();
   const { data: user = null } = useUserQuery();
@@ -804,10 +806,12 @@ export default function App() {
                   <LikedPage
                     profiles={profiles}
                     shortlist={shortlist}
+                    whoLikedMe={whoLikedMe}
                     searchQuery={navbarSearch}
                     onOpenDetail={openProfileDetailPage}
                     onToggleLike={(id) => toggleLikeMutation.mutate(id)}
                     onSendInterest={handleSendInterest}
+                    onSkipProfile={(id) => skipProfileMutation.mutate(id)}
                     onOpenChat={handleOpenChat}
                     onNavigate={goToPage}
                   />

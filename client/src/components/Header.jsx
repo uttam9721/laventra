@@ -1,5 +1,6 @@
-import { PanelLeft, Moon, Sun, Heart, Languages } from 'lucide-react';
+import { PanelLeft, Moon, Sun, Languages } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import LaventraLogoMark from './LaventraLogoMark';
 
 const PAGE_TITLES = {
   home: 'thelaventra',
@@ -40,13 +41,10 @@ export default function Header({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className={`flex items-center gap-2 text-left ${
-              isAuthenticated ? 'lg:hidden' : ''
-            }`}
+            className={`flex items-center gap-2 text-left ${isAuthenticated ? 'lg:hidden' : ''
+              }`}
           >
-            <div className="w-8 h-8 rounded-xl brand-gradient flex items-center justify-center shadow-sm">
-              <Heart className="w-4 h-4 text-amber-300" />
-            </div>
+            <LaventraLogoMark className="w-8 h-8 shrink-0" />
             <span className="font-serif-brand text-base sm:text-lg font-bold truncate">
               {PAGE_TITLES[currentPage] || 'thelaventra'}
             </span>
@@ -61,36 +59,32 @@ export default function Header({
               <button
                 type="button"
                 onClick={() => onNavigate('home')}
-                className={`hover:text-pink-600 transition ${
-                  currentPage === 'home' ? 'text-pink-600 font-semibold' : ''
-                }`}
+                className={`hover:text-pink-600 transition ${currentPage === 'home' ? 'text-pink-600 font-semibold' : ''
+                  }`}
               >
                 {t('home')}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('matches')}
-                className={`hover:text-pink-600 transition ${
-                  currentPage === 'matches' ? 'text-pink-600 font-semibold' : ''
-                }`}
+                className={`hover:text-pink-600 transition ${currentPage === 'matches' ? 'text-pink-600 font-semibold' : ''
+                  }`}
               >
                 {t('matches')}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('liked')}
-                className={`hover:text-pink-600 transition ${
-                  currentPage === 'liked' ? 'text-pink-600 font-semibold' : ''
-                }`}
+                className={`hover:text-pink-600 transition ${currentPage === 'liked' ? 'text-pink-600 font-semibold' : ''
+                  }`}
               >
                 {t('liked')}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('chat')}
-                className={`hover:text-pink-600 transition ${
-                  currentPage === 'chat' ? 'text-pink-600 font-semibold' : ''
-                }`}
+                className={`hover:text-pink-600 transition ${currentPage === 'chat' ? 'text-pink-600 font-semibold' : ''
+                  }`}
               >
                 {t('chat')}
               </button>

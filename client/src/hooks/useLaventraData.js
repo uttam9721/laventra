@@ -82,13 +82,19 @@ export function useProfilesQuery() {
     const onProfileUpdated = () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
       queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       queryClient.invalidateQueries({ queryKey: ['interests'] });
+    };
+    const onShortlistReceived = () => {
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
     };
     socket.on('profile:updated', onProfileUpdated);
     socket.on('profile:added', onProfileUpdated);
+    socket.on('shortlist:received', onShortlistReceived);
     return () => {
       socket.off('profile:updated', onProfileUpdated);
       socket.off('profile:added', onProfileUpdated);
+      socket.off('shortlist:received', onShortlistReceived);
     };
   }, [isAuthenticated, queryClient]);
 
@@ -138,6 +144,26 @@ export function useShortlistQuery() {
       const res = await matchesApi.getShortlist();
       const list = extractArray(res, ['profiles', 'shortlist', 'items']);
       return list.map((p) => normalizeProfile({ ...p, liked: true }));
+    },
+  });
+}
+
+export function useWhoLikedMeQuery() {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['who-liked-me'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const res = await matchesApi.getWhoLikedMe({ page: 1, limit: 50 });
+      const list = extractArray(res, ['profiles', 'items']);
+      return list.map((p) =>
+        normalizeProfile({
+          ...p,
+          likedMe: true,
+          likedAt: p.likedAt,
+          isMutualLike: Boolean(p.isMutualLike),
+        }),
+      );
     },
   });
 }
@@ -389,6 +415,7 @@ export function useToggleLikeMutation(onSuccessToast) {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
       queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       if (onSuccessToast) {
         onSuccessToast(data?.message || 'Updated liked profiles', 'heart');
       }
@@ -600,6 +627,7 @@ export function useSkipProfileMutation(onSuccessToast) {
     mutationFn: (id) => matchesApi.skip(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       onSuccessToast?.('Profile skipped', 'x');
     },
   });
@@ -611,6 +639,7 @@ export function useResetSkipsMutation(onSuccessToast) {
     mutationFn: () => matchesApi.resetSkips(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       onSuccessToast?.('Skipped profiles restored!', 'rotate-ccw');
     },
   });
@@ -623,6 +652,7 @@ export function useBlockProfileMutation(onSuccessToast) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
       queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       onSuccessToast?.('Profile blocked successfully.', 'ban');
     },
   });

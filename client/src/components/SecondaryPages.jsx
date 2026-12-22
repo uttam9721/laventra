@@ -723,25 +723,69 @@ export function MatchesPage({
 export function LikedPage({
   profiles = [],
   shortlist = [],
+  whoLikedMe = [],
   searchQuery = '',
   onOpenDetail,
   onToggleLike,
   onSendInterest,
+  onSkipProfile,
   onOpenChat,
   onNavigate,
 }) {
+  const [activeTab, setActiveTab] = useState('liked');
   const rawLiked = shortlist.length ? shortlist : profiles.filter((p) => p.liked);
+  const activeSource = activeTab === 'who-liked-me' ? whoLikedMe : rawLiked;
   const q = searchQuery.trim().toLowerCase();
   const likedList = q
-    ? rawLiked.filter((p) =>
+    ? activeSource.filter((p) =>
         `${p.name} ${p.city} ${p.profession} ${p.religion} ${p.community}`
           .toLowerCase()
           .includes(q)
       )
-    : rawLiked;
+    : activeSource;
 
   return (
     <div className="space-y-6 animate-fade-up">
+      {/* Segmented Tab Switcher: Liked by You vs Who Liked You */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => setActiveTab('liked')}
+          className={`px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition ${
+            activeTab === 'liked' ? 'btn-primary shadow-sm' : 'surface-card border'
+          }`}
+        >
+          <Heart className={`w-3.5 h-3.5 ${activeTab === 'liked' ? 'fill-white' : ''}`} />
+          <span>Liked by You</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              activeTab === 'liked' ? 'bg-white/20 text-white' : 'surface-subtle'
+            }`}
+          >
+            {rawLiked.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('who-liked-me')}
+          className={`px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition ${
+            activeTab === 'who-liked-me' ? 'btn-primary shadow-sm' : 'surface-card border'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Who Liked You</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+              activeTab === 'who-liked-me'
+                ? 'bg-white/20 text-white'
+                : 'bg-pink-600 text-white'
+            }`}
+          >
+            {whoLikedMe.length}
+          </span>
+        </button>
+      </div>
 
       {likedList.length ? (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -815,44 +859,95 @@ export function LikedPage({
                   className="mt-4 pt-3 border-t flex gap-2"
                   style={{ borderColor: 'var(--border-soft)' }}
                 >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleLike(p.id);
-                    }}
-                    className="px-3.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
-                  >
-                    Remove
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (p.status === 'mutual' && onOpenChat) onOpenChat(p.id);
-                      else if (onSendInterest) onSendInterest(p.id);
-                      else onOpenDetail(p.id);
-                    }}
-                    className={`flex-1 py-2.5 rounded-xl ${
-                      p.status !== 'none'
-                        ? 'surface-subtle opacity-85'
-                        : 'btn-primary'
-                    } text-xs font-semibold flex items-center justify-center gap-1.5`}
-                  >
-                    {p.status === 'mutual' ? (
-                      <>
-                        <MessageCircle className="w-3.5 h-3.5" /> Chat Now
-                      </>
-                    ) : p.status === 'sent' ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" /> Interest Sent
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-3.5 h-3.5" /> Send Interest
-                      </>
-                    )}
-                  </button>
+                  {activeTab === 'who-liked-me' ? (
+                    <>
+                      {onSkipProfile && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSkipProfile(p.id);
+                          }}
+                          className="px-3.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
+                        >
+                          Pass
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if ((p.status === 'mutual' || p.isMutualLike) && onOpenChat) {
+                            onOpenChat(p.id);
+                          } else {
+                            onToggleLike(p.id);
+                          }
+                        }}
+                        className={`flex-1 py-2.5 rounded-xl ${
+                          p.status === 'mutual' || p.isMutualLike
+                            ? 'btn-primary'
+                            : p.liked
+                              ? 'surface-subtle opacity-90'
+                              : 'btn-primary'
+                        } text-xs font-semibold flex items-center justify-center gap-1.5`}
+                      >
+                        {p.status === 'mutual' ? (
+                          <>
+                            <MessageCircle className="w-3.5 h-3.5" /> Chat Now
+                          </>
+                        ) : p.liked ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" /> Liked Back
+                          </>
+                        ) : (
+                          <>
+                            <Heart className="w-3.5 h-3.5 fill-white" /> Like Back
+                          </>
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleLike(p.id);
+                        }}
+                        className="px-3.5 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
+                      >
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (p.status === 'mutual' && onOpenChat) onOpenChat(p.id);
+                          else if (onSendInterest) onSendInterest(p.id);
+                          else onOpenDetail(p.id);
+                        }}
+                        className={`flex-1 py-2.5 rounded-xl ${
+                          p.status !== 'none'
+                            ? 'surface-subtle opacity-85'
+                            : 'btn-primary'
+                        } text-xs font-semibold flex items-center justify-center gap-1.5`}
+                      >
+                        {p.status === 'mutual' ? (
+                          <>
+                            <MessageCircle className="w-3.5 h-3.5" /> Chat Now
+                          </>
+                        ) : p.status === 'sent' ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" /> Interest Sent
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-3.5 h-3.5" /> Send Interest
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </article>
@@ -870,21 +965,25 @@ export function LikedPage({
             <Heart className="w-7 h-7" />
           </div>
           <h2 className="font-serif-brand text-xl font-bold">
-            {rawLiked.length ? 'No matching liked profiles' : 'No liked profiles yet'}
+            {activeTab === 'who-liked-me'
+              ? 'No one has liked your profile yet'
+              : rawLiked.length
+                ? 'No matching liked profiles'
+                : 'No liked profiles yet'}
           </h2>
           <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-            {rawLiked.length
-              ? 'Try clearing your search filter to see all saved profiles.'
-              : 'Tap the heart icon on any profile to shortlist it for family review.'}
+            {activeTab === 'who-liked-me'
+              ? 'Complete your profile and add verified photos to get more likes from compatible families.'
+              : rawLiked.length
+                ? 'Try clearing your search filter to see all saved profiles.'
+                : 'Tap the heart icon on any profile to shortlist it for family review.'}
           </p>
           <button
             type="button"
-            onClick={() =>
-              rawLiked.length ? setFilterText('') : onNavigate('matches')
-            }
+            onClick={() => onNavigate('matches')}
             className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold"
           >
-            {rawLiked.length ? 'Clear Filter' : 'Browse Matches'}
+            Browse Matches
           </button>
         </div>
       )}

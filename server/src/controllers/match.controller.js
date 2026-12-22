@@ -232,6 +232,127 @@ const getShortlist = asyncHandler(async (req, res) => {
   });
 });
 
+const getWhoLikedMe = asyncHandler(async (req, res) => {
+  const userProfile = await Profile.findOne({ userId: req.user._id });
+  if (!userProfile) {
+    return res.status(200).json({
+      success: true,
+      data: { profiles: [], total: 0 },
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 1, hasMore: false },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+
+  const [incomingLikes, myShortlist, excludedRows, myInterests, hiddenUsers] = await Promise.all([
+    Shortlist.find({ profileId: userProfile._id }).sort({ createdAt: -1 }).lean(),
+    Shortlist.find({ userId: req.user._id }).select('profileId').lean(),
+    SkipBlock.find({
+      userId: req.user._id,
+      action: { $in: ['skip', 'block'] },
+    }).select('profileId').lean(),
+    Interest.find({
+      $or: [{ userId: req.user._id }, { targetUserId: req.user._id }],
+    }).lean(),
+    User.find({ 'privacy.profileVisible': false }).select('_id').lean(),
+  ]);
+
+  const likerUserIds = incomingLikes
+    .map((row) => row.userId)
+    .filter((id) => String(id) !== String(req.user._id));
+
+  if (!likerUserIds.length) {
+    return res.status(200).json({
+      success: true,
+      data: { profiles: [], total: 0 },
+      pagination: { page, limit, total: 0, totalPages: 1, hasMore: false },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  const excludedProfileSet = new Set(excludedRows.map((e) => String(e.profileId)));
+  const hiddenUserSet = new Set(hiddenUsers.map((u) => String(u._id)));
+  const myShortlistSet = new Set(myShortlist.map((s) => String(s.profileId)));
+
+  const interestByUser = new Map();
+  myInterests.forEach((intDoc) => {
+    const otherUserId =
+      String(intDoc.userId) === String(req.user._id)
+        ? String(intDoc.targetUserId)
+        : String(intDoc.userId);
+    const prev = interestByUser.get(otherUserId);
+    if (!prev || intDoc.status === 'accepted') {
+      interestByUser.set(otherUserId, intDoc);
+    }
+  });
+
+  const likerProfiles = await Profile.find({
+    userId: { $in: likerUserIds },
+    onboardingCompleted: true,
+  });
+
+  const profileByUserId = new Map(
+    likerProfiles.map((doc) => [String(doc.userId), doc]),
+  );
+
+  const enriched = [];
+  const seenProfileIds = new Set();
+
+  for (const likeRow of incomingLikes) {
+    const uid = String(likeRow.userId);
+    if (hiddenUserSet.has(uid)) continue;
+    const doc = profileByUserId.get(uid);
+    if (!doc) continue;
+    const pid = String(doc._id);
+    if (excludedProfileSet.has(pid) || seenProfileIds.has(pid)) continue;
+    seenProfileIds.add(pid);
+
+    const serialized = serializeCandidate(doc, userProfile);
+    const likedBack = myShortlistSet.has(pid);
+    const intDoc = interestByUser.get(uid);
+    const interestStatus = intDoc
+      ? intDoc.status === 'accepted'
+        ? 'mutual'
+        : String(intDoc.userId) === String(req.user._id)
+          ? 'sent'
+          : 'received'
+      : 'none';
+
+    enriched.push({
+      ...serialized,
+      liked: likedBack,
+      isShortlisted: likedBack,
+      likedMe: true,
+      likedAt: likeRow.createdAt,
+      isMutualLike: likedBack || interestStatus === 'mutual',
+      status: interestStatus,
+    });
+  }
+
+  const total = enriched.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const skip = (page - 1) * limit;
+  const paginated = enriched.slice(skip, skip + limit);
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      profiles: paginated,
+      total,
+    },
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages,
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
 const toggleShortlist = asyncHandler(async (req, res) => {
   const profileId = req.params.id;
   const existing = await Shortlist.findOne({ userId: req.user._id, profileId });
@@ -246,6 +367,16 @@ const toggleShortlist = asyncHandler(async (req, res) => {
   }
 
   await Shortlist.create({ userId: req.user._id, profileId });
+
+  const targetProfile = await Profile.findById(profileId).select('userId').lean();
+  const io = req.app.get('io');
+  if (io && targetProfile?.userId && String(targetProfile.userId) !== String(req.user._id)) {
+    io.to(String(targetProfile.userId)).emit('shortlist:received', {
+      fromUserId: String(req.user._id),
+      profileId: String(profileId),
+    });
+  }
+
   return res.status(201).json({
     success: true,
     data: { shortlisted: true, profileId },
@@ -405,6 +536,7 @@ module.exports = {
   searchProfiles,
   getMutualMatches,
   getShortlist,
+  getWhoLikedMe,
   toggleShortlist,
   skipProfile,
   resetSkipped,

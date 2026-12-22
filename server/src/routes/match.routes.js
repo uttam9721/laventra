@@ -12,6 +12,7 @@ router.get('/discover', matchController.getDiscoverFeed);
 router.get('/search', matchController.searchProfiles);
 router.get('/mutual', matchController.getMutualMatches);
 router.get('/shortlist', matchController.getShortlist);
+router.get('/who-liked-me', matchController.getWhoLikedMe);
 router.post('/shortlist/:id', matchController.toggleShortlist);
 router.post('/skip/:id', matchController.skipProfile);
 router.delete('/skip', matchController.resetSkipped);
