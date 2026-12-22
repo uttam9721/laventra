@@ -374,8 +374,8 @@ export default function App() {
     (result) => {
       const targetUser = result?.normalizedUser || user;
       if (isProfileComplete(targetUser)) {
-        goToPage('matches');
-        showToast('Welcome back to Laventra!', 'check-circle-2');
+        goToPage('home');
+        showToast('Welcome back to thelaventra!', 'check-circle-2');
       } else {
         goToPage('register');
         showToast(
@@ -853,7 +853,7 @@ export default function App() {
             element={
               isAuthenticated ? (
                 <Navigate
-                  to={profileCompleted ? '/matches' : '/register'}
+                  to={profileCompleted ? '/' : '/register'}
                   replace
                 />
               ) : (
@@ -869,16 +869,16 @@ export default function App() {
             path="/register"
             element={
               isAuthenticated && profileCompleted ? (
-                <Navigate to="/matches" replace />
+                <Navigate to="/" replace />
               ) : (
                 <RegisterPage
                   onToast={showToast}
                   onSaveProfile={(data) => updateUserMutation.mutateAsync(data)}
                   onUploadPhoto={(file) => uploadPhotoMutation.mutateAsync(file)}
                   onRegisterComplete={() => {
-                    goToPage('matches');
+                    goToPage('home');
                     showToast(
-                      'Welcome to Laventra! Profile created.',
+                      'Welcome to thelaventra! Profile created.',
                       'check-circle-2'
                     );
                   }}
