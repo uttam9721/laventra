@@ -958,6 +958,7 @@ export function ChatPage({
 
   return (
     <div className="space-y-3 sm:space-y-5 animate-fade-up">
+      {/* Chat header commented out per mobile/web layout request
       <div className={`${mobileShowThread ? 'hidden lg:flex' : 'flex'} flex-col sm:flex-row sm:items-end justify-between gap-2 px-1 sm:px-0`}>
         <div>
           <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold">thelaventra Chat</h1>
@@ -970,6 +971,7 @@ export function ChatPage({
           <span>{t('protectedChat')}</span>
         </div>
       </div>
+      */}
 
       {!canChat ? (
         <div className="surface-card rounded-3xl p-7 sm:p-10 text-center space-y-4">
@@ -1000,7 +1002,7 @@ export function ChatPage({
           </p>
         </div>
       ) : (
-        <div className="surface-card rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col lg:grid lg:grid-cols-12 h-[calc(100dvh-90px)] sm:h-[calc(100dvh-180px)] lg:h-[calc(100vh-150px)]">
+        <div className="surface-card rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col lg:grid lg:grid-cols-12 h-[calc(100dvh-150px)] sm:h-[calc(100dvh-180px)] lg:h-[calc(100vh-150px)]">
           {/* Left Threads Pane (full screen on mobile when no thread is open) */}
           <div
             className={`${mobileShowThread ? 'hidden lg:flex' : 'flex'} flex-1 lg:flex-initial lg:col-span-4 lg:border-r flex-col min-h-0 overflow-hidden`}
@@ -1096,8 +1098,14 @@ export function ChatPage({
             </div>
           </div>
 
-          {/* Right Active Chat Pane (full screen on mobile when thread is open) */}
-          <div className={`${mobileShowThread ? 'flex' : 'hidden lg:flex'} flex-1 lg:col-span-8 flex-col min-h-0 h-full overflow-hidden`}>
+          {/* Right Active Chat Pane (full-screen WhatsApp overlay on mobile so no double navbar or hidden input) */}
+          <div
+            className={`${
+              mobileShowThread
+                ? 'flex fixed inset-0 z-40 lg:static lg:inset-auto lg:z-auto'
+                : 'hidden lg:flex'
+            } flex-1 lg:col-span-8 flex-col min-h-0 h-[100dvh] lg:h-full overflow-hidden surface-card lg:bg-transparent`}
+          >
             {activeProfile && (
               <>
                 <div

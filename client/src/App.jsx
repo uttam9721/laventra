@@ -13,7 +13,6 @@ import {
   Home,
   MessageCircle,
   Moon,
-  PanelLeft,
   Search,
   Sparkles,
   Sun,
@@ -407,24 +406,22 @@ export default function App() {
     <AppErrorBoundary>
     <div className="min-h-screen min-w-0 flex overflow-x-clip">
       {isAuthenticated && !isAuthScreen && (
-        <Sidebar
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          currentPage={currentPage}
-          onNavigate={goToPage}
-          onJump={handleJump}
-          loggedIn={isAuthenticated}
-          user={user || { name: 'Guest', plan: 'Free' }}
-          matchCount={matchCount}
-          likedCount={likedCount}
-          chatCount={chatCount}
-          onOpenOtpModal={() => goToPage('login')}
-          onLogoutClick={handleLogoutClick}
-          theme={theme}
-          onToggleTheme={() =>
-            setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-          }
-        />
+        <div className="hidden lg:block">
+          <Sidebar
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
+            currentPage={currentPage}
+            onNavigate={goToPage}
+            onJump={handleJump}
+            loggedIn={isAuthenticated}
+            user={user || { name: 'Guest', plan: 'Free' }}
+            matchCount={matchCount}
+            likedCount={likedCount}
+            chatCount={chatCount}
+            onOpenOtpModal={() => goToPage('login')}
+            onLogoutClick={handleLogoutClick}
+          />
+        </div>
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -433,6 +430,7 @@ export default function App() {
             <header className="sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
+                  {/* Mobile sidebar button commented out — mobile uses Bottom Tab Bar
                   <button
                     type="button"
                     onClick={() => setSidebarOpen(true)}
@@ -441,6 +439,7 @@ export default function App() {
                   >
                     <PanelLeft className="w-5 h-5" />
                   </button>
+                  */}
                   <div className="font-serif-brand text-lg font-bold tracking-tight">
                     {currentPage === 'home'
                       ? 'Discover Matches'
