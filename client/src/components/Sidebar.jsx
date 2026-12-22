@@ -3,8 +3,9 @@ import {
   Home,
   Sparkles,
   Heart,
+  HeartHandshake,
   MessageCircle,
-  User,
+  // User,
   Search,
   Crown,
   LogOut,
@@ -24,6 +25,7 @@ export default function Sidebar({
   user,
   matchCount,
   likedCount,
+  whoLikedMeCount = 0,
   chatCount,
   onOpenOtpModal,
   onLogoutClick,
@@ -48,8 +50,9 @@ export default function Sidebar({
     { key: 'home', label: t('home'), icon: Home },
     { key: 'matches', label: t('matches'), icon: Sparkles, badge: matchCount },
     { key: 'liked', label: t('liked'), icon: Heart, badge: likedCount },
+    { key: 'who-liked-me', label: 'Who Liked You', icon: HeartHandshake, badge: whoLikedMeCount },
     { key: 'chat', label: t('chat'), icon: MessageCircle, badge: chatCount },
-    { key: 'profile', label: t('profile'), icon: User },
+    // { key: 'profile', label: t('profile'), icon: User },
   ];
 
   return (

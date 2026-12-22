@@ -721,6 +721,7 @@ export function MatchesPage({
 }
 
 export function LikedPage({
+  initialTab = 'liked',
   profiles = [],
   shortlist = [],
   whoLikedMe = [],
@@ -732,7 +733,10 @@ export function LikedPage({
   onOpenChat,
   onNavigate,
 }) {
-  const [activeTab, setActiveTab] = useState('liked');
+  const [activeTab, setActiveTab] = useState(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const rawLiked = shortlist.length ? shortlist : profiles.filter((p) => p.liked);
   const activeSource = activeTab === 'who-liked-me' ? whoLikedMe : rawLiked;
   const q = searchQuery.trim().toLowerCase();

@@ -72,6 +72,7 @@ const ROUTE_TO_PAGE = {
   '/': 'home',
   '/matches': 'matches',
   '/liked': 'liked',
+  '/who-liked-me': 'who-liked-me',
   '/chat': 'chat',
   '/profile': 'profile',
   '/notifications': 'notifications',
@@ -88,6 +89,7 @@ const PAGE_TO_ROUTE = {
   home: '/',
   matches: '/matches',
   liked: '/liked',
+  'who-liked-me': '/who-liked-me',
   chat: '/chat',
   profile: '/profile',
   notifications: '/notifications',
@@ -422,6 +424,7 @@ export default function App() {
             user={user || { name: 'Guest', plan: 'Free' }}
             matchCount={matchCount}
             likedCount={likedCount}
+            whoLikedMeCount={whoLikedMe.length}
             chatCount={chatCount}
             onOpenOtpModal={() => goToPage('login')}
             onLogoutClick={handleLogoutClick}
@@ -452,6 +455,8 @@ export default function App() {
                       ? 'Matches'
                       : currentPage === 'liked'
                       ? 'Liked Profiles'
+                      : currentPage === 'who-liked-me'
+                      ? 'Who Liked You'
                       : currentPage === 'chat'
                       ? 'Messages'
                       : currentPage === 'profile'
@@ -465,7 +470,7 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2.5 relative">
-                  {(currentPage === 'matches' || currentPage === 'liked') && (
+                  {(currentPage === 'matches' || currentPage === 'liked' || currentPage === 'who-liked-me') && (
                     <div className="hidden sm:block w-48 md:w-64 lg:w-72 relative">
                     <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
                     <input
@@ -804,6 +809,33 @@ export default function App() {
               ) : (
                 <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
                   <LikedPage
+                    initialTab="liked"
+                    profiles={profiles}
+                    shortlist={shortlist}
+                    whoLikedMe={whoLikedMe}
+                    searchQuery={navbarSearch}
+                    onOpenDetail={openProfileDetailPage}
+                    onToggleLike={(id) => toggleLikeMutation.mutate(id)}
+                    onSendInterest={handleSendInterest}
+                    onSkipProfile={(id) => skipProfileMutation.mutate(id)}
+                    onOpenChat={handleOpenChat}
+                    onNavigate={goToPage}
+                  />
+                </main>
+              )
+            }
+          />
+          <Route
+            path="/who-liked-me"
+            element={
+              !isAuthenticated ? (
+                <Navigate to="/login" replace />
+              ) : !profileCompleted ? (
+                <Navigate to="/register" replace />
+              ) : (
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
+                  <LikedPage
+                    initialTab="who-liked-me"
                     profiles={profiles}
                     shortlist={shortlist}
                     whoLikedMe={whoLikedMe}
