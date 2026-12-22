@@ -55,9 +55,11 @@ export function MatchesPage({
 
   const seenMutualIds = new Set();
   const mutualList = (interests.mutual || [])
-    .map((item) =>
-      normalizeProfile(item.profile || item.targetProfile || item.fromProfile || item)
-    )
+    .map((item) => {
+      const base = item.profile || item.targetProfile || item.fromProfile || item;
+      const pid = String(base?.id || base?._id || item.profileId || '');
+      return normalizeProfile({ ...base, id: pid || base?.id });
+    })
     .filter((p) => {
       const pid = String(p?.id || '');
       if (!pid || seenMutualIds.has(pid)) return false;

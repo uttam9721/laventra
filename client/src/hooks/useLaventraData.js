@@ -142,6 +142,27 @@ export function useShortlistQuery() {
   });
 }
 
+const dedupeInterestItems = (list = []) => {
+  const seen = new Set();
+  return list.filter((item) => {
+    const pid = String(
+      item?.profile?.id ||
+        item?.profile?._id ||
+        item?.targetProfile?.id ||
+        item?.targetProfile?._id ||
+        item?.fromProfile?.id ||
+        item?.fromProfile?._id ||
+        item?.profileId ||
+        item?.id ||
+        item?._id ||
+        ''
+    );
+    if (!pid || seen.has(pid)) return false;
+    seen.add(pid);
+    return true;
+  });
+};
+
 export function useInterestsQuery() {
   const { isAuthenticated } = useAuth();
   return useQuery({
@@ -152,16 +173,16 @@ export function useInterestsQuery() {
       const raw = res?.data || res || {};
       if (Array.isArray(raw)) {
         return {
-          sent: raw.filter((i) => i.direction === 'sent' && i.status === 'pending'),
-          received: raw.filter((i) => i.direction === 'received' && i.status === 'pending'),
-          mutual: raw.filter((i) => i.status === 'accepted'),
+          sent: dedupeInterestItems(raw.filter((i) => i.direction === 'sent' && i.status === 'pending')),
+          received: dedupeInterestItems(raw.filter((i) => i.direction === 'received' && i.status === 'pending')),
+          mutual: dedupeInterestItems(raw.filter((i) => i.status === 'accepted')),
           history: raw,
         };
       }
       return {
-        sent: extractArray(raw, ['sent']),
-        received: extractArray(raw, ['received']),
-        mutual: extractArray(raw, ['mutual', 'accepted', 'matches']),
+        sent: dedupeInterestItems(extractArray(raw, ['sent'])),
+        received: dedupeInterestItems(extractArray(raw, ['received'])),
+        mutual: dedupeInterestItems(extractArray(raw, ['mutual', 'accepted', 'matches'])),
         history: extractArray(raw, ['items', 'history']),
       };
     },
