@@ -2518,6 +2518,129 @@ export function ProfilePage({
   );
 }
 
+export function NotificationsPage({
+  notifications = [],
+  receivedInterests = [],
+  onMarkAllRead,
+  onBack,
+  onOpenMatches,
+  onOpenDetail,
+}) {
+  const combined =
+    notifications.length > 0
+      ? notifications
+      : receivedInterests.map((item) => ({
+          id: item.id || item._id,
+          title: item.isSuperLike ? '★ Super Like Received!' : 'New interest',
+          body: `${item.name || 'A member'} sent you an interest.`,
+          profileId: item.profileId || item.id,
+          read: false,
+          createdAt: item.createdAt || new Date().toISOString(),
+        }));
+
+  const unread = combined.filter((n) => !n.read);
+  const earlier = combined.filter((n) => n.read);
+
+  const formatTime = (iso) => {
+    if (!iso) return '';
+    const diffMin = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    if (Number.isNaN(diffMin) || diffMin < 1) return 'Just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    return `${Math.floor(diffHr / 24)}d ago`;
+  };
+
+  const renderNotifRow = (n, isNew) => (
+    <button
+      key={n._id || n.id}
+      type="button"
+      onClick={() => {
+        if (n.profileId && onOpenDetail) onOpenDetail(n.profileId);
+        else onOpenMatches?.();
+      }}
+      className={`w-full text-left flex items-center gap-3.5 p-3.5 rounded-2xl transition ${
+        isNew ? 'surface-card border' : 'hover:surface-card'
+      }`}
+    >
+      <div
+        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+        style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+      >
+        {isNew ? <Sparkles className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">{n.title || 'Notification'}</div>
+        <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+          {n.body || n.message || ''}
+        </div>
+        {n.createdAt && (
+          <div className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+            {formatTime(n.createdAt)}
+          </div>
+        )}
+      </div>
+      {isNew && <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0" />}
+    </button>
+  );
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5 animate-fade-up">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-10 h-10 rounded-full surface-card border flex items-center justify-center"
+            aria-label="Back"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold">Notifications</h1>
+        </div>
+        {unread.length > 0 && onMarkAllRead && (
+          <button
+            type="button"
+            onClick={onMarkAllRead}
+            className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1.5"
+          >
+            <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+          </button>
+        )}
+      </div>
+
+      {combined.length === 0 ? (
+        <div className="surface-card rounded-3xl p-10 text-center space-y-2">
+          <Sparkles className="w-7 h-7 mx-auto text-pink-500" />
+          <div className="font-serif-brand text-lg font-bold">No notifications yet</div>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Updates on interests, super likes, and messages will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {unread.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }}>
+                New
+              </div>
+              <div className="space-y-2">{unread.map((n) => renderNotifRow(n, true))}</div>
+            </div>
+          )}
+          {earlier.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }}>
+                Earlier
+              </div>
+              <div className="space-y-1">{earlier.map((n) => renderNotifRow(n, false))}</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LoggedOutPage({ onOpenOtpModal, onBackHome }) {
   return (
     <div className="max-w-lg mx-auto my-12 surface-card rounded-3xl p-8 text-center space-y-5 animate-fade-up">

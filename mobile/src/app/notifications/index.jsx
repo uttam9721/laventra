@@ -1,5 +1,5 @@
-import React from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Pressable, SectionList, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   ArrowLeft,
@@ -64,7 +64,7 @@ export default function NotificationsScreen() {
             style={{
               width: 40,
               height: 40,
-              borderRadius: 13,
+              borderRadius: 20,
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.border,
@@ -72,7 +72,7 @@ export default function NotificationsScreen() {
               justifyContent: 'center',
             }}
           >
-            <ArrowLeft size={20} color={colors.purple} />
+            <ArrowLeft size={20} color={colors.text} />
           </Pressable>
           <SaathText variant="h1">Notifications</SaathText>
         </View>
@@ -109,98 +109,109 @@ export default function NotificationsScreen() {
         ) : null}
       </View>
 
-      <FlatList
-        data={notifications}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 28, flexGrow: 1 }}
-        renderItem={({ item }) => {
-          const Icon = NOTIF_ICON[item.type] ?? Sparkles;
-          return (
-            <Pressable
-              onPress={() => handlePressNotification(item)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: 12,
-                backgroundColor: item.read ? colors.surface : colors.soft,
-                borderRadius: 18,
-                padding: 14,
-                marginBottom: 10,
-                borderWidth: 1,
-                borderColor: item.read ? colors.border : colors.purple,
-              }}
-            >
+      {(() => {
+        const unread = notifications.filter((n) => !n.read);
+        const earlier = notifications.filter((n) => n.read);
+        const sections = [
+          ...(unread.length > 0 ? [{ title: 'New', data: unread }] : []),
+          ...(earlier.length > 0 ? [{ title: 'Earlier', data: earlier }] : []),
+        ];
+        return (
+          <SectionList
+            sections={sections}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            stickySectionHeadersEnabled={false}
+            contentContainerStyle={{ paddingBottom: 28, flexGrow: 1 }}
+            renderSectionHeader={({ section: { title } }) => (
+              <SaathText
+                variant="bodySemibold"
+                color={colors.muted}
+                style={{ fontSize: 13, marginTop: 8, marginBottom: 8 }}
+              >
+                {title}
+              </SaathText>
+            )}
+            renderItem={({ item }) => {
+              const Icon = NOTIF_ICON[item.type] ?? Sparkles;
+              return (
+                <Pressable
+                  onPress={() => handlePressNotification(item)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    backgroundColor: item.read ? 'transparent' : colors.soft,
+                    borderRadius: 18,
+                    padding: 14,
+                    marginBottom: 8,
+                    borderWidth: item.read ? 0 : 1,
+                    borderColor: item.read ? 'transparent' : colors.border,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 21,
+                      backgroundColor: colors.surface,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    <Icon size={18} color={colors.rose} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <SaathText variant="bodySemibold" style={{ fontSize: 14 }}>
+                      {item.title}
+                    </SaathText>
+                    <SaathText variant="muted" style={{ fontSize: 13, marginTop: 2 }}>
+                      {item.body}
+                    </SaathText>
+                    <SaathText variant="caption" color={colors.muted} style={{ fontSize: 11.5, marginTop: 4 }}>
+                      {formatRelativeTime(item.createdAt)}
+                    </SaathText>
+                  </View>
+                  {!item.read ? (
+                    <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: colors.rose,
+                      }}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            }}
+            ListEmptyComponent={
               <View
                 style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 14,
-                  backgroundColor: colors.surface,
+                  flex: 1,
                   alignItems: 'center',
                   justifyContent: 'center',
+                  backgroundColor: colors.surface,
+                  borderRadius: 20,
+                  padding: 28,
                   borderWidth: 1,
                   borderColor: colors.border,
                 }}
               >
-                <Icon size={19} color={colors.rose} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                  }}
-                >
-                  <SaathText variant="bodySemibold" style={{ flex: 1 }}>
-                    {item.title}
-                  </SaathText>
-                  <SaathText variant="caption">
-                    {formatRelativeTime(item.createdAt)}
-                  </SaathText>
-                </View>
-                <SaathText variant="muted" style={{ fontSize: 13.5, marginTop: 2 }}>
-                  {item.body}
+                <BellOff size={28} color={colors.muted} />
+                <SaathText variant="h3" style={{ marginTop: 12, marginBottom: 4 }}>
+                  No notifications
+                </SaathText>
+                <SaathText variant="muted" style={{ textAlign: 'center' }}>
+                  Updates on interests, messages, and profile views will appear here.
                 </SaathText>
               </View>
-              {!item.read ? (
-                <View
-                  style={{
-                    width: 9,
-                    height: 9,
-                    borderRadius: 99,
-                    backgroundColor: colors.rose,
-                    marginTop: 6,
-                  }}
-                />
-              ) : null}
-            </Pressable>
-          );
-        }}
-        ListEmptyComponent={
-          <View
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.surface,
-              borderRadius: 20,
-              padding: 28,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <BellOff size={28} color={colors.muted} />
-            <SaathText variant="h3" style={{ marginTop: 12, marginBottom: 4 }}>
-              No notifications
-            </SaathText>
-            <SaathText variant="muted" style={{ textAlign: 'center' }}>
-              Updates on interests, messages, and profile views will appear here.
-            </SaathText>
-          </View>
-        }
-      />
+            }
+          />
+        );
+      })()}
     </ScreenContainer>
   );
 }

@@ -16,8 +16,8 @@ import {
   RotateCcw,
   X,
   Info,
-  Briefcase,
-  MapPin,
+  SlidersHorizontal,
+  Bell,
 } from 'lucide-react';
 import {
   IMG_GREEN,
@@ -59,6 +59,8 @@ export default function HomePage({
   onShowToast,
   user,
   searchQuery = '',
+  unreadNotifCount = 0,
+  onOpenNotifications,
 }) {
   const { t } = useLanguage();
   const [heroReligion, setHeroReligion] = useState('All');
@@ -74,6 +76,7 @@ export default function HomePage({
   const loadMoreRef = useRef(null);
   const [mobileDragX, setMobileDragX] = useState(0);
   const [mobileDragging, setMobileDragging] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const mobileDragRef = useRef(null);
   const memberName = user?.name || user?.fullName || '';
   const normalizedUserPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
@@ -170,10 +173,26 @@ export default function HomePage({
         <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-20 md:py-8 space-y-4 md:space-y-8 animate-fade-up">
           {/* MOBILE APP-STYLE SWIPE VIEW (< md) */}
           <div className="md:hidden space-y-3">
-            {/* Quick Filter Chips + Remaining Count */}
+            {/* Discover + Bell Header */}
+            <div className="flex items-center justify-between">
+              <h1 className="font-serif-brand text-3xl font-extrabold tracking-tight">Discover</h1>
+              <button
+                type="button"
+                onClick={() => onOpenNotifications?.()}
+                aria-label="Notifications"
+                className="relative w-10 h-10 rounded-full surface-card border flex items-center justify-center shrink-0"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-pink-500" />
+                )}
+              </button>
+            </div>
+
+            {/* Filter Row: All, Near me + Filters button */}
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                {filterChips.map((c) => {
+              <div className="flex items-center gap-2">
+                {['All', 'Near Me'].map((c) => {
                   const active = community === c;
                   return (
                     <button
@@ -185,20 +204,43 @@ export default function HomePage({
                         }
                         setCommunity(c);
                       }}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${
-                        active ? 'btn-primary' : 'surface-card'
+                      className={`px-4 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${
+                        active ? 'btn-primary' : 'surface-card border'
                       }`}
                     >
-                      {c}
+                      {c === 'Near Me' ? 'Near me' : c}
                     </button>
                   );
                 })}
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
-                <Sparkles className="w-3 h-3" />
-                {filteredProfiles.length}
-              </span>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  mobileFiltersOpen ? 'btn-primary' : 'surface-card'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filters</span>
+              </button>
             </div>
+
+            {mobileFiltersOpen && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {COMMUNITIES.filter((c) => c !== 'All').map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCommunity(c)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                      community === c ? 'btn-primary' : 'surface-card'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {activeMobileProfile ? (
               <div className="relative">

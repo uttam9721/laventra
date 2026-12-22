@@ -174,94 +174,51 @@ export default function HomeDiscoverScreen() {
           marginBottom: 10,
         }}
       >
-        <View>
-          <SaathLogo />
-          <SaathText variant="muted" style={{ fontSize: 12.5, marginTop: 1 }}>
-            Hello, {firstName} · {isSyncing ? 'Syncing...' : serverStatus === 'online' ? 'Live API' : 'Local Mode'}
-          </SaathText>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable
-            onPress={() => router.push('/(tabs)/search')}
-            accessibilityLabel="Open filters and search"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: colors.surface,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <SlidersHorizontal size={15} color={colors.text} />
-          </Pressable>
-          <Pressable
-            onPress={refreshData}
-            accessibilityLabel="Refresh discover feed"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: colors.surface,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <RotateCcw size={15} color={colors.text} />
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/notifications')}
-            accessibilityLabel="Notifications"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              backgroundColor: colors.surface,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              position: 'relative',
-            }}
-          >
-            <Bell size={16} color={colors.text} />
-            {unreadNotifications > 0 ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 7,
-                  right: 7,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: colors.rose,
-                }}
-              />
-            ) : null}
-          </Pressable>
-        </View>
+        <SaathText variant="h1">Discover</SaathText>
+        <Pressable
+          onPress={() => router.push('/notifications')}
+          accessibilityLabel="Notifications"
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+          }}
+        >
+          <Bell size={18} color={colors.text} />
+          {unreadNotifications > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: 8,
+                right: 8,
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: colors.rose,
+              }}
+            />
+          ) : null}
+        </Pressable>
       </View>
 
-      {/* Quick Filter Chips & Match Counter */}
+      {/* Filter Row: All, Near me + Filters button */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 8,
+          marginBottom: 10,
           gap: 8,
         }}
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ flexDirection: 'row', gap: 7, paddingRight: 6 }}
-        >
-          {quickFilters.map((label) => {
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {['All', 'Near Me'].map((label) => {
             const active = quickFilter === label;
             return (
               <Pressable
@@ -273,8 +230,8 @@ export default function HomeDiscoverScreen() {
                   setQuickFilter(label);
                 }}
                 style={{
-                  paddingHorizontal: 13,
-                  paddingVertical: 6,
+                  paddingHorizontal: 16,
+                  paddingVertical: 8,
                   borderRadius: 99,
                   backgroundColor: active ? colors.rose : colors.surface,
                   borderWidth: 1,
@@ -284,31 +241,35 @@ export default function HomeDiscoverScreen() {
                 <SaathText
                   variant="caption"
                   color={active ? '#FFFFFF' : colors.text}
-                  style={{ fontWeight: active ? '700' : '600', fontSize: 12 }}
+                  style={{ fontWeight: active ? '700' : '600', fontSize: 13 }}
                 >
-                  {label}
+                  {label === 'Near Me' ? 'Near me' : label}
                 </SaathText>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
-        <View
+        <Pressable
+          onPress={() => router.push('/(tabs)/search')}
+          accessibilityLabel="Open filters"
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 4,
-            backgroundColor: colors.roseSoft,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
+            gap: 6,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
             borderRadius: 99,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
           }}
         >
-          <Sparkles size={11} color={colors.rose} />
-          <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700', fontSize: 11.5 }}>
-            {matches.length}
+          <SlidersHorizontal size={14} color={colors.text} />
+          <SaathText variant="caption" color={colors.text} style={{ fontWeight: '600', fontSize: 13 }}>
+            Filters
           </SaathText>
-        </View>
+        </Pressable>
       </View>
 
       {/* Single Stacked Tinder-Style Swipe Deck (No Vertical Scroll) */}

@@ -52,6 +52,7 @@ import {
   LikedPage,
   ChatPage,
   ProfilePage,
+  NotificationsPage,
   LoggedOutPage,
 } from './components/SecondaryPages';
 import { LoginPage, RegisterPage } from './components/AuthPages';
@@ -72,6 +73,7 @@ const ROUTE_TO_PAGE = {
   '/liked': 'liked',
   '/chat': 'chat',
   '/profile': 'profile',
+  '/notifications': 'notifications',
   '/membership': 'membership',
   '/login': 'login',
   '/register': 'register',
@@ -87,6 +89,7 @@ const PAGE_TO_ROUTE = {
   liked: '/liked',
   chat: '/chat',
   profile: '/profile',
+  notifications: '/notifications',
   membership: '/membership',
   login: '/login',
   register: '/register',
@@ -427,7 +430,7 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         {!isAuthScreen &&
           (isAuthenticated ? (
-            <header className="sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
+            <header className="hidden md:block sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   {/* Mobile sidebar button commented out — mobile uses Bottom Tab Bar
@@ -442,7 +445,7 @@ export default function App() {
                   */}
                   <div className="font-serif-brand text-lg font-bold tracking-tight">
                     {currentPage === 'home'
-                      ? 'Discover Matches'
+                      ? 'Discover'
                       : currentPage === 'matches'
                       ? 'Matches'
                       : currentPage === 'liked'
@@ -451,6 +454,8 @@ export default function App() {
                       ? 'Messages'
                       : currentPage === 'profile'
                       ? 'My Profile'
+                      : currentPage === 'notifications'
+                      ? 'Notifications'
                       : currentPage === 'membership'
                       ? 'Membership Plans'
                       : 'thelaventra'}
@@ -553,7 +558,14 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setNotifOpen((prev) => !prev)}
+                    onClick={() => {
+                      if (window.innerWidth < 768) {
+                        setNotifOpen(false);
+                        goToPage('notifications');
+                      } else {
+                        setNotifOpen((prev) => !prev);
+                      }
+                    }}
                     className="relative w-10 h-10 rounded-xl btn-secondary flex items-center justify-center"
                     aria-label="Notifications"
                     title="Notifications"
@@ -659,6 +671,16 @@ export default function App() {
                           </div>
                         )}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          goToPage('notifications');
+                        }}
+                        className="mt-2 w-full py-2 rounded-xl btn-secondary text-xs font-semibold"
+                      >
+                        View all notifications
+                      </button>
                     </div>
                   )}
                 </div>
@@ -702,6 +724,8 @@ export default function App() {
                 userPlan={user?.plan || 'Free'}
                 searchQuery={navbarSearch}
                 onSearchChange={setNavbarSearch}
+                unreadNotifCount={unreadNotifCount}
+                onOpenNotifications={() => goToPage('notifications')}
                 theme={theme}
                 onSetTheme={setTheme}
                 onOpenOtpModal={() => goToPage('login')}
@@ -832,6 +856,25 @@ export default function App() {
                     onVerifyProfile={() => verifyProfileMutation.mutate()}
                     isUploadingPhoto={uploadPhotoMutation.isPending}
                     isVerifying={verifyProfileMutation.isPending}
+                  />
+                </main>
+              )
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              !isAuthenticated ? (
+                <Navigate to="/login" replace />
+              ) : (
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
+                  <NotificationsPage
+                    notifications={visibleNotifications}
+                    receivedInterests={interests.received || []}
+                    onMarkAllRead={handleMarkAllNotifsRead}
+                    onBack={() => goToPage('home')}
+                    onOpenMatches={() => goToPage('matches')}
+                    onOpenDetail={openProfileDetailPage}
                   />
                 </main>
               )
