@@ -131,252 +131,201 @@ export function MatchCard({
             right: 0,
             bottom: 0,
             paddingTop: 72,
-            paddingHorizontal: 18,
-            paddingBottom: 18,
+            paddingHorizontal: 16,
+            paddingBottom: 14,
           }}
         >
-          {/* Badges Row + Info (i) Button */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 8,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  backgroundColor: 'rgba(22, 12, 18, 0.84)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.16)',
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 99,
-                }}
+          {/* Name & Age + Inline Gold Verified Badge */}
+          <Pressable onPress={onPressDetails}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <SaathText
+                variant="h1"
+                color="#FFFFFF"
+                style={{ fontSize: 27, lineHeight: 33, fontWeight: '800', flexShrink: 1 }}
+                numberOfLines={1}
               >
-                <Sparkles size={11} color="#FFFFFF" />
-                <SaathText variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>
-                  {matchPercentage}% Match
-                </SaathText>
-              </View>
-
+                {profile.name}, {profile.age}
+              </SaathText>
               {profile.verified ? (
                 <View
                   style={{
-                    flexDirection: 'row',
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    backgroundColor: '#F5B82E',
                     alignItems: 'center',
-                    gap: 4,
-                    backgroundColor: 'rgba(46, 33, 8, 0.88)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(245, 184, 46, 0.6)',
-                    paddingHorizontal: 10,
-                    paddingVertical: 4,
-                    borderRadius: 99,
+                    justifyContent: 'center',
                   }}
                 >
-                  <CheckCircle2 size={11} color="#FAD068" />
-                  <SaathText variant="caption" color="#FAD068" style={{ fontWeight: '700' }}>
-                    Verified
-                  </SaathText>
+                  <CheckCircle2 size={14} color="#1E1018" />
                 </View>
               ) : null}
             </View>
 
-            <Pressable
-              onPress={onPressDetails}
-              accessibilityRole="button"
-              accessibilityLabel={`View ${profile.name} full profile`}
+            {/* Profession & City */}
+            <SaathText
+              variant="caption"
+              color="#F3E8EE"
+              style={{ fontSize: 13.5, marginTop: 3 }}
+              numberOfLines={1}
+            >
+              {profile.profession || 'Professional'} · {profile.city || 'India'}
+            </SaathText>
+
+            {/* Religion · Height · Education */}
+            <SaathText
+              variant="caption"
+              color="rgba(243,232,238,0.78)"
+              style={{ fontSize: 12.5, marginTop: 2 }}
+              numberOfLines={1}
+            >
+              {[profile.religion, profile.height, profile.education]
+                .filter(Boolean)
+                .join(' · ')}
+            </SaathText>
+          </Pressable>
+
+          {/* Frosted Match Score Card + Info (i) Button */}
+          <Pressable
+            onPress={onPressDetails}
+            style={{
+              marginTop: 12,
+              borderRadius: 18,
+              backgroundColor: 'rgba(30, 18, 25, 0.82)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.14)',
+              paddingHorizontal: 14,
+              paddingVertical: 11,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+              <SaathText
+                variant="h2"
+                color="#F43F7B"
+                style={{ fontSize: 22, fontWeight: '800' }}
+              >
+                {matchPercentage}%
+              </SaathText>
+              <View style={{ flex: 1 }}>
+                <SaathText variant="bodySemibold" color="#FFFFFF" style={{ fontSize: 13 }}>
+                  Match score
+                </SaathText>
+                <SaathText
+                  variant="caption"
+                  color="rgba(243,232,238,0.72)"
+                  style={{ fontSize: 11.5 }}
+                  numberOfLines={1}
+                >
+                  {profile.sameLocation ? 'Same location · ' : ''}
+                  {[profile.community, profile.motherTongue].filter(Boolean).join(' · ') || 'Shared values & goals'}
+                </SaathText>
+              </View>
+            </View>
+            <View
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: 'rgba(255,255,255,0.2)',
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.24)',
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: 'rgba(255,255,255,0.16)',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Info size={18} color="#FFFFFF" />
-            </Pressable>
-          </View>
-
-          {/* Name & Age */}
-          <Pressable onPress={onPressDetails}>
-            <SaathText
-              variant="h1"
-              color="#FFFFFF"
-              style={{ fontSize: 27, lineHeight: 33, fontWeight: '800' }}
-              numberOfLines={1}
-            >
-              {profile.name}, {profile.age}
-            </SaathText>
-
-            {/* Profession & City */}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginTop: 5,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Briefcase size={13} color="#F5B82E" />
-                <SaathText variant="caption" color="#F3E8EE" style={{ fontSize: 13 }}>
-                  {profile.profession || 'Professional'}
-                </SaathText>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <MapPin size={13} color="#F5B82E" />
-                <SaathText variant="caption" color="#F3E8EE" style={{ fontSize: 13 }}>
-                  {profile.city || 'India'}
-                </SaathText>
-              </View>
-            </View>
-
-            {/* Attribute Pills: Religion, Height, Education */}
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: 7,
-                marginTop: 10,
-              }}
-            >
-              {[profile.religion, profile.height, profile.education]
-                .filter(Boolean)
-                .map((tag) => (
-                  <View
-                    key={String(tag)}
-                    style={{
-                      backgroundColor: 'rgba(255,255,255,0.16)',
-                      paddingHorizontal: 11,
-                      paddingVertical: 5,
-                      borderRadius: 99,
-                    }}
-                  >
-                    <SaathText
-                      variant="caption"
-                      color="#FFFFFF"
-                      style={{ fontSize: 11.5, fontWeight: '600' }}
-                    >
-                      {tag}
-                    </SaathText>
-                  </View>
-                ))}
+              <Info size={16} color="#FFFFFF" />
             </View>
           </Pressable>
         </LinearGradient>
       </View>
 
-      {/* Circular Action Dock Below Card (Rewind, Pass, Like, Super Like, Chat) */}
+      {/* 4 Circular Action Buttons Dock (Rewind, Pass, Like, Super Like) */}
       {!hideActions ? (
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 11,
-            marginTop: 10,
+            gap: 14,
+            marginTop: 12,
           }}
         >
-        <Pressable
-          onPress={onPressRewind || onPressDetails}
-          accessibilityLabel="Rewind or view profile"
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: dockBg,
-            borderWidth: 1,
-            borderColor: 'rgba(245, 184, 46, 0.32)',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <RotateCcw size={18} color="#F5B82E" />
-        </Pressable>
+          <Pressable
+            onPress={onPressRewind || onPressDetails}
+            accessibilityLabel="Rewind or view profile"
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: 23,
+              backgroundColor: dockBg,
+              borderWidth: 1,
+              borderColor: 'rgba(245, 184, 46, 0.32)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RotateCcw size={19} color="#F5B82E" />
+          </Pressable>
 
-        <Pressable
-          onPress={onPressSkip}
-          accessibilityLabel="Skip profile"
-          style={{
-            width: 50,
-            height: 50,
-            borderRadius: 25,
-            backgroundColor: dockBg,
-            borderWidth: 1,
-            borderColor: dockBorder,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <X size={21} color="#E12F77" />
-        </Pressable>
+          <Pressable
+            onPress={onPressSkip}
+            accessibilityLabel="Skip profile"
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: 27,
+              backgroundColor: dockBg,
+              borderWidth: 1,
+              borderColor: dockBorder,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <X size={23} color="#FFFFFF" />
+          </Pressable>
 
-        <Pressable
-          onPress={onPressShortlist}
-          accessibilityLabel={isShortlisted ? 'Remove from liked' : 'Like profile'}
-          style={{
-            width: 50,
-            height: 50,
-            borderRadius: 25,
-            backgroundColor: dockBg,
-            borderWidth: 1,
-            borderColor: isShortlisted ? '#E12F77' : dockBorder,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Heart
-            size={20}
-            color="#E12F77"
-            fill={isShortlisted ? '#E12F77' : 'transparent'}
-          />
-        </Pressable>
+          <Pressable
+            onPress={onPressShortlist}
+            accessibilityLabel={isShortlisted ? 'Remove from liked' : 'Like profile'}
+            style={{
+              width: 62,
+              height: 62,
+              borderRadius: 31,
+              backgroundColor: '#E11D64',
+              alignItems: 'center',
+              justifyContent: 'center',
+              shadowColor: '#E11D64',
+              shadowOpacity: 0.38,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 5 },
+              elevation: 6,
+            }}
+          >
+            <Heart
+              size={26}
+              color="#FFFFFF"
+              fill={isShortlisted ? '#FFFFFF' : '#FFFFFF'}
+            />
+          </Pressable>
 
-        <Pressable
-          onPress={onPressSuperLike || onPressSendInterest}
-          accessibilityLabel="Super Like"
-          style={{
-            width: 50,
-            height: 50,
-            borderRadius: 25,
-            backgroundColor: 'rgba(245, 184, 46, 0.16)',
-            borderWidth: 1,
-            borderColor: 'rgba(245, 184, 46, 0.55)',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Star size={20} color="#F5B82E" fill="#F5B82E" />
-        </Pressable>
-
-        <Pressable
-          onPress={onPressChat || onPressSendInterest}
-          accessibilityLabel={interestSent ? 'Open chat' : 'Connect & chat'}
-          style={{
-            width: 54,
-            height: 54,
-            borderRadius: 27,
-            backgroundColor: '#C81D63',
-            alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: '#C81D63',
-            shadowOpacity: 0.35,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 6,
-          }}
-        >
-          <MessageCircle size={22} color="#FFFFFF" />
-        </Pressable>
+          <Pressable
+            onPress={onPressSuperLike || onPressSendInterest}
+            accessibilityLabel="Super Like"
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: 27,
+              backgroundColor: dockBg,
+              borderWidth: 1,
+              borderColor: 'rgba(245, 184, 46, 0.45)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Sparkles size={22} color="#F5B82E" />
+          </Pressable>
         </View>
       ) : null}
     </View>

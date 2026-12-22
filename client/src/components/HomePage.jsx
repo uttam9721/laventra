@@ -273,62 +273,55 @@ export default function HomePage({
 
                   {/* Bottom overlay info */}
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/70 border border-white/15 text-[11px] font-bold">
-                          <Sparkles className="w-3 h-3" /> {activeMobileProfile.match}% Match
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-400/50 text-amber-300 text-[11px] font-bold">
-                          <BadgeCheck className="w-3 h-3" /> Verified
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onOpenDetail(activeMobileProfile.id)}
-                        aria-label={`View ${activeMobileProfile.name} full profile`}
-                        className="w-9 h-9 rounded-full bg-white/20 border border-white/25 flex items-center justify-center shrink-0"
-                      >
-                        <Info className="w-4 h-4 text-white" />
-                      </button>
-                    </div>
-
                     <button
                       type="button"
                       onClick={() => onOpenDetail(activeMobileProfile.id)}
                       className="text-left w-full"
                     >
-                      <div className="font-serif-brand text-2xl font-extrabold leading-tight truncate">
-                        {activeMobileProfile.name}, {activeMobileProfile.age}
-                      </div>
-                      <div className="flex items-center flex-wrap gap-3 mt-1 text-xs text-pink-100/90">
-                        <span className="inline-flex items-center gap-1">
-                          <Briefcase className="w-3.5 h-3.5 text-amber-400" />
-                          {activeMobileProfile.profession || 'Professional'}
+                      <div className="flex items-center gap-2">
+                        <span className="font-serif-brand text-2xl font-extrabold leading-tight truncate">
+                          {activeMobileProfile.name}, {activeMobileProfile.age}
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                          {activeMobileProfile.city || 'India'}
+                        <span className="w-5 h-5 rounded-full bg-amber-400 text-[#1E1018] inline-flex items-center justify-center shrink-0">
+                          <BadgeCheck className="w-3.5 h-3.5" />
                         </span>
                       </div>
-                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      <div className="text-xs text-pink-100/90 mt-1 truncate">
+                        {activeMobileProfile.profession || 'Professional'} · {activeMobileProfile.city || 'India'}
+                      </div>
+                      <div className="text-[11.5px] text-pink-100/75 mt-0.5 truncate">
                         {[activeMobileProfile.religion, activeMobileProfile.height, activeMobileProfile.education]
                           .filter(Boolean)
-                          .slice(0, 3)
-                          .map((tag) => (
-                            <span
-                              key={String(tag)}
-                              className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold"
-                            >
-                              {tag}
-                            </span>
-                          ))}
+                          .join(' · ')}
                       </div>
+                    </button>
+
+                    {/* Frosted Match Score Card */}
+                    <button
+                      type="button"
+                      onClick={() => onOpenDetail(activeMobileProfile.id)}
+                      className="mt-3 w-full rounded-2xl bg-[#1E1219]/85 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-3 text-left"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xl font-extrabold text-rose-400 shrink-0">
+                          {activeMobileProfile.match}%
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white">Match score</div>
+                          <div className="text-[11px] text-pink-100/70 truncate">
+                            {[activeMobileProfile.community, activeMobileProfile.city].filter(Boolean).join(' · ') || 'Shared values & family goals'}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                        <Info className="w-4 h-4 text-white" />
+                      </span>
                     </button>
                   </div>
                 </div>
 
-                {/* 5 Circular Action Buttons Dock */}
-                <div className="flex items-center justify-center gap-3 mt-3">
+                {/* 4 Circular Action Buttons Dock */}
+                <div className="flex items-center justify-center gap-3.5 mt-3">
                   <button
                     type="button"
                     onClick={() => onResetSkips?.()}
@@ -341,21 +334,17 @@ export default function HomePage({
                     type="button"
                     onClick={() => onSkipProfile?.(activeMobileProfile.id)}
                     aria-label="Pass profile"
-                    className="w-12 h-12 rounded-full surface-card border flex items-center justify-center shadow-sm active:scale-95 transition"
+                    className="w-13 h-13 rounded-full surface-card border flex items-center justify-center shadow-sm active:scale-95 transition"
                   >
-                    <X className="w-5 h-5 text-rose-500" />
+                    <X className="w-5 h-5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleLike(activeMobileProfile.id)}
                     aria-label={activeMobileProfile.liked ? 'Unlike profile' : 'Like profile'}
-                    className="w-12 h-12 rounded-full surface-card border flex items-center justify-center shadow-sm active:scale-95 transition"
+                    className="w-15 h-15 rounded-full bg-[#E11D64] text-white flex items-center justify-center shadow-lg active:scale-95 transition"
                   >
-                    <Heart
-                      className={`w-5 h-5 text-rose-500 ${
-                        activeMobileProfile.liked ? 'fill-red-500 text-red-500' : ''
-                      }`}
-                    />
+                    <Heart className="w-6 h-6 fill-white text-white" />
                   </button>
                   <button
                     type="button"
@@ -368,17 +357,9 @@ export default function HomePage({
                       onSendInterest(activeMobileProfile.id);
                     }}
                     aria-label="Super Like"
-                    className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 via-rose-500 to-pink-600 text-white flex items-center justify-center shadow-md active:scale-95 transition"
+                    className="w-13 h-13 rounded-full surface-card border border-amber-400/45 flex items-center justify-center shadow-sm active:scale-95 transition"
                   >
-                    <Sparkles className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenChat(activeMobileProfile.id)}
-                    aria-label="Chat now"
-                    className="w-13 h-13 rounded-full bg-[#C81D63] text-white flex items-center justify-center shadow-lg active:scale-95 transition"
-                  >
-                    <MessageCircle className="w-5 h-5" />
+                    <Sparkles className="w-5 h-5 text-amber-400" />
                   </button>
                 </div>
               </div>

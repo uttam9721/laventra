@@ -569,8 +569,60 @@ export function MatchesPage({
           )}
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-5">
-          {displayList.map((p) => (
+        <>
+          {/* Mobile App-Style Matches Row List (< md) */}
+          <div className="md:hidden space-y-2.5">
+            <p className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>
+              Tap a profile to see details
+            </p>
+            {displayList.map((p) => (
+              <div
+                key={`mob_${p.id}`}
+                onClick={() => onOpenDetail(p.id)}
+                className="surface-card rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer"
+              >
+                <ProfileImage
+                  src={p.photo}
+                  alt={p.name}
+                  className="w-14 h-14 rounded-full object-cover object-top shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-serif-brand font-bold text-base truncate">
+                      {p.name}, {p.age}
+                    </span>
+                    <span className="w-4 h-4 rounded-full bg-amber-400 text-[#1E1018] inline-flex items-center justify-center shrink-0">
+                      <BadgeCheck className="w-3 h-3" />
+                    </span>
+                  </div>
+                  <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+                    {p.profession || 'Professional'} · {p.city || 'India'}
+                  </div>
+                  <div className="text-[11px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    {[p.religion, p.height, p.education].filter(Boolean).join(' · ')}
+                  </div>
+                  <div className="text-xs font-bold text-pink-500 mt-1">
+                    {p.match}% match
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenChat(p.id);
+                  }}
+                  aria-label={`Chat with ${p.name}`}
+                  className="w-11 h-11 rounded-full bg-[#E11D64] text-white flex items-center justify-center shrink-0 shadow-sm"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Grid (md+) */}
+          <div className="hidden md:grid md:grid-cols-2 gap-5">
+            {displayList.map((p) => (
             <div
               key={p.id}
               className="surface-card rounded-3xl p-5 flex flex-col gap-4"
@@ -661,7 +713,8 @@ export function MatchesPage({
               </div>
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

@@ -153,7 +153,8 @@ export default function MatchesScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <View
+          <Pressable
+            onPress={() => router.push(`/profile/${item.id}`)}
             style={{
               backgroundColor: colors.surface,
               borderRadius: 20,
@@ -161,82 +162,70 @@ export default function MatchesScreen() {
               borderColor: colors.border,
               padding: 14,
               marginBottom: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
             }}
           >
-            <Pressable
-              onPress={() => router.push(`/profile/${item.id}`)}
-              style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}
-            >
-              <SaathImage
-                source={item.photos[0]}
-                fallbackName={item.name}
-                accentColor={item.accentColor}
-                initialsSize={28}
-                style={{ width: 84, height: 102, borderRadius: 14 }}
-              />
-              <View style={{ flex: 1 }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    flexWrap: 'wrap',
-                    marginBottom: 4,
-                  }}
-                >
-                  <MatchBadge percentage={item.matchPercentage} />
-                  {item.verified ? <VerifiedBadge label="Verified" /> : null}
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      backgroundColor: colors.soft,
-                      paddingHorizontal: 8,
-                      paddingVertical: 3,
-                      borderRadius: 99,
-                    }}
-                  >
-                    <Sparkles size={11} color={colors.rose} />
-                    <SaathText variant="caption" color={colors.rose}>
-                      Mutual Match
-                    </SaathText>
-                  </View>
-                </View>
-                <SaathText variant="h3">
+            <SaathImage
+              source={item.photos[0]}
+              fallbackName={item.name}
+              accentColor={item.accentColor}
+              initialsSize={22}
+              style={{ width: 60, height: 60, borderRadius: 30 }}
+            />
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <SaathText variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {item.name}, {item.age}
                 </SaathText>
-                <SaathText variant="muted" numberOfLines={1}>
-                  {item.profession} · {item.city}
-                </SaathText>
-                <SaathText variant="caption" numberOfLines={1} style={{ marginTop: 2 }}>
-                  {item.religion} · {item.height} · {item.education}
-                </SaathText>
+                {item.verified ? (
+                  <View
+                    style={{
+                      width: 17,
+                      height: 17,
+                      borderRadius: 9,
+                      backgroundColor: '#F5B82E',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Sparkles size={10} color="#1E1018" />
+                  </View>
+                ) : null}
               </View>
-            </Pressable>
-
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <View style={{ flex: 1 }}>
-                <SaathButton
-                  label="View Profile"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => router.push(`/profile/${item.id}`)}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <SaathButton
-                  label="Message"
-                  size="sm"
-                  onPress={() => {
-                    ensureChatThread(item.id);
-                    router.push(`/chat/${item.id}`);
-                  }}
-                  leftIcon={<MessageCircle size={15} color="#FFFFFF" />}
-                />
-              </View>
+              <SaathText variant="muted" numberOfLines={1} style={{ fontSize: 12.5 }}>
+                {item.profession || 'Professional'} · {item.city || 'India'}
+              </SaathText>
+              <SaathText variant="caption" numberOfLines={1} style={{ fontSize: 12, marginTop: 1 }}>
+                {[item.religion, item.height, item.education].filter(Boolean).join(' · ')}
+              </SaathText>
+              <SaathText
+                variant="caption"
+                color={colors.rose}
+                style={{ fontWeight: '700', fontSize: 12, marginTop: 3 }}
+              >
+                {item.matchPercentage}% match
+              </SaathText>
             </View>
-          </View>
+            <Pressable
+              onPress={() => {
+                ensureChatThread(item.id);
+                router.push(`/chat/${item.id}`);
+              }}
+              accessibilityLabel={`Message ${item.name}`}
+              style={{
+                width: 46,
+                height: 46,
+                borderRadius: 23,
+                backgroundColor: '#E11D64',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MessageCircle size={20} color="#FFFFFF" />
+            </Pressable>
+          </Pressable>
         )}
         ListEmptyComponent={
           <View
