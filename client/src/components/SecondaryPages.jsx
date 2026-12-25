@@ -24,6 +24,9 @@ import {
   ChevronRight,
   MapPin,
   Pencil,
+  Trash2,
+  MoreVertical,
+  Ban,
 } from 'lucide-react';
 import { normalizeProfile } from '../hooks/useLaventraData';
 import { getSocket } from '../api/socket';
@@ -1001,6 +1004,8 @@ export function ChatPage({
   activeChatId,
   onSelectChat,
   onSendMessage,
+  onEditMessage,
+  onDeleteMessage,
   onOpenDetail,
   canChat = true,
   onRequestUpgrade,
@@ -1010,7 +1015,11 @@ export function ChatPage({
   const [searchTerm, setSearchTerm] = useState('');
   const [typingMap, setTypingMap] = useState({});
   const [mobileShowThread, setMobileShowThread] = useState(Boolean(activeChatId));
+  const [editingMsg, setEditingMsg] = useState(null);
+  const [menuMsgId, setMenuMsgId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const scrollRef = useRef(null);
+  const inputRef = useRef(null);
   const typingTimerRef = useRef(null);
 
   // Support both array of threads (from /chats API) and object map
@@ -1104,7 +1113,29 @@ export function ChatPage({
     if (!trimmed || !activeProfile) return;
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     emitTyping(false);
+    if (editingMsg && onEditMessage) {
+      if (trimmed !== editingMsg.text) {
+        onEditMessage(activeProfile.id, editingMsg.id, trimmed);
+      }
+      setEditingMsg(null);
+      setText('');
+      return;
+    }
     onSendMessage(activeProfile.id, trimmed);
+    setText('');
+  };
+
+  const startEdit = (m) => {
+    const id = m.id || m._id;
+    if (!id || m.deleted) return;
+    setEditingMsg({ id, text: m.text });
+    setText(m.text || '');
+    setMenuMsgId(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const cancelEdit = () => {
+    setEditingMsg(null);
     setText('');
   };
 
@@ -1330,6 +1361,7 @@ export function ChatPage({
 
                 <div
                   ref={scrollRef}
+                  onClick={() => setMenuMsgId(null)}
                   className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2.5 sm:space-y-3"
                   style={{ background: 'var(--bg-page)' }}
                 >
@@ -1362,7 +1394,12 @@ export function ChatPage({
                     </div>
                   ) : (
                     msgs.map((m, idx) => {
+                      const msgId = String(m.id || m._id || idx);
                       const isMe = m.sender === 'me' || m.from === 'me' || m.isMine;
+                      const isDeleted = Boolean(m.deleted);
+                      const canEdit = isMe && !isDeleted && Boolean(m.id || m._id) && Boolean(onEditMessage);
+                      const canDelete = Boolean(m.id || m._id) && Boolean(onDeleteMessage);
+                      const isMenuOpen = menuMsgId === msgId;
                       const formattedTime =
                         m.time ||
                         (m.createdAt
@@ -1373,22 +1410,93 @@ export function ChatPage({
                           : '');
                       return (
                         <div
-                          key={m.id || m._id || idx}
+                          key={msgId}
                           className={`flex ${
                             isMe ? 'justify-end' : 'justify-start'
                           }`}
                         >
                           <div
-                            className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
+                            className={`group relative max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
                               isMe
                                 ? 'btn-primary rounded-br-sm'
                                 : 'surface-card rounded-bl-sm'
                             }`}
                           >
-                            <div className="leading-relaxed">{m.text}</div>
-                            <div className="text-[10px] mt-1 flex items-center justify-end gap-1 opacity-85">
+                            {canDelete && (
+                              <div className="absolute top-1.5 right-1.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setMenuMsgId((prev) => (prev === msgId ? null : msgId));
+                                  }}
+                                  aria-label="Message options"
+                                  className={`w-6 h-6 rounded-full flex items-center justify-center transition ${
+                                    isMenuOpen
+                                      ? 'opacity-100 bg-black/15'
+                                      : 'opacity-65 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-black/15'
+                                  }`}
+                                >
+                                  <MoreVertical className="w-3.5 h-3.5" />
+                                </button>
+                                {isMenuOpen && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className={`absolute ${
+                                      isMe ? 'right-0' : 'left-0'
+                                    } top-7 z-30 min-w-[140px] rounded-xl surface-card border shadow-lg py-1 text-xs font-medium`}
+                                    style={{
+                                      borderColor: 'var(--border-soft)',
+                                      color: 'var(--text-primary)',
+                                    }}
+                                  >
+                                    {canEdit && (
+                                      <button
+                                        type="button"
+                                        onClick={() => startEdit(m)}
+                                        className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-pink-500/10 transition"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5" />
+                                        <span>Edit</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setMenuMsgId(null);
+                                        setDeleteTarget({
+                                          id: String(m.id || m._id),
+                                          isMe,
+                                          isDeleted,
+                                        });
+                                      }}
+                                      className="w-full px-3 py-2 text-left flex items-center gap-2 text-rose-500 hover:bg-rose-500/10 transition"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <span>Delete</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            <div className={`leading-relaxed ${canDelete ? 'pr-5' : ''}`}>
+                              {isDeleted ? (
+                                <span className="inline-flex items-center gap-1.5 italic opacity-80 text-xs">
+                                  <Ban className="w-3.5 h-3.5 shrink-0" />
+                                  <span>This message was deleted</span>
+                                </span>
+                              ) : (
+                                m.text
+                              )}
+                            </div>
+                            <div className="text-[10px] mt-1 flex items-center justify-end gap-1.5 opacity-85">
+                              {m.edited && !isDeleted && (
+                                <span className="italic opacity-80">Edited</span>
+                              )}
                               <span>{formattedTime}</span>
                               {isMe &&
+                                !isDeleted &&
                                 (m.read ? (
                                   <CheckCheck className="w-3.5 h-3.5 text-sky-300" />
                                 ) : (
@@ -1412,16 +1520,44 @@ export function ChatPage({
                   )}
                 </div>
 
+                {editingMsg && (
+                  <div
+                    className="px-3 sm:px-4 py-2 border-t flex items-center justify-between gap-2 text-xs surface-subtle shrink-0"
+                    style={{ borderColor: 'var(--border-soft)' }}
+                  >
+                    <div className="min-w-0 flex items-center gap-2">
+                      <Pencil className="w-3.5 h-3.5 text-pink-600 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="font-bold text-pink-600">Editing message</div>
+                        <div className="truncate opacity-75">{editingMsg.text}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={cancelEdit}
+                      aria-label="Cancel edit"
+                      className="w-7 h-7 rounded-lg btn-secondary flex items-center justify-center shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
                 <form
                   onSubmit={handleSubmit}
                   className="p-2.5 sm:p-3.5 border-t flex items-center gap-2 shrink-0"
                   style={{ borderColor: 'var(--border-soft)' }}
                 >
                   <input
+                    ref={inputRef}
                     type="text"
                     value={text}
                     onChange={handleTextChange}
-                    placeholder={`${t('writeMessage')} ${activeProfile.name}...`}
+                    placeholder={
+                      editingMsg
+                        ? 'Edit your message...'
+                        : `${t('writeMessage')} ${activeProfile.name}...`
+                    }
                     autoComplete="off"
                     className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl input-surface text-sm"
                   />
@@ -1430,10 +1566,60 @@ export function ChatPage({
                     disabled={!text.trim()}
                     className="px-5 h-11 rounded-2xl btn-primary flex items-center justify-center gap-2 text-xs font-bold shrink-0 disabled:opacity-50"
                   >
-                    <span>{t('send')}</span>
-                    <Send className="w-3.5 h-3.5" />
+                    <span>{editingMsg ? 'Save' : t('send')}</span>
+                    {editingMsg ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
                   </button>
                 </form>
+
+                {deleteTarget && (
+                  <div
+                    onClick={() => setDeleteTarget(null)}
+                    className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-full max-w-xs surface-card rounded-2xl p-5 space-y-4 shadow-xl"
+                    >
+                      <div className="space-y-1">
+                        <h3 className="font-bold text-base">Delete message?</h3>
+                        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                          Choose how you want to delete this message.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        {deleteTarget.isMe && !deleteTarget.isDeleted && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteMessage?.(activeProfile.id, deleteTarget.id, 'everyone');
+                              setDeleteTarget(null);
+                            }}
+                            className="w-full py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition"
+                          >
+                            Delete for everyone
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteMessage?.(activeProfile.id, deleteTarget.id, 'me');
+                            setDeleteTarget(null);
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl btn-secondary text-xs font-bold text-rose-500"
+                        >
+                          Delete for me
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(null)}
+                          className="w-full py-2 px-4 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -1486,7 +1672,9 @@ export function ProfilePage({
   isUploadingPhoto,
   isVerifying,
 }) {
+  /* Font style fixed to Modern by default
   const { fontFamily, setFontFamily } = useFontFamily();
+  */
   const [form, setForm] = useState({ ...EMPTY_FORM, ...(user || {}) });
   const [locating, setLocating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -1660,28 +1848,31 @@ export function ProfilePage({
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-up w-full min-w-0 px-2 sm:px-6">
       {/* Full Profile Header Card */}
-      <div className="surface-card rounded-3xl p-6 sm:p-7 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-center gap-3 sm:gap-5 min-w-0 flex-1">
+      <div className="surface-card rounded-3xl overflow-hidden shadow-sm">
+        <div className="h-2.5 w-full brand-gradient" />
+        <div className="p-6 sm:p-7 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0 flex-1">
             {photoUrl ? (
               <ProfileImage
                 src={photoUrl}
                 alt={displayName}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top shrink-0 border"
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top shrink-0 border-2 shadow-md ring-4 ring-pink-500/10"
                 style={{ borderColor: 'var(--border-soft)' }}
               />
             ) : (
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl brand-gradient text-white font-serif-brand text-2xl sm:text-3xl font-bold flex items-center justify-center shrink-0">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl brand-gradient text-white font-serif-brand text-2xl sm:text-3xl font-bold flex items-center justify-center shrink-0 shadow-md">
                 {initials}
               </div>
             )}
-            <div className="space-y-1.5 min-w-0">
+            <div className="space-y-2 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold break-words">
                   {displayName}
                   {displayAge ? `, ${displayAge}` : ''}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full badge-verified text-[11px] font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full badge-verified text-[11px] font-semibold inline-flex items-center gap-1">
+                  <BadgeCheck className="w-3.5 h-3.5" />
                   {user?.verified ? 'ID Verified' : 'Verified Member'}
                 </span>
               </div>
@@ -1691,20 +1882,20 @@ export function ProfilePage({
                 {form.height ? ` · ${form.height}` : ''}
                 {form.maritalStatus ? ` · ${form.maritalStatus}` : ''}
               </div>
-              <div className="flex flex-wrap gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap gap-2 pt-0.5 text-xs">
                 {form.religion && (
-                  <span className="px-2.5 py-1 rounded-full surface-subtle font-medium">
+                  <span className="px-3 py-1 rounded-full surface-subtle font-medium">
                     {form.religion}
                     {form.community ? ` · ${form.community}` : ''}
                   </span>
                 )}
                 {form.education && (
-                  <span className="px-2.5 py-1 rounded-full surface-subtle font-medium">
+                  <span className="px-3 py-1 rounded-full surface-subtle font-medium">
                     {form.education}
                   </span>
                 )}
                 {form.income && (
-                  <span className="px-2.5 py-1 rounded-full surface-subtle font-medium">
+                  <span className="px-3 py-1 rounded-full surface-subtle font-medium">
                     {form.income}
                   </span>
                 )}
@@ -1712,19 +1903,24 @@ export function ProfilePage({
             </div>
           </div>
 
-          <div className="flex flex-col items-start md:items-end gap-2.5 w-full md:w-auto min-w-0">
-            <div className="text-left md:text-right">
-              <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Active Membership
-              </div>
-              <div
-                className="font-serif-brand text-xl font-bold"
-                style={{ color: 'var(--brand-primary)' }}
-              >
-                {user?.plan || 'Free'} Plan
+          <div className="flex flex-col items-start lg:items-end gap-3 w-full lg:w-auto min-w-0">
+            <div
+              className="px-4 py-2 rounded-2xl surface-subtle border flex items-center gap-3"
+              style={{ borderColor: 'var(--border-soft)' }}
+            >
+              <div className="text-left lg:text-right">
+                <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Active Membership
+                </div>
+                <div
+                  className="font-serif-brand text-lg font-bold leading-tight"
+                  style={{ color: 'var(--brand-primary)' }}
+                >
+                  {user?.plan || 'Free'} Plan
+                </div>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2 w-full md:w-auto">
+            <div className="flex flex-wrap gap-2 w-full lg:w-auto">
               {onUploadPhoto && (
                 <label className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
@@ -1742,7 +1938,7 @@ export function ProfilePage({
                   />
                 </label>
               )}
-              {onVerifyProfile && (
+              {onVerifyProfile && !user?.verified && (
                 <button
                   type="button"
                   disabled={isVerifying}
@@ -1753,6 +1949,7 @@ export function ProfilePage({
                   <span>{isVerifying ? 'Submitting...' : 'Verify Profile'}</span>
                 </button>
               )}
+              {/* Font style selector commented out — Modern font is active by default
               <label className="flex items-center gap-2 rounded-xl surface-subtle px-3 py-2 text-xs font-semibold">
                 <span className="sr-only">Website font family</span>
                 <select aria-label="Website font family" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)} className="bg-transparent outline-none">
@@ -1761,6 +1958,7 @@ export function ProfilePage({
                   <option value="editorial">Editorial</option>
                 </select>
               </label>
+              */}
               <button
                 type="button"
                 onClick={() => {
@@ -1774,7 +1972,7 @@ export function ProfilePage({
                   }
                   setIsEditing((prev) => !prev);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
+                className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs ${
                   isEditing ? 'btn-secondary' : 'btn-primary'
                 }`}
                 style={{ fontFamily: 'var(--font-display)' }}
@@ -1796,7 +1994,7 @@ export function ProfilePage({
         </div>
 
         {/* Profile Completion Bar */}
-        <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--border-soft)' }}>
+        <div className="pt-3 border-t space-y-1.5" style={{ borderColor: 'var(--border-soft)' }}>
           <div className="flex items-center justify-between text-xs font-semibold">
             <span style={{ color: 'var(--text-muted)' }}>
               Profile Completeness
@@ -1806,17 +2004,15 @@ export function ProfilePage({
             </span>
           </div>
           <div
-            className="h-2 rounded-full overflow-hidden"
+            className="h-2.5 rounded-full overflow-hidden"
             style={{ background: 'var(--bg-subtle)' }}
           >
             <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${completionPct}%`,
-                background: 'var(--brand-primary)',
-              }}
+              className="h-full rounded-full brand-gradient transition-all duration-300"
+              style={{ width: `${completionPct}%` }}
             />
           </div>
+        </div>
         </div>
       </div>
 

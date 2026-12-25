@@ -6,7 +6,7 @@ import {
   HeartHandshake,
   MessageCircle,
   // User,
-  Search,
+  Settings,
   Crown,
   LogOut,
   ChevronRight,
@@ -20,7 +20,6 @@ export default function Sidebar({
   onClose,
   currentPage,
   onNavigate,
-  onJump,
   loggedIn,
   user,
   matchCount,
@@ -52,6 +51,7 @@ export default function Sidebar({
     { key: 'liked', label: t('liked'), icon: Heart, badge: likedCount },
     { key: 'who-liked-me', label: 'Who Liked You', icon: HeartHandshake, badge: whoLikedMeCount },
     { key: 'chat', label: t('chat'), icon: MessageCircle, badge: chatCount },
+    { key: 'settings', label: 'Settings', icon: Settings },
     // { key: 'profile', label: t('profile'), icon: User },
   ];
 
@@ -195,22 +195,6 @@ export default function Sidebar({
                 </button>
               );
             })}
-          </div>
-
-          <div className="space-y-1">
-            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest opacity-50">
-              Quick Access
-            </div>
-            <button
-              type="button"
-              onClick={() => onJump('#matches')}
-              className="sidebar-item w-full px-3 py-2 rounded-xl flex items-center gap-3 text-xs font-medium"
-            >
-              <span className="w-7 h-7 rounded-lg bg-black/5 flex items-center justify-center">
-                <Search className="w-3.5 h-3.5" />
-              </span>
-              <span>{t('browseProfiles')}</span>
-            </button>
           </div>
         </nav>
 

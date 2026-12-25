@@ -37,6 +37,8 @@ import {
   useSelectPlanMutation,
   useCancelSubscriptionMutation,
   useSendMessageMutation,
+  useEditMessageMutation,
+  useDeleteMessageMutation,
   useRespondInterestMutation,
   useMarkChatReadMutation,
   useUploadPhotoMutation,
@@ -59,6 +61,7 @@ import {
 import { LoginPage, RegisterPage } from './components/AuthPages';
 import LegalPage from './components/LegalPages';
 import MembershipPage from './components/MembershipPage';
+import SettingsPage from './components/SettingsPage';
 import Modal, {
   OtpLoginModal,
   PlanModal,
@@ -75,6 +78,7 @@ const ROUTE_TO_PAGE = {
   '/who-liked-me': 'who-liked-me',
   '/chat': 'chat',
   '/profile': 'profile',
+  '/settings': 'settings',
   '/notifications': 'notifications',
   '/membership': 'membership',
   '/login': 'login',
@@ -92,6 +96,7 @@ const PAGE_TO_ROUTE = {
   'who-liked-me': '/who-liked-me',
   chat: '/chat',
   profile: '/profile',
+  settings: '/settings',
   notifications: '/notifications',
   membership: '/membership',
   login: '/login',
@@ -243,6 +248,8 @@ export default function App() {
   const selectPlanMutation = useSelectPlanMutation(showToast);
   const cancelSubscriptionMutation = useCancelSubscriptionMutation(showToast);
   const sendMessageMutation = useSendMessageMutation();
+  const editMessageMutation = useEditMessageMutation();
+  const deleteMessageMutation = useDeleteMessageMutation();
   const respondInterestMutation = useRespondInterestMutation(showToast);
   const markChatReadMutation = useMarkChatReadMutation();
   const uploadPhotoMutation = useUploadPhotoMutation(showToast);
@@ -869,6 +876,12 @@ export default function App() {
                     onSendMessage={(profileId, text) =>
                       sendMessageMutation.mutate({ profileId, text }, { onError: handleAccessError })
                     }
+                    onEditMessage={(profileId, messageId, text) =>
+                      editMessageMutation.mutate({ profileId, messageId, text }, { onError: handleAccessError })
+                    }
+                    onDeleteMessage={(profileId, messageId, scope) =>
+                      deleteMessageMutation.mutate({ profileId, messageId, scope }, { onError: handleAccessError })
+                    }
                     onOpenDetail={openProfileDetailPage}
                     canChat={userTier !== 'free'}
                     onRequestUpgrade={() => openAccessModal('directChat', { requiredPlan: 'silver' })}
@@ -892,6 +905,24 @@ export default function App() {
                     onVerifyProfile={() => verifyProfileMutation.mutate()}
                     isUploadingPhoto={uploadPhotoMutation.isPending}
                     isVerifying={verifyProfileMutation.isPending}
+                  />
+                </main>
+              )
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              !isAuthenticated ? (
+                <Navigate to="/login" replace />
+              ) : (
+                <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">
+                  <SettingsPage
+                    theme={theme}
+                    onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                    user={user}
+                    onNavigate={goToPage}
+                    onLogoutClick={handleLogoutClick}
                   />
                 </main>
               )

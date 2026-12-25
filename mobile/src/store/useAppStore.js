@@ -739,6 +739,81 @@ export const useAppStore = create((set, get) => ({
     }
   },
 
+  editMessage: async (profileId, messageId, text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+    const prevThreads = get().chatThreads;
+    const now = new Date().toISOString();
+    set({
+      chatThreads: prevThreads.map((t) =>
+        t.profileId === profileId
+          ? {
+              ...t,
+              messages: t.messages.map((m) =>
+                m.id === messageId ? { ...m, text: trimmed, edited: true, editedAt: now } : m,
+              ),
+            }
+          : t,
+      ),
+    });
+    persistState(get());
+    try {
+      const res = await chatService.editMessage({ profileId, messageId, text: trimmed });
+      if (!res?.success) {
+        set({ chatThreads: prevThreads });
+        persistState(get());
+        return false;
+      }
+      return true;
+    } catch {
+      set({ chatThreads: prevThreads });
+      persistState(get());
+      return false;
+    }
+  },
+
+  deleteMessage: async (profileId, messageId, scope = 'everyone') => {
+    const prevThreads = get().chatThreads;
+    const now = new Date().toISOString();
+    set({
+      chatThreads: prevThreads.map((t) =>
+        t.profileId === profileId
+          ? {
+              ...t,
+              messages:
+                scope === 'me'
+                  ? t.messages.filter((m) => m.id !== messageId)
+                  : t.messages.map((m) =>
+                      m.id === messageId
+                        ? {
+                            ...m,
+                            deleted: true,
+                            deletedAt: now,
+                            edited: false,
+                            text: 'This message was deleted',
+                          }
+                        : m,
+                    ),
+            }
+          : t,
+      ),
+    });
+    persistState(get());
+    try {
+      const res = await chatService.deleteMessage({ profileId, messageId, scope });
+      if (!res?.success) {
+        set({ chatThreads: prevThreads });
+        persistState(get());
+        return false;
+      }
+      return true;
+    } catch {
+      set({ chatThreads: prevThreads });
+      persistState(get());
+      return false;
+    }
+  },
+
   markThreadRead: (threadId) => {
     const target = get().chatThreads.find((t) => t.id === threadId);
     set({

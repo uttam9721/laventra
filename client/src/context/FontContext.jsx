@@ -9,9 +9,9 @@ export function FontProvider({ children }) {
   const [fontFamily, setFontFamilyState] = useState(() => {
     try {
       const saved = localStorage.getItem(FONT_KEY);
-      return FONT_FAMILIES.includes(saved) ? saved : 'classic';
+      return FONT_FAMILIES.includes(saved) ? saved : 'modern';
     } catch {
-      return 'classic';
+      return 'modern';
     }
   });
 

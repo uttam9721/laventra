@@ -19,6 +19,10 @@ const messageSchema = new mongoose.Schema(
     sender: { type: String, enum: ['me', 'them'], required: true },
     text: { type: String, required: true, trim: true, maxlength: 1000 },
     read: { type: Boolean, default: false },
+    edited: { type: Boolean, default: false },
+    editedAt: { type: Date, default: null },
+    deleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

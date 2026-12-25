@@ -35,6 +35,37 @@ export const chatService = {
     };
   },
 
+  async editMessage({ profileId, messageId, text }) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request(`/chats/${profileId}/messages/${messageId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ text }),
+      });
+    }
+    return {
+      success: true,
+      data: {
+        id: messageId,
+        text: text.trim(),
+        edited: true,
+        editedAt: new Date().toISOString(),
+      },
+    };
+  },
+
+  async deleteMessage({ profileId, messageId, scope = 'everyone' }) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request(
+        `/chats/${profileId}/messages/${messageId}?scope=${encodeURIComponent(scope)}`,
+        { method: 'DELETE' },
+      );
+    }
+    return {
+      success: true,
+      data: { id: messageId, scope },
+    };
+  },
+
   createDemoAutoReply(threadId, messageIndex) {
     const text = DEMO_CHAT_REPLIES[messageIndex % DEMO_CHAT_REPLIES.length];
     return {

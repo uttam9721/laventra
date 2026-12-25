@@ -47,6 +47,55 @@ async function assertChatAccess(userId, profile) {
   return ownProfile;
 }
 
+const DELETED_PLACEHOLDER = 'This message was deleted';
+
+function serializeMessage(m, threadId) {
+  const deleted = Boolean(m.deleted);
+  return {
+    id: String(m._id),
+    threadId: String(threadId || m.threadId),
+    sender: m.sender,
+    text: deleted ? DELETED_PLACEHOLDER : m.text,
+    createdAt: m.createdAt.toISOString(),
+    read: Boolean(m.read),
+    edited: Boolean(m.edited) && !deleted,
+    editedAt: m.editedAt ? m.editedAt.toISOString() : null,
+    deleted,
+    deletedAt: m.deletedAt ? m.deletedAt.toISOString() : null,
+  };
+}
+
+async function syncThreadLastMessage(thread) {
+  const latest = await Message.findOne({ threadId: thread._id }).sort({ createdAt: -1 });
+  if (latest) {
+    thread.lastMessage = latest.deleted ? DELETED_PLACEHOLDER : latest.text;
+    thread.lastMessageAt = latest.createdAt;
+  } else {
+    thread.lastMessage = '';
+  }
+  await thread.save();
+}
+
+async function findMirroredRecipientMessage(recipientThreadId, senderMsg, previousText) {
+  const windowStart = new Date(senderMsg.createdAt.getTime() - 10000);
+  const windowEnd = new Date(senderMsg.createdAt.getTime() + 10000);
+  const candidates = await Message.find({
+    threadId: recipientThreadId,
+    sender: 'them',
+    deleted: { $ne: true },
+    createdAt: { $gte: windowStart, $lte: windowEnd },
+  }).sort({ createdAt: 1 });
+
+  if (!candidates.length) return null;
+  const exact = candidates.find((c) => c.text === previousText);
+  if (exact) return exact;
+  return candidates.reduce((best, curr) => {
+    const bestDiff = Math.abs(best.createdAt.getTime() - senderMsg.createdAt.getTime());
+    const currDiff = Math.abs(curr.createdAt.getTime() - senderMsg.createdAt.getTime());
+    return currDiff < bestDiff ? curr : best;
+  });
+}
+
 const AUTO_REPLIES = [
   'Namaste! Bahut achha laga aapse baat karke. Tell me more about your hobbies and family.',
   'That sounds wonderful! Our families value mutual respect and warmth too.',
@@ -104,14 +153,7 @@ const listThreads = asyncHandler(async (req, res) => {
           : undefined,
         unreadCount: t.unreadCount,
         updatedAt: (t.lastMessageAt || t.updatedAt).toISOString(),
-        messages: msgs.map((m) => ({
-          id: String(m._id),
-          threadId: String(t._id),
-          sender: m.sender,
-          text: m.text,
-          createdAt: m.createdAt.toISOString(),
-          read: m.read,
-        })),
+        messages: msgs.map((m) => serializeMessage(m, t._id)),
       };
     }),
   );
@@ -203,14 +245,7 @@ const sendMessage = asyncHandler(async (req, res) => {
   thread.unreadCount = 0;
   await thread.save();
 
-  const serializedMsg = {
-    id: String(msg._id),
-    threadId: String(thread._id),
-    sender: msg.sender,
-    text: msg.text,
-    createdAt: msg.createdAt.toISOString(),
-    read: msg.read,
-  };
+  const serializedMsg = serializeMessage(msg, thread._id);
 
   // Emit real-time Socket.io event if attached
   const io = req.app.get('io');
@@ -304,4 +339,174 @@ const sendMessage = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listThreads, markThreadRead, sendMessage };
+const editMessage = asyncHandler(async (req, res) => {
+  assertChatPlan(req.user);
+  const { profileId, messageId } = req.params;
+  const { text } = req.body;
+
+  const profile = await Profile.findById(profileId);
+  if (!profile) {
+    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  }
+  const senderProfile = await assertChatAccess(req.user._id, profile);
+
+  const thread = await ChatThread.findOne({ userId: req.user._id, profileId });
+  if (!thread) {
+    throw new ApiError(404, 'THREAD_NOT_FOUND', 'Conversation not found');
+  }
+
+  const msg = await Message.findOne({ _id: messageId, threadId: thread._id });
+  if (!msg) {
+    throw new ApiError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
+  }
+  if (msg.sender !== 'me') {
+    throw new ApiError(403, 'FORBIDDEN', 'You can only edit your own messages');
+  }
+  if (msg.deleted) {
+    throw new ApiError(400, 'MESSAGE_DELETED', 'Deleted messages cannot be edited');
+  }
+
+  const previousText = msg.text;
+  const now = new Date();
+  msg.text = text;
+  msg.edited = true;
+  msg.editedAt = now;
+  await msg.save();
+  await syncThreadLastMessage(thread);
+
+  const serializedMsg = serializeMessage(msg, thread._id);
+  const io = req.app.get('io');
+  if (io) {
+    io.to(`user:${String(req.user._id)}`).emit('chat:message:updated', {
+      profileId,
+      message: serializedMsg,
+    });
+  }
+
+  if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id) && senderProfile) {
+    const recipientThread = await ChatThread.findOne({
+      userId: profile.userId,
+      profileId: senderProfile._id,
+    });
+    if (recipientThread) {
+      const mirrored = await findMirroredRecipientMessage(recipientThread._id, msg, previousText);
+      if (mirrored) {
+        mirrored.text = text;
+        mirrored.edited = true;
+        mirrored.editedAt = now;
+        await mirrored.save();
+        await syncThreadLastMessage(recipientThread);
+        if (io) {
+          io.to(`user:${String(profile.userId)}`).emit('chat:message:updated', {
+            profileId: String(senderProfile._id),
+            message: serializeMessage(mirrored, recipientThread._id),
+          });
+        }
+      }
+    }
+  }
+
+  res.status(200).json({
+    success: true,
+    data: serializedMsg,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const deleteMessage = asyncHandler(async (req, res) => {
+  assertChatPlan(req.user);
+  const { profileId, messageId } = req.params;
+  const requestedScope = req.query.scope === 'me' ? 'me' : 'everyone';
+
+  const profile = await Profile.findById(profileId);
+  if (!profile) {
+    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  }
+  const senderProfile = await assertChatAccess(req.user._id, profile);
+
+  const thread = await ChatThread.findOne({ userId: req.user._id, profileId });
+  if (!thread) {
+    throw new ApiError(404, 'THREAD_NOT_FOUND', 'Conversation not found');
+  }
+
+  const msg = await Message.findOne({ _id: messageId, threadId: thread._id });
+  if (!msg) {
+    throw new ApiError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
+  }
+
+  if (requestedScope === 'everyone' && msg.sender !== 'me') {
+    throw new ApiError(403, 'FORBIDDEN', 'You can only delete your own messages for everyone');
+  }
+
+  const io = req.app.get('io');
+
+  if (requestedScope === 'me') {
+    await Message.deleteOne({ _id: msg._id });
+    await syncThreadLastMessage(thread);
+    if (io) {
+      io.to(`user:${String(req.user._id)}`).emit('chat:message:deleted', {
+        profileId,
+        messageId: String(msg._id),
+        scope: 'me',
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      data: { id: String(msg._id), scope: 'me' },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  const previousText = msg.text;
+  const now = new Date();
+  msg.deleted = true;
+  msg.deletedAt = now;
+  msg.edited = false;
+  msg.text = DELETED_PLACEHOLDER;
+  await msg.save();
+  await syncThreadLastMessage(thread);
+
+  const serializedMsg = serializeMessage(msg, thread._id);
+  if (io) {
+    io.to(`user:${String(req.user._id)}`).emit('chat:message:deleted', {
+      profileId,
+      messageId: String(msg._id),
+      scope: 'everyone',
+      message: serializedMsg,
+    });
+  }
+
+  if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id) && senderProfile) {
+    const recipientThread = await ChatThread.findOne({
+      userId: profile.userId,
+      profileId: senderProfile._id,
+    });
+    if (recipientThread) {
+      const mirrored = await findMirroredRecipientMessage(recipientThread._id, msg, previousText);
+      if (mirrored) {
+        mirrored.deleted = true;
+        mirrored.deletedAt = now;
+        mirrored.edited = false;
+        mirrored.text = DELETED_PLACEHOLDER;
+        await mirrored.save();
+        await syncThreadLastMessage(recipientThread);
+        if (io) {
+          io.to(`user:${String(profile.userId)}`).emit('chat:message:deleted', {
+            profileId: String(senderProfile._id),
+            messageId: String(mirrored._id),
+            scope: 'everyone',
+            message: serializeMessage(mirrored, recipientThread._id),
+          });
+        }
+      }
+    }
+  }
+
+  res.status(200).json({
+    success: true,
+    data: { ...serializedMsg, scope: 'everyone' },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+module.exports = { listThreads, markThreadRead, sendMessage, editMessage, deleteMessage };

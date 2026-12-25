@@ -602,7 +602,7 @@ export function RegisterPage({
     return (
       <div
         className="min-h-screen w-full relative flex items-center justify-center p-4 sm:p-6 bg-cover bg-center"
-        style={{ backgroundImage: "url('/hero-couple-banner.jpg')" }}
+        style={{ backgroundImage: `url(${heroCoupleBanner})` }}
       >
         <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
         {onBackHome && (
@@ -616,14 +616,22 @@ export function RegisterPage({
           </button>
         )}
 
-        <div className="relative z-10 w-full max-w-md bg-white text-slate-900 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-5 animate-fade-up">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleNext();
+          }}
+          className="relative z-10 w-full max-w-md bg-white text-slate-900 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-5 animate-fade-up"
+        >
           <div className="text-center space-y-1.5">
             <img
               src={laventraLogo}
               alt="Laventra"
               className="w-24 h-16 rounded-2xl mx-auto shadow-md object-contain bg-white p-1.5 mb-2"
             />
-            <h1 className="text-2xl font-bold text-slate-900">Create Account</h1>
+            <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900">
+              Create Account
+            </h1>
             <p className="text-xs sm:text-sm text-slate-500">
               Sign up to explore compatible matches
             </p>
@@ -635,6 +643,7 @@ export function RegisterPage({
               value={data.fullName || ''}
               onChange={(e) => setData((prev) => ({ ...prev, fullName: e.target.value }))}
               placeholder="Full Name"
+              autoComplete="name"
               className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
             />
             <input
@@ -642,6 +651,7 @@ export function RegisterPage({
               value={data.email || ''}
               onChange={(e) => setData((prev) => ({ ...prev, email: e.target.value }))}
               placeholder="Email address"
+              autoComplete="email"
               className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
             />
             <input
@@ -654,23 +664,33 @@ export function RegisterPage({
                 setData((prev) => ({ ...prev, phone: val }));
               }}
               placeholder="Mobile Number (10 digits)"
+              autoComplete="tel"
               className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
             />
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={data.password || ''}
-                onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
-                placeholder="Password"
-                className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+            <div>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={data.password || ''}
+                  onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
+                  placeholder="Password (min. 6 characters)"
+                  autoComplete="new-password"
+                  className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {data.password && data.password.length < 6 && (
+                <p className="text-[11px] text-rose-500 mt-1">
+                  Password must be at least 6 characters
+                </p>
+              )}
             </div>
           </div>
 
@@ -717,9 +737,8 @@ export function RegisterPage({
           )}
 
           <button
-            type="button"
+            type="submit"
             disabled={!isValid() || submitting}
-            onClick={handleNext}
             className="w-full py-3 rounded-xl text-sm font-bold text-white transition disabled:opacity-50"
             style={{ backgroundColor: '#C2185B' }}
           >
@@ -736,7 +755,7 @@ export function RegisterPage({
               Sign In
             </button>
           </div>
-        </div>
+        </form>
       </div>
     );
   }

@@ -23,40 +23,36 @@
   animation: fadeIn 0.22s ease-out both;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in {
-    animation: none;
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
   }
-  * {
-    transition-duration: 0.01ms !important;
-  }
-}
-
-@layer base {
-  body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #fcf8fa;
-    color: #2a0f1e;
+  50% {
+    transform: translateY(-8px);
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translateY(0px);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  50% {
+    transform: translateY(8px);
   }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.22s ease-out both;
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-float-slow,
+  .animate-float-reverse {
     animation: none;
   }
   * {

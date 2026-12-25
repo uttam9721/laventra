@@ -337,11 +337,15 @@ export function useConversationsQuery(allowChat = true) {
     };
     socket.on('chat:message', onNewMessage);
     socket.on('message:new', onNewMessage);
+    socket.on('chat:message:updated', onNewMessage);
+    socket.on('chat:message:deleted', onNewMessage);
     socket.on('chat:seen', onNewMessage);
     socket.on('profile:updated', onNewMessage);
     return () => {
       socket.off('chat:message', onNewMessage);
       socket.off('message:new', onNewMessage);
+      socket.off('chat:message:updated', onNewMessage);
+      socket.off('chat:message:deleted', onNewMessage);
       socket.off('chat:seen', onNewMessage);
       socket.off('profile:updated', onNewMessage);
     };
@@ -570,6 +574,86 @@ export function useSendMessageMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ profileId, text }) => chatsApi.sendMessage(profileId, text),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
+export function useEditMessageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ profileId, messageId, text }) =>
+      chatsApi.editMessage(profileId, messageId, text),
+    onMutate: async ({ profileId, messageId, text }) => {
+      await queryClient.cancelQueries({ queryKey: ['conversations'] });
+      const previous = queryClient.getQueryData(['conversations']);
+      queryClient.setQueryData(['conversations'], (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((thread) => {
+          const pid = String(thread.profile?.id || thread.profile?._id || thread.profileId || thread.id || '');
+          if (pid !== String(profileId)) return thread;
+          const msgs = Array.isArray(thread.messages)
+            ? thread.messages.map((m) =>
+                String(m.id || m._id) === String(messageId)
+                  ? { ...m, text, edited: true, editedAt: new Date().toISOString() }
+                  : m,
+              )
+            : thread.messages;
+          return { ...thread, messages: msgs };
+        });
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['conversations'], context.previous);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
+export function useDeleteMessageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ profileId, messageId, scope = 'everyone' }) =>
+      chatsApi.deleteMessage(profileId, messageId, scope),
+    onMutate: async ({ profileId, messageId, scope = 'everyone' }) => {
+      await queryClient.cancelQueries({ queryKey: ['conversations'] });
+      const previous = queryClient.getQueryData(['conversations']);
+      queryClient.setQueryData(['conversations'], (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((thread) => {
+          const pid = String(thread.profile?.id || thread.profile?._id || thread.profileId || thread.id || '');
+          if (pid !== String(profileId)) return thread;
+          const msgs = Array.isArray(thread.messages)
+            ? scope === 'me'
+              ? thread.messages.filter((m) => String(m.id || m._id) !== String(messageId))
+              : thread.messages.map((m) =>
+                  String(m.id || m._id) === String(messageId)
+                    ? {
+                        ...m,
+                        deleted: true,
+                        deletedAt: new Date().toISOString(),
+                        edited: false,
+                        text: 'This message was deleted',
+                      }
+                    : m,
+                )
+            : thread.messages;
+          return { ...thread, messages: msgs };
+        });
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['conversations'], context.previous);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },

@@ -127,6 +127,15 @@ export const chatsApi = {
       method: 'POST',
       body: { text },
     }),
+  editMessage: (profileId, messageId, text) =>
+    apiRequest(`/chats/${profileId}/messages/${messageId}`, {
+      method: 'PATCH',
+      body: { text },
+    }),
+  deleteMessage: (profileId, messageId, scope = 'everyone') =>
+    apiRequest(`/chats/${profileId}/messages/${messageId}?scope=${encodeURIComponent(scope)}`, {
+      method: 'DELETE',
+    }),
 };
 
 export const subscriptionsApi = {

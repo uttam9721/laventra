@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   TextInput,
@@ -10,7 +12,7 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Check, CheckCheck, Send } from 'lucide-react-native';
+import { ArrowLeft, Ban, Check, CheckCheck, Pencil, Send, Trash2, X } from 'lucide-react-native';
 import { ProfileAvatar } from '@/components/common/ProfileAvatar';
 import { SaathText } from '@/components/common/SaathText';
 import { ENV } from '@/constants/env';
@@ -34,10 +36,15 @@ export default function ChatThreadScreen() {
   const ensureChatThread = useAppStore((s) => s.ensureChatThread);
   const markThreadRead = useAppStore((s) => s.markThreadRead);
   const sendMessage = useAppStore((s) => s.sendMessage);
+  const editMessage = useAppStore((s) => s.editMessage);
+  const deleteMessage = useAppStore((s) => s.deleteMessage);
 
   const [draft, setDraft] = useState('');
+  const [editingMsg, setEditingMsg] = useState(null);
+  const [actionMsg, setActionMsg] = useState(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const listRef = useRef(null);
+  const inputRef = useRef(null);
 
   const profile = matchService.getProfileById(profileId, remoteCandidates);
   const thread = chatThreads.find((t) => t.profileId === profileId);
@@ -92,13 +99,39 @@ export default function ChatThreadScreen() {
   const isBlocked = blockedIds.includes(profileId);
 
   const handleSend = async () => {
-    if (!draft.trim() || !profile) return;
-    const text = draft;
+    const trimmed = draft.trim();
+    if (!trimmed || !profile) return;
+    if (editingMsg) {
+      setDraft('');
+      const target = editingMsg;
+      setEditingMsg(null);
+      if (trimmed !== target.text) {
+        const ok = await editMessage(profile.id, target.id, trimmed);
+        if (!ok) Alert.alert('Could not edit', 'Unable to edit message right now.');
+      }
+      return;
+    }
     setDraft('');
-    await sendMessage(profile.id, text);
+    await sendMessage(profile.id, trimmed);
     setTimeout(() => {
       listRef.current?.scrollToEnd({ animated: true });
     }, 80);
+  };
+
+  const handleStartEdit = (msg) => {
+    setActionMsg(null);
+    setEditingMsg({ id: msg.id, text: msg.text });
+    setDraft(msg.text || '');
+    setTimeout(() => inputRef.current?.focus(), 60);
+  };
+
+  const handleDelete = async (msg, scope) => {
+    setActionMsg(null);
+    if (!profile) return;
+    const ok = await deleteMessage(profile.id, msg.id, scope);
+    if (!ok) {
+      Alert.alert('Could not delete', 'Unable to delete message right now.');
+    }
   };
 
   if (!profile) {
@@ -199,9 +232,12 @@ export default function ChatThreadScreen() {
           onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
           renderItem={({ item }) => {
             const isMe = item.sender === 'me';
+            const isDeleted = Boolean(item.deleted);
             return (
-              <View
-                style={{
+              <Pressable
+                onLongPress={() => setActionMsg(item)}
+                delayLongPress={250}
+                style={({ pressed }) => ({
                   alignSelf: isMe ? 'flex-end' : 'flex-start',
                   maxWidth: '80%',
                   backgroundColor: isMe ? colors.rose : colors.surface,
@@ -212,15 +248,29 @@ export default function ChatThreadScreen() {
                   borderBottomLeftRadius: isMe ? 18 : 4,
                   paddingHorizontal: 14,
                   paddingVertical: 10,
-                }}
+                  opacity: pressed ? 0.85 : 1,
+                })}
               >
-                <SaathText
-                  variant="body"
-                  color={isMe ? '#FFFFFF' : colors.ink}
-                  style={{ fontSize: 15, lineHeight: 21 }}
-                >
-                  {item.text}
-                </SaathText>
+                {isDeleted ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ban size={13} color={isMe ? 'rgba(255,255,255,0.8)' : colors.muted} />
+                    <SaathText
+                      variant="body"
+                      color={isMe ? 'rgba(255,255,255,0.85)' : colors.muted}
+                      style={{ fontSize: 13.5, fontStyle: 'italic' }}
+                    >
+                      This message was deleted
+                    </SaathText>
+                  </View>
+                ) : (
+                  <SaathText
+                    variant="body"
+                    color={isMe ? '#FFFFFF' : colors.ink}
+                    style={{ fontSize: 15, lineHeight: 21 }}
+                  >
+                    {item.text}
+                  </SaathText>
+                )}
                 <View
                   style={{
                     flexDirection: 'row',
@@ -230,6 +280,15 @@ export default function ChatThreadScreen() {
                     marginTop: 3,
                   }}
                 >
+                  {item.edited && !isDeleted ? (
+                    <SaathText
+                      variant="caption"
+                      color={isMe ? 'rgba(255,255,255,0.78)' : colors.muted}
+                      style={{ fontSize: 10, fontStyle: 'italic' }}
+                    >
+                      Edited
+                    </SaathText>
+                  ) : null}
                   <SaathText
                     variant="caption"
                     color={isMe ? 'rgba(255,255,255,0.78)' : colors.muted}
@@ -237,7 +296,7 @@ export default function ChatThreadScreen() {
                   >
                     {formatShortTime(item.createdAt)}
                   </SaathText>
-                  {isMe ? (
+                  {isMe && !isDeleted ? (
                     item.read ? (
                       <CheckCheck size={14} color="#7DD3FC" />
                     ) : (
@@ -245,7 +304,7 @@ export default function ChatThreadScreen() {
                     )
                   ) : null}
                 </View>
-              </View>
+              </Pressable>
             );
           }}
         />
@@ -268,58 +327,197 @@ export default function ChatThreadScreen() {
             </SaathText>
           </View>
         ) : (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            paddingHorizontal: 14,
-            paddingTop: 10,
-            paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 12),
-            backgroundColor: colors.surface,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-          }}
-        >
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Write a message..."
-            placeholderTextColor={colors.muted}
-            onSubmitEditing={handleSend}
-            returnKeyType="send"
+        <View>
+          {editingMsg ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                backgroundColor: colors.soft,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+              }}
+            >
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Pencil size={14} color={colors.rose} />
+                <View style={{ flex: 1 }}>
+                  <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
+                    Editing message
+                  </SaathText>
+                  <SaathText variant="caption" color={colors.muted} numberOfLines={1}>
+                    {editingMsg.text}
+                  </SaathText>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => {
+                  setEditingMsg(null);
+                  setDraft('');
+                }}
+                style={{ padding: 4 }}
+              >
+                <X size={16} color={colors.muted} />
+              </Pressable>
+            </View>
+          ) : null}
+          <View
             style={{
-              flex: 1,
-              backgroundColor: colors.bg,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 99,
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              fontFamily: FONT_FAMILIES.sans,
-              fontSize: 15,
-              color: colors.ink,
-              maxHeight: 100,
-            }}
-          />
-          <Pressable
-            onPress={handleSend}
-            accessibilityRole="button"
-            accessibilityLabel="Send message"
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: draft.trim() ? colors.rose : colors.border,
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
+              gap: 10,
+              paddingHorizontal: 14,
+              paddingTop: 10,
+              paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 12),
+              backgroundColor: colors.surface,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
             }}
           >
-            <Send size={18} color="#FFFFFF" />
-          </Pressable>
+            <TextInput
+              ref={inputRef}
+              value={draft}
+              onChangeText={setDraft}
+              placeholder={editingMsg ? 'Edit your message...' : 'Write a message...'}
+              placeholderTextColor={colors.muted}
+              onSubmitEditing={handleSend}
+              returnKeyType="send"
+              style={{
+                flex: 1,
+                backgroundColor: colors.bg,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 99,
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+                fontFamily: FONT_FAMILIES.sans,
+                fontSize: 15,
+                color: colors.ink,
+                maxHeight: 100,
+              }}
+            />
+            <Pressable
+              onPress={handleSend}
+              accessibilityRole="button"
+              accessibilityLabel={editingMsg ? 'Save edit' : 'Send message'}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: draft.trim() ? colors.rose : colors.border,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {editingMsg ? <Check size={18} color="#FFFFFF" /> : <Send size={18} color="#FFFFFF" />}
+            </Pressable>
+          </View>
         </View>
         )}
       </KeyboardAvoidingView>
+
+      {/* Message Actions Modal (Long Press) */}
+      <Modal
+        visible={Boolean(actionMsg)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionMsg(null)}
+      >
+        <Pressable
+          onPress={() => setActionMsg(null)}
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0,0,0,0.45)',
+            justifyContent: 'flex-end',
+            padding: 16,
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 22,
+              padding: 16,
+              gap: 8,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <SaathText variant="bodySemibold" style={{ marginBottom: 4 }}>
+              Message Options
+            </SaathText>
+            {actionMsg?.sender === 'me' && !actionMsg?.deleted ? (
+              <>
+                <Pressable
+                  onPress={() => handleStartEdit(actionMsg)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 12,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    backgroundColor: colors.bg,
+                  }}
+                >
+                  <Pencil size={17} color={colors.ink} />
+                  <SaathText variant="bodySemibold">Edit Message</SaathText>
+                </Pressable>
+                <Pressable
+                  onPress={() => handleDelete(actionMsg, 'everyone')}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 12,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    backgroundColor: 'rgba(220,38,38,0.08)',
+                  }}
+                >
+                  <Trash2 size={17} color="#DC2626" />
+                  <SaathText variant="bodySemibold" color="#DC2626">
+                    Delete for Everyone
+                  </SaathText>
+                </Pressable>
+              </>
+            ) : null}
+            {actionMsg ? (
+              <Pressable
+                onPress={() => handleDelete(actionMsg, 'me')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  paddingVertical: 12,
+                  paddingHorizontal: 12,
+                  borderRadius: 12,
+                  backgroundColor: 'rgba(220,38,38,0.06)',
+                }}
+              >
+                <Trash2 size={17} color="#DC2626" />
+                <SaathText variant="bodySemibold" color="#DC2626">
+                  Delete for Me
+                </SaathText>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => setActionMsg(null)}
+              style={{
+                alignItems: 'center',
+                paddingVertical: 10,
+                marginTop: 2,
+              }}
+            >
+              <SaathText variant="bodySemibold" color={colors.muted}>
+                Cancel
+              </SaathText>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
