@@ -684,8 +684,17 @@ const deleteCouponConfig = asyncHandler(async (req, res) => {
   });
 });
 
+const getPublicContent = asyncHandler(async (_req, res) => {
+  const cfg = await getOrCreateConfig();
+  res.status(200).json({
+    success: true,
+    data: cfg.contentItems || [],
+    timestamp: new Date().toISOString(),
+  });
+});
+
 const saveContentConfig = asyncHandler(async (req, res) => {
-  const { id, item, type, body } = req.body || {};
+  const { id, item, type, body, imageUrl } = req.body || {};
   if (!String(item || '').trim()) {
     throw new ApiError(400, 'BAD_REQUEST', 'Content title is required');
   }
@@ -696,6 +705,7 @@ const saveContentConfig = asyncHandler(async (req, res) => {
     type: String(type || 'Banner').trim(),
     updated: 'Today',
     body: String(body || ''),
+    imageUrl: String(imageUrl || '').trim(),
   };
   const idx = cfg.contentItems.findIndex((c) => c.id === entry.id);
   if (idx >= 0) cfg.contentItems[idx] = entry;
@@ -764,6 +774,7 @@ module.exports = {
   saveCouponConfig,
   deleteCouponConfig,
   saveContentConfig,
+  getPublicContent,
   inviteAdminRole,
   updateSettingsConfig,
 };

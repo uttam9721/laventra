@@ -262,7 +262,7 @@ export default function App() {
     showToast(error?.message || 'Unable to complete this action.', 'info');
   };
 
-  const openPlanSelection = useCallback((planId, billing = 'monthly') => {
+  const openPlanSelection = useCallback((planId, billing = 'monthly', couponCode) => {
     if (selectPlanMutation.isPending) {
       showToast('A plan purchase is already in progress. Please wait.', 'info');
       return;
@@ -271,7 +271,7 @@ export default function App() {
       setModalState({ type: 'cancel-membership' });
       return;
     }
-    setModalState({ type: 'plan', planId, billing });
+    setModalState({ type: 'plan', planId, billing, couponCode });
   }, [selectPlanMutation.isPending, showToast, userTier]);
 
   const handleSendInterest = (profileId) => {
@@ -1054,6 +1054,7 @@ export default function App() {
               await selectPlanMutation.mutateAsync({
                 tier: planId,
                 billing: modalState.billing,
+                couponCode: modalState.couponCode,
               });
               setModalState(null);
             }}

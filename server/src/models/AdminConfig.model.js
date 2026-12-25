@@ -44,6 +44,7 @@ const adminConfigSchema = new mongoose.Schema(
             type: { type: String },
             updated: String,
             body: String,
+            imageUrl: { type: String, default: '' },
           },
           { _id: false },
         ),

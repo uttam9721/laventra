@@ -7,6 +7,7 @@ const matchRoutes = require('./match.routes');
 const profileRoutes = require('./profile.routes');
 const subscriptionNotificationRoutes = require('./subscriptionNotification.routes');
 const adminRoutes = require('./admin.routes');
+const adminController = require('../controllers/admin.controller');
 
 const router = express.Router();
 
@@ -28,6 +29,7 @@ router.use('/profiles', profileRoutes);
 router.use('/matches', matchRoutes);
 router.use('/interests', interestRoutes);
 router.use('/chats', chatRoutes);
+router.get('/content/public', adminController.getPublicContent);
 router.use('/admin', adminRoutes);
 router.use('/', subscriptionNotificationRoutes);
 

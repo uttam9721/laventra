@@ -43,13 +43,16 @@ export default function PaymentsPage() {
       actionLabel="Export CSV"
       onAction={() => exportCsv('thelaventra-payments.csv', list)}
     >
+      {loading ? (
+        <PageLoader label="Loading payments..." />
+      ) : (
       <div className="space-y-6">
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[
-            { label: 'Revenue (total)', value: loading ? '—' : `₹${data.kpis.revenueInr.toLocaleString('en-IN')}` },
-            { label: 'Transactions', value: loading ? '—' : data.kpis.transactions.toLocaleString('en-IN') },
-            { label: 'Failed', value: loading ? '—' : String(data.kpis.failed) },
-            { label: 'Refund requests', value: loading ? '—' : String(data.kpis.refundRequests) },
+            { label: 'Revenue (total)', value: `₹${data.kpis.revenueInr.toLocaleString('en-IN')}` },
+            { label: 'Transactions', value: data.kpis.transactions.toLocaleString('en-IN') },
+            { label: 'Failed', value: String(data.kpis.failed) },
+            { label: 'Refund requests', value: String(data.kpis.refundRequests) },
           ].map((kpi) => (
             <div
               key={kpi.label}
@@ -123,6 +126,7 @@ export default function PaymentsPage() {
           }}
         />
       </div>
+      )}
     </AdminLayout>
   );
 }

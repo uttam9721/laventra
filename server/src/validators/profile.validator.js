@@ -46,6 +46,7 @@ const updateProfileSchema = z.object({
   consentAccepted: z.boolean().optional(),
   onboardingCompleted: z.boolean().optional(),
   registrationStep: z.number().int().min(0).max(6).optional(),
+  webRegistrationStep: z.number().int().min(0).max(30).optional(),
 });
 
 const updateSettingsSchema = z.object({

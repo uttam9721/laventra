@@ -15,11 +15,24 @@ export const subscriptionService = {
     };
   },
 
-  async createPaymentIntent(tier, billing = 'monthly') {
+  async validateCoupon(code, tier = 'gold', billing = 'monthly') {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/subscriptions/validate-coupon', {
+        method: 'POST',
+        body: JSON.stringify({ code, tier, billing }),
+      });
+    }
+    return {
+      success: true,
+      data: { code: String(code || '').toUpperCase(), discount: '20% off', discountType: 'percent', discountValue: 20 },
+    };
+  },
+
+  async createPaymentIntent(tier, billing = 'monthly', couponCode) {
     if (!ENV.USE_MOCK_API) {
       return apiClient.request('/subscriptions/create-payment-intent', {
         method: 'POST',
-        body: JSON.stringify({ tier, billing }),
+        body: JSON.stringify({ tier, billing, ...(couponCode ? { couponCode } : {}) }),
       });
     }
 

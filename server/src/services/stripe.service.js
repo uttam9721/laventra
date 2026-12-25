@@ -18,8 +18,8 @@ function getStripe() {
  * Creates a Stripe PaymentIntent (+ Customer & EphemeralKey for Stripe PaymentSheet).
  * Falls back cleanly to a local test PaymentIntent in development when STRIPE_SECRET_KEY is empty.
  */
-async function createPaymentIntent({ user, plan, billing = 'monthly' }) {
-  const effectiveAmountInr =
+async function createPaymentIntent({ user, plan, billing = 'monthly', amountOverrideInr = null }) {
+  const baseAmountInr =
     plan.priceMonthlyInr <= 0
       ? 0
       : billing === 'weekly'
@@ -27,6 +27,10 @@ async function createPaymentIntent({ user, plan, billing = 'monthly' }) {
         : billing === 'annual'
           ? Math.round(plan.priceMonthlyInr * 0.8) * 12
           : plan.priceMonthlyInr;
+  const effectiveAmountInr =
+    typeof amountOverrideInr === 'number' && baseAmountInr > 0
+      ? Math.max(1, Math.round(amountOverrideInr))
+      : baseAmountInr;
 
   if (effectiveAmountInr <= 0) {
     return {

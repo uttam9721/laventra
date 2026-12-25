@@ -131,10 +131,15 @@ export const chatsApi = {
 
 export const subscriptionsApi = {
   getPlans: () => apiRequest('/subscriptions/plans', { auth: false }),
-  createPaymentIntent: (tier, billing = 'monthly') =>
+  validateCoupon: (code, tier = 'gold', billing = 'monthly') =>
+    apiRequest('/subscriptions/validate-coupon', {
+      method: 'POST',
+      body: { code, tier, billing },
+    }),
+  createPaymentIntent: (tier, billing = 'monthly', couponCode) =>
     apiRequest('/subscriptions/create-payment-intent', {
       method: 'POST',
-      body: { tier, billing },
+      body: { tier, billing, ...(couponCode ? { couponCode } : {}) },
     }),
   confirmPayment: (tier, paymentIntentId) =>
     apiRequest('/subscriptions/confirm-payment', {

@@ -1,5 +1,6 @@
 const { env } = require('../config/env');
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
+const AdminConfig = require('../models/AdminConfig.model');
 const Notification = require('../models/Notification.model');
 const Payment = require('../models/Payment.model');
 const User = require('../models/User.model');
@@ -129,23 +130,104 @@ const getPlans = asyncHandler(async (_req, res) => {
   });
 });
 
+function computePlanAmountInr(plan, billing = 'monthly') {
+  if (!plan || plan.priceMonthlyInr <= 0) return 0;
+  if (billing === 'weekly') {
+    return plan.priceWeeklyInr ?? Math.max(1, Math.round(plan.priceMonthlyInr * 0.35));
+  }
+  if (billing === 'annual') {
+    return Math.round(plan.priceMonthlyInr * 0.8) * 12;
+  }
+  return plan.priceMonthlyInr;
+}
+
+async function resolveCouponDiscount(code, baseAmountInr) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return null;
+  const cfg = await AdminConfig.findOne({ key: 'global' }).lean();
+  const coupon = (cfg?.coupons || []).find(
+    (c) => String(c.code || '').trim().toUpperCase() === cleanCode,
+  );
+  if (!coupon) {
+    throw new ApiError(404, 'COUPON_NOT_FOUND', 'Invalid coupon code');
+  }
+  if (coupon.status !== 'Active') {
+    throw new ApiError(400, 'COUPON_INACTIVE', 'This coupon is currently inactive');
+  }
+
+  const discStr = String(coupon.discount || '').trim();
+  const pctMatch = discStr.match(/(\d+(?:\.\d+)?)\s*%/);
+  const flatMatch = discStr.match(/(\d+(?:\.\d+)?)/);
+  let discountType = 'percent';
+  let discountValue = 0;
+  let discountInr = 0;
+
+  if (pctMatch) {
+    discountType = 'percent';
+    discountValue = Math.min(95, Math.max(1, Number(pctMatch[1])));
+    discountInr = Math.round((baseAmountInr * discountValue) / 100);
+  } else if (flatMatch) {
+    discountType = 'flat';
+    discountValue = Math.max(1, Number(flatMatch[1]));
+    discountInr = Math.min(Math.max(0, baseAmountInr - 1), Math.round(discountValue));
+  }
+
+  const finalInr = baseAmountInr <= 0 ? 0 : Math.max(1, baseAmountInr - discountInr);
+  return {
+    code: cleanCode,
+    discount: coupon.discount,
+    discountType,
+    discountValue,
+    expires: coupon.expires,
+    originalInr: baseAmountInr,
+    discountInr,
+    finalInr,
+  };
+}
+
+const validateCoupon = asyncHandler(async (req, res) => {
+  const { code, tier = 'gold', billing = 'monthly' } = req.body;
+  const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier) || MEMBERSHIP_PLANS[2];
+  const baseInr = computePlanAmountInr(plan, billing);
+  const resolved = await resolveCouponDiscount(code, baseInr);
+
+  res.status(200).json({
+    success: true,
+    data: resolved,
+    message: `Coupon ${resolved.code} applied (${resolved.discount})`,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 const createStripePaymentIntent = asyncHandler(async (req, res) => {
-  const { tier, billing = 'monthly' } = req.body;
+  const { tier, billing = 'monthly', couponCode } = req.body;
   rejectSecondActivePlan(req.user);
   const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
   }
 
+  let amountOverrideInr = null;
+  let appliedCoupon = null;
+  if (couponCode && String(couponCode).trim()) {
+    const baseInr = computePlanAmountInr(plan, billing);
+    appliedCoupon = await resolveCouponDiscount(couponCode, baseInr);
+    amountOverrideInr = appliedCoupon.finalInr;
+  }
+
   const intentData = await stripeService.createPaymentIntent({
     user: req.user,
     plan,
     billing,
+    amountOverrideInr,
   });
 
   res.status(201).json({
     success: true,
-    data: intentData,
+    data: {
+      ...intentData,
+      ...(appliedCoupon ? { coupon: appliedCoupon } : {}),
+    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -378,6 +460,7 @@ const clearNotifications = asyncHandler(async (req, res) => {
 module.exports = {
   MEMBERSHIP_PLANS,
   getPlans,
+  validateCoupon,
   createStripePaymentIntent,
   confirmStripePayment,
   getPaymentHistory,

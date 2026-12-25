@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdmin } from '../context/AdminContext';
+import heroBanner from '../assets/hero-couple-banner.jpg';
+import laventraLogo from '../assets/laventra-logo.png';
 
 export default function LoginPage() {
   const { signIn } = useAdmin();
@@ -27,12 +29,37 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#fcf8fa]">
-      <div className="lg:w-[44%] min-h-[220px] lg:min-h-screen bg-[#3d0c26] flex flex-col justify-center px-10 sm:px-20 py-14">
-        <div className="text-[36px] sm:text-[44px] font-bold text-white leading-none tracking-tight">
-          thelaventra
+      <div className="relative lg:w-[46%] min-h-[240px] lg:min-h-screen bg-[#3d0c26] overflow-hidden flex flex-col justify-between px-8 sm:px-14 py-10">
+        <img
+          src={heroBanner}
+          alt="Laventra matrimonial community"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#240615]/95 via-[#3d0c26]/70 to-[#240615]/60" />
+
+        <div className="relative z-10 flex items-center gap-3">
+          <img
+            src={laventraLogo}
+            alt="thelaventra"
+            className="w-11 h-11 rounded-xl object-cover shadow-md border border-white/20"
+          />
+          <div>
+            <div className="text-[22px] font-bold text-white leading-none tracking-tight">
+              thelaventra
+            </div>
+            <div className="text-[12px] text-[#f9c92c] font-semibold mt-1">
+              ADMIN PORTAL
+            </div>
+          </div>
         </div>
-        <div className="text-[18px] text-[#f9c92c] mt-4">
-          Admin control panel
+
+        <div className="relative z-10 max-w-md mt-12 lg:mt-0">
+          <div className="text-[28px] sm:text-[34px] font-bold text-white leading-tight">
+            Admin control panel
+          </div>
+          <p className="text-[14px] text-pink-100/85 mt-3 leading-relaxed">
+            Manage member verifications, safety reports, membership plans, promo coupons, and live analytics in one place.
+          </p>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Crown,
   Lock,
   ShieldCheck,
+  Tag,
   X,
 } from 'lucide-react-native';
 import { SaathButton } from '@/components/common/SaathButton';
@@ -37,6 +38,40 @@ export default function MembershipScreen() {
   const [confirming, setConfirming] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [billing, setBilling] = useState('monthly');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code || applyingCoupon) return;
+    setApplyingCoupon(true);
+    try {
+      const res = await subscriptionService.validateCoupon(code, 'gold', billing);
+      if (!res?.success || !res.data) {
+        setAppliedCoupon(null);
+        showToast(res?.error?.message || 'Invalid or inactive coupon code');
+        return;
+      }
+      setAppliedCoupon(res.data);
+      setCouponInput(res.data.code || code);
+      showToast(`Coupon ${res.data.code} applied (${res.data.discount}) ✓`);
+    } catch (err) {
+      setAppliedCoupon(null);
+      showToast(err?.message || 'Invalid coupon code');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const applyCouponToPrice = (basePrice) => {
+    if (!appliedCoupon || basePrice <= 0) return basePrice;
+    if (appliedCoupon.discountType === 'percent') {
+      const disc = Math.round((basePrice * appliedCoupon.discountValue) / 100);
+      return Math.max(1, basePrice - disc);
+    }
+    return Math.max(1, basePrice - Math.round(appliedCoupon.discountValue || 0));
+  };
 
   const requestCancelMembership = () => {
     Alert.alert(
@@ -109,7 +144,11 @@ export default function MembershipScreen() {
 
     setProcessingTier(plan.id);
     try {
-      const intentRes = await subscriptionService.createPaymentIntent(plan.id, billing);
+      const intentRes = await subscriptionService.createPaymentIntent(
+        plan.id,
+        billing,
+        appliedCoupon?.code,
+      );
       if (!intentRes?.success || !intentRes.data) {
         showToast(intentRes?.error?.message || 'Unable to start Stripe checkout');
         return;
@@ -286,6 +325,73 @@ export default function MembershipScreen() {
         })}
       </View>
 
+      {/* Promo / Coupon Code */}
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: 16,
+          padding: 12,
+          marginBottom: 14,
+          borderWidth: 1,
+          borderColor: colors.border,
+          gap: 8,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Tag size={15} color={colors.rose} />
+          <SaathText variant="bodySemibold" style={{ fontSize: 13.5 }}>
+            Have a Coupon Code?
+          </SaathText>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TextInput
+            value={couponInput}
+            onChangeText={(txt) => setCouponInput(txt.toUpperCase())}
+            placeholder="e.g. LAVENTRA20"
+            placeholderTextColor={colors.muted}
+            autoCapitalize="characters"
+            editable={!appliedCoupon}
+            style={{
+              flex: 1,
+              backgroundColor: colors.bg,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 9,
+              fontSize: 14,
+              color: colors.ink,
+            }}
+          />
+          {appliedCoupon ? (
+            <SaathButton
+              label="Remove"
+              variant="ghost"
+              size="sm"
+              fullWidth={false}
+              onPress={() => {
+                setAppliedCoupon(null);
+                setCouponInput('');
+              }}
+            />
+          ) : (
+            <SaathButton
+              label="Apply"
+              size="sm"
+              fullWidth={false}
+              loading={applyingCoupon}
+              disabled={!couponInput.trim()}
+              onPress={handleApplyCoupon}
+            />
+          )}
+        </View>
+        {appliedCoupon ? (
+          <SaathText variant="caption" color={colors.success} style={{ fontWeight: '700' }}>
+            ✓ {appliedCoupon.code} applied ({appliedCoupon.discount}) — discounted prices shown below
+          </SaathText>
+        ) : null}
+      </View>
+
       {plans.map((plan) => {
         const isCurrent = currentTier === plan.id;
         const hasPaidPlan = currentTier !== 'free';
@@ -293,7 +399,7 @@ export default function MembershipScreen() {
         const checkoutBusy = processingTier !== null;
         const planActionDisabled = isCurrent || blockedByActivePlan || checkoutBusy;
         const monthly = plan.priceMonthlyInr ?? 0;
-        const displayPrice =
+        const baseDisplayPrice =
           monthly <= 0
             ? 0
             : billing === 'weekly'
@@ -301,6 +407,7 @@ export default function MembershipScreen() {
               : billing === 'annual'
                 ? Math.round(monthly * 0.8) * 12
                 : monthly;
+        const displayPrice = applyCouponToPrice(baseDisplayPrice);
         const displayPriceLabel = `₹${displayPrice}`;
         const displayDurationLabel =
           monthly <= 0

@@ -26,6 +26,13 @@ const selectPlanSchema = z.object({
 const createPaymentIntentSchema = z.object({
   tier: z.enum(['free', 'silver', 'gold', 'premium']),
   billing: z.enum(['weekly', 'monthly', 'annual']).optional(),
+  couponCode: z.string().trim().max(40).optional(),
+});
+
+const validateCouponSchema = z.object({
+  code: z.string().trim().min(1, 'Coupon code is required').max(40),
+  tier: z.enum(['free', 'silver', 'gold', 'premium']).optional(),
+  billing: z.enum(['weekly', 'monthly', 'annual']).optional(),
 });
 
 const confirmPaymentSchema = z.object({
@@ -40,5 +47,6 @@ module.exports = {
   reportSchema,
   selectPlanSchema,
   createPaymentIntentSchema,
+  validateCouponSchema,
   confirmPaymentSchema,
 };

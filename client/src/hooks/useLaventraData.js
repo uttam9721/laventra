@@ -500,12 +500,16 @@ export function useSelectPlanMutation(onSuccessToast) {
   return useMutation({
     mutationFn: async (arg) => {
       const tier = String(typeof arg === 'string' ? arg : arg?.tier || 'free').toLowerCase();
-      const billing = typeof arg === 'object' && arg?.billing === 'annual' ? 'annual' : 'monthly';
+      const billing =
+        typeof arg === 'object' && (arg?.billing === 'annual' || arg?.billing === 'weekly')
+          ? arg.billing
+          : 'monthly';
+      const couponCode = typeof arg === 'object' ? arg?.couponCode : undefined;
       if (tier === 'free') {
         return subscriptionsApi.selectPlan('free', billing);
       }
       try {
-        const intentRes = await subscriptionsApi.createPaymentIntent(tier, billing);
+        const intentRes = await subscriptionsApi.createPaymentIntent(tier, billing, couponCode);
         const intentData = intentRes?.data || intentRes || {};
         const paymentIntentId = intentData.paymentIntentId || intentData.id;
         if (paymentIntentId && intentData.mode !== 'stripe_live') {

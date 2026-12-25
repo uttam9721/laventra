@@ -39,13 +39,16 @@ export default function MatchesPage() {
 
   return (
     <AdminLayout title="Matches & interests">
+      {loading ? (
+        <PageLoader label="Loading matches & interests..." />
+      ) : (
       <div className="space-y-6">
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[
-            { label: 'Interests sent', value: loading ? '—' : data.kpis.sent.toLocaleString('en-IN') },
-            { label: 'Accepted', value: loading ? '—' : data.kpis.accepted.toLocaleString('en-IN') },
-            { label: 'Mutual matches', value: loading ? '—' : data.kpis.mutual.toLocaleString('en-IN') },
-            { label: 'Acceptance rate', value: loading ? '—' : data.kpis.acceptanceRate },
+            { label: 'Interests sent', value: data.kpis.sent.toLocaleString('en-IN') },
+            { label: 'Accepted', value: data.kpis.accepted.toLocaleString('en-IN') },
+            { label: 'Mutual matches', value: data.kpis.mutual.toLocaleString('en-IN') },
+            { label: 'Acceptance rate', value: data.kpis.acceptanceRate },
           ].map((kpi) => (
             <div
               key={kpi.label}
@@ -115,6 +118,7 @@ export default function MatchesPage() {
           }}
         />
       </div>
+      )}
     </AdminLayout>
   );
 }

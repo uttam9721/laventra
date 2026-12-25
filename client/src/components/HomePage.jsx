@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { apiRequest } from '../api/client';
 import {
   Sparkles,
   ArrowRight,
@@ -67,6 +68,28 @@ export default function HomePage({
   const { t } = useLanguage();
   const [heroReligion, setHeroReligion] = useState('All');
   const [heroCity, setHeroCity] = useState('');
+  const [heroBgImage, setHeroBgImage] = useState(IMG_HERO_COUPLE);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest('/content/public', { auth: false })
+      .then((res) => {
+        if (!active) return;
+        const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        const heroItem = items.find(
+          (c) =>
+            c?.id === 'c-1' ||
+            String(c?.item || '').toLowerCase().includes('homepage hero'),
+        );
+        if (heroItem?.imageUrl) {
+          setHeroBgImage(heroItem.imageUrl);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [community, setCommunity] = useState('All');
   const [search, setSearch] = useState('');
   const [activeShowcase, setActiveShowcase] = useState('discover');
@@ -750,7 +773,7 @@ export default function HomePage({
       <section id="top" className="relative">
         <div className="relative min-h-[540px] lg:min-h-[600px] flex items-center text-white overflow-hidden">
           <img
-            src={IMG_HERO_COUPLE}
+            src={heroBgImage}
             alt="Happy Indian couple in traditional wear"
             className="absolute inset-0 w-full h-full object-cover object-[50%_18%]"
           />
@@ -2172,30 +2195,72 @@ export default function HomePage({
             </div>
           </div>
 
-          {/* Tilted Phone Preview Mockup */}
-          <div className="relative z-10 lg:pr-6">
-            <div className="w-60 sm:w-64 rounded-[34px] bg-white text-slate-900 p-4 shadow-2xl border-[6px] border-[#1A0D15] rotate-3 hover:rotate-0 transition-transform duration-300 space-y-3">
-              <div className="w-16 h-1.5 rounded-full bg-slate-800 mx-auto mb-2" />
-              <div className="font-serif-brand text-xl font-bold text-[#6B1246] px-1">
-                thelaventra
-              </div>
-              <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3 flex items-center gap-3 shadow-xs">
-                <div className="w-9 h-9 rounded-full bg-pink-50 flex items-center justify-center shrink-0">
-                  <Heart className="w-4 h-4 fill-[#A01D5E] text-[#A01D5E]" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900">New match</div>
-                  <div className="text-[11px] text-slate-500 truncate">Someone liked you</div>
-                </div>
-              </div>
-              <div className="space-y-2 pt-1 pb-2">
-                <div className="inline-block px-3.5 py-2 rounded-2xl rounded-bl-sm bg-pink-50 text-slate-800 text-xs font-medium">
-                  Namaste! 🙏
-                </div>
-                <div className="flex justify-end">
-                  <div className="inline-block px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#8B154A] text-white text-xs font-medium shadow-xs">
-                    Hello, nice to meet you
+          {/* Tilted iPhone Preview Mockup */}
+          <div className="relative z-10 lg:pr-6 flex justify-center">
+            <div className="relative w-[225px] sm:w-[240px] h-[440px] sm:h-[470px] rounded-[42px] bg-[#140910] p-[8px] shadow-[0_24px_60px_rgba(0,0,0,0.45)] ring-1 ring-white/20 rotate-3 hover:rotate-0 transition-transform duration-300">
+              {/* Side iPhone Hardware Buttons */}
+              <div className="absolute -left-[3px] top-24 w-[3px] h-7 rounded-l bg-[#2d1826]" />
+              <div className="absolute -left-[3px] top-34 w-[3px] h-11 rounded-l bg-[#2d1826]" />
+              <div className="absolute -right-[3px] top-28 w-[3px] h-14 rounded-r bg-[#2d1826]" />
+
+              {/* iPhone Screen */}
+              <div className="w-full h-full rounded-[34px] bg-gradient-to-b from-[#fffbfd] to-[#fdf3f8] text-slate-900 px-3.5 pt-2.5 pb-2.5 flex flex-col justify-between overflow-hidden">
+                <div>
+                  {/* Status Bar + Dynamic Island */}
+                  <div className="flex items-center justify-between px-2 mb-3">
+                    <span className="text-[10px] font-bold text-slate-800">9:41</span>
+                    <div className="w-20 h-4 rounded-full bg-[#12070e] flex items-center justify-end px-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#2e1b3b]" />
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-700">5G</span>
                   </div>
+
+                  {/* App Header */}
+                  <div className="flex items-center justify-between px-1 mb-3">
+                    <div className="font-serif-brand text-lg font-bold text-[#6B1246]">
+                      thelaventra
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9px] font-bold border border-emerald-200">
+                      Verified
+                    </span>
+                  </div>
+
+                  {/* Match Card Notification */}
+                  <div className="rounded-2xl bg-white border border-pink-100 p-2.5 flex items-center gap-2.5 shadow-xs mb-3">
+                    <div className="w-8 h-8 rounded-full bg-pink-50 flex items-center justify-center shrink-0">
+                      <Heart className="w-4 h-4 fill-[#A01D5E] text-[#A01D5E]" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-slate-900">New match · 94%</div>
+                      <div className="text-[10px] text-slate-500 truncate">Someone liked your profile</div>
+                    </div>
+                  </div>
+
+                  {/* Chat Preview */}
+                  <div className="space-y-2 px-0.5">
+                    <div className="inline-block px-3 py-2 rounded-2xl rounded-bl-sm bg-pink-50 text-slate-800 text-[11px] font-medium">
+                      Namaste! 🙏
+                    </div>
+                    <div className="flex justify-end">
+                      <div className="inline-block px-3 py-2 rounded-2xl rounded-br-sm bg-[#8B154A] text-white text-[11px] font-medium shadow-xs">
+                        Hello, nice to meet you
+                      </div>
+                    </div>
+                    <div className="inline-block px-3 py-2 rounded-2xl rounded-bl-sm bg-pink-50 text-slate-800 text-[11px] font-medium">
+                      Our families would love to connect ✨
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Input Bar + Home Indicator */}
+                <div className="space-y-2.5 pt-2">
+                  <div className="h-8 rounded-full bg-white border border-slate-200 px-3 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>Type a message...</span>
+                    <span className="w-5 h-5 rounded-full bg-[#8B154A] text-white flex items-center justify-center text-[9px] font-bold">
+                      →
+                    </span>
+                  </div>
+                  <div className="w-24 h-1 rounded-full bg-slate-900/80 mx-auto" />
                 </div>
               </div>
             </div>

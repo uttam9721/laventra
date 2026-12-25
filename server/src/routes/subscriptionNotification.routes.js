@@ -7,11 +7,19 @@ const {
   confirmPaymentSchema,
   createPaymentIntentSchema,
   selectPlanSchema,
+  validateCouponSchema,
 } = require('../validators/interaction.validator');
 
 const router = express.Router();
 
 router.get('/subscriptions/plans', subNotifController.getPlans);
+router.post(
+  '/subscriptions/validate-coupon',
+  requireAuth,
+  paymentLimiter,
+  validate(validateCouponSchema),
+  subNotifController.validateCoupon,
+);
 router.post(
   '/subscriptions/create-payment-intent',
   requireAuth,

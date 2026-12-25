@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useRegistrationStepsQuery } from '../hooks/useLaventraData';
+import { useRegistrationStepsQuery, useUserQuery } from '../hooks/useLaventraData';
+import heroCoupleBanner from '../assets/images/hero-couple-banner.jpg';
+import laventraLogo from '../assets/images/laventra-logo.png';
 import { detectCurrentLocation, getCachedLocation } from '../utils/location';
 import {
   MIN_AGE,
@@ -71,7 +73,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   return (
     <div
       className="min-h-screen w-full relative flex items-center justify-center p-4 sm:p-6 bg-cover bg-center"
-      style={{ backgroundImage: "url('/hero-couple-banner.jpg')" }}
+      style={{ backgroundImage: `url(${heroCoupleBanner})` }}
     >
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       {onBackHome && (
@@ -87,7 +89,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
       <div className="relative z-10 max-w-md w-full bg-white text-slate-900 rounded-3xl p-7 sm:p-8 space-y-5 shadow-2xl animate-fade-up">
         <div className="text-center space-y-2">
           <img
-            src="/laventra-logo.png"
+            src={laventraLogo}
             alt="Laventra"
             className="w-16 h-16 rounded-2xl mx-auto shadow-md object-cover"
           />
@@ -183,6 +185,7 @@ export function RegisterPage({
 }) {
   const { sendOtp, verifyOtp, registerWithEmail, isAuthenticated } = useAuth();
   const { data: apiSteps = [] } = useRegistrationStepsQuery();
+  const { data: currentUser } = useUserQuery({ enabled: isAuthenticated });
   const STEPS =
     apiSteps.length >= 10 && apiSteps[0]?.type === 'email_auth'
       ? apiSteps
@@ -267,6 +270,49 @@ export function RegisterPage({
       // ignore storage errors
     }
   }, [data, idx, completedSummary]);
+
+  // Hydrate web registration progress from backend profile when returning user logs in
+  const hydratedFromServerRef = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser || hydratedFromServerRef.current) return;
+    if (currentUser.onboardingCompleted) return;
+    hydratedFromServerRef.current = true;
+
+    const nameParts = String(currentUser.fullName || currentUser.name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const serverPatch = {
+      ...(currentUser.profileFor ? { createdBy: currentUser.profileFor } : {}),
+      ...(currentUser.gender ? { gender: currentUser.gender } : {}),
+      ...(nameParts[0] && nameParts[0] !== 'Member' ? { firstName: nameParts[0] } : {}),
+      ...(nameParts.length > 1 ? { lastName: nameParts.slice(1).join(' ') } : {}),
+      ...(currentUser.dob ? { dob: String(currentUser.dob).slice(0, 10) } : {}),
+      ...(currentUser.religion ? { religion: currentUser.religion } : {}),
+      ...(currentUser.community ? { community: currentUser.community } : {}),
+      ...(currentUser.motherTongue ? { language: currentUser.motherTongue } : {}),
+      ...(currentUser.maritalStatus ? { marital: currentUser.maritalStatus } : {}),
+      ...(currentUser.height ? { height: currentUser.height } : {}),
+      ...(currentUser.education ? { education: currentUser.education } : {}),
+      ...(currentUser.profession ? { profession: currentUser.profession } : {}),
+      ...(currentUser.annualIncome ? { income: currentUser.annualIncome } : {}),
+      ...(currentUser.city ? { city: currentUser.city } : {}),
+      ...(currentUser.state ? { state: currentUser.state } : {}),
+      ...(currentUser.familyType ? { family: currentUser.familyType } : {}),
+      ...(Array.isArray(currentUser.hobbies) && currentUser.hobbies.length > 0
+        ? { interests: currentUser.hobbies }
+        : {}),
+      ...(currentUser.aboutMe ? { bio: currentUser.aboutMe } : {}),
+    };
+
+    const serverStep = Number(currentUser.webRegistrationStep || 0);
+    queueMicrotask(() => {
+      setData((prev) => ({ ...serverPatch, ...prev }));
+      if (serverStep > 1 && serverStep < STEPS.length) {
+        setIdx((prevIdx) => Math.max(prevIdx, serverStep));
+      }
+    });
+  }, [isAuthenticated, currentUser, STEPS.length]);
 
   // If user is already authenticated, skip emailAuth step automatically
   useEffect(() => {
@@ -412,6 +458,7 @@ export function RegisterPage({
       hobbies: Array.isArray(data.interests) ? data.interests : [],
       aboutMe: data.bio || '',
       onboardingCompleted: true,
+      webRegistrationStep: 0,
     };
 
     try {
@@ -518,8 +565,33 @@ export function RegisterPage({
       return;
     }
 
+    const nextIdx = Math.min(STEPS.length - 1, idx + 1);
+    if (isAuthenticated && onSaveProfile && idx >= 1) {
+      const fullName = `${(data.firstName || '').trim()} ${(data.lastName || '').trim()}`.trim();
+      const partialPayload = {
+        ...(fullName ? { fullName } : {}),
+        ...(data.dob ? { dob: data.dob } : {}),
+        ...(data.gender ? { gender: data.gender === 'Female' ? 'Female' : 'Male' } : {}),
+        ...(data.religion ? { religion: data.religion } : {}),
+        ...(data.community ? { community: data.community } : {}),
+        ...(data.language ? { motherTongue: data.language } : {}),
+        ...(data.height ? { height: data.height } : {}),
+        ...(data.education ? { education: data.education } : {}),
+        ...(data.profession ? { profession: data.profession } : {}),
+        ...(data.income ? { annualIncome: data.income } : {}),
+        ...(data.city ? { city: data.city } : {}),
+        ...(data.state ? { state: data.state } : {}),
+        ...(Array.isArray(data.interests) && data.interests.length > 0
+          ? { hobbies: data.interests }
+          : {}),
+        ...(data.bio ? { aboutMe: data.bio } : {}),
+        webRegistrationStep: nextIdx,
+      };
+      onSaveProfile(partialPayload).catch(() => {});
+    }
+
     setDir('next');
-    setIdx((i) => Math.min(STEPS.length - 1, i + 1));
+    setIdx(nextIdx);
   };
 
   const progressPct = completedSummary

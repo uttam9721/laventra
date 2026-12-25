@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Crown } from 'lucide-react';
+import { Check, Crown, Tag, X } from 'lucide-react';
+import { subscriptionsApi } from '../api';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function MembershipPage({
@@ -14,6 +15,38 @@ export default function MembershipPage({
 }) {
   const { t } = useLanguage();
   const [billing, setBilling] = useState('monthly');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+
+  const handleApplyCoupon = async (e) => {
+    e.preventDefault();
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setApplyingCoupon(true);
+    setCouponError('');
+    try {
+      const res = await subscriptionsApi.validateCoupon(code, 'gold', billing);
+      const data = res?.data || res;
+      setAppliedCoupon(data);
+      setCouponInput(data.code || code);
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponError(err?.message || 'Invalid or inactive coupon code');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const applyCouponToPrice = (basePrice) => {
+    if (!appliedCoupon || basePrice <= 0) return basePrice;
+    if (appliedCoupon.discountType === 'percent') {
+      const disc = Math.round((basePrice * appliedCoupon.discountValue) / 100);
+      return Math.max(1, basePrice - disc);
+    }
+    return Math.max(1, basePrice - Math.round(appliedCoupon.discountValue || 0));
+  };
   const normalizedPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
   const activePlanObj = plans.find(
     (p) =>
@@ -64,6 +97,64 @@ export default function MembershipPage({
         </div>
       </div>
 
+      {/* Coupon Code Bar */}
+      <form
+        onSubmit={handleApplyCoupon}
+        className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl surface-subtle flex items-center justify-center shrink-0">
+            <Tag className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
+          </div>
+          <div>
+            <div className="text-xs font-bold">Have a promo / coupon code?</div>
+            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              Apply an admin coupon before upgrading to get instant discount.
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={couponInput}
+            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+            placeholder="e.g. LAVENTRA20"
+            className="px-3 py-2 rounded-xl input-surface text-xs uppercase w-40 sm:w-44"
+          />
+          {appliedCoupon ? (
+            <button
+              type="button"
+              onClick={() => {
+                setAppliedCoupon(null);
+                setCouponInput('');
+                setCouponError('');
+              }}
+              className="px-3 py-2 rounded-xl surface-subtle text-xs font-bold inline-flex items-center gap-1"
+            >
+              <X className="w-3.5 h-3.5" /> Remove
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={applyingCoupon || !couponInput.trim()}
+              className="px-4 py-2 rounded-xl btn-primary text-xs font-bold disabled:opacity-60"
+            >
+              {applyingCoupon ? 'Checking...' : 'Apply'}
+            </button>
+          )}
+        </div>
+      </form>
+      {appliedCoupon && (
+        <div className="text-xs font-semibold text-emerald-600 px-1">
+          ✓ Coupon {appliedCoupon.code} applied ({appliedCoupon.discount}) — discounted prices shown below.
+        </div>
+      )}
+      {couponError && (
+        <div className="text-xs font-semibold text-rose-600 px-1">
+          {couponError}
+        </div>
+      )}
+
       {plansLoading ? (
         <div className="surface-card rounded-3xl p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
           Loading membership plans...
@@ -88,12 +179,13 @@ export default function MembershipPage({
             const planId = String(plan.id || '').toLowerCase();
             const currentRank = PLAN_RANK[normalizedPlan] ?? 0;
             const planRank = PLAN_RANK[planId] ?? 0;
-            const price =
+            const basePrice =
               billing === 'weekly'
                 ? (plan.weekly ?? Math.max(1, Math.round((plan.monthly || 0) * 0.35)))
                 : billing === 'annual'
                   ? plan.annual
                   : plan.monthly;
+            const price = applyCouponToPrice(basePrice);
             const isActive = normalizedPlan === planId;
             const isPaidActive = isActive && normalizedPlan !== 'free';
             const isLowerTier = planRank < currentRank;
@@ -155,7 +247,7 @@ export default function MembershipPage({
                     if (isPaidActive) {
                       onCancelPlan?.();
                     } else if (!isDisabled) {
-                      onOpenPlanModal(plan.id, billing);
+                      onOpenPlanModal(plan.id, billing, appliedCoupon?.code);
                     }
                   }}
                   className={`mt-5 w-full py-2.5 rounded-xl ${
