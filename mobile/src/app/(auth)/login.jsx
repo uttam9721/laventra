@@ -47,12 +47,13 @@ const SAVED_SIM_NUMBERS_KEY = 'laventra_detected_sim_numbers';
 export default function LoginScreen() {
   const { colors, isDark } = useAppTheme();
   const params = useLocalSearchParams();
-  const initialMode = params?.mode === 'register' ? 'register' : 'login';
+  const routeMode = params?.mode === 'register' ? 'register' : 'login';
   const { loginWithEmail, registerWithEmail } = useApi();
   const applyAuthLoginPayload = useAppStore((s) => s.applyAuthLoginPayload);
   const showToast = useAppStore((s) => s.showToast);
 
-  const [mode, setMode] = useState(initialMode); // 'login' | 'register'
+  const [overrideMode, setOverrideMode] = useState(null);
+  const mode = overrideMode ?? routeMode; // 'login' | 'register'
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [simNumbers, setSimNumbers] = useState([]);
@@ -150,7 +151,7 @@ export default function LoginScreen() {
   }, [setValue]);
 
   const switchMode = (nextMode) => {
-    setMode(nextMode);
+    setOverrideMode(nextMode);
     reset({ fullName: '', email: '', password: '', phone: '', acceptedPrivacy: false });
   };
 
@@ -310,47 +311,9 @@ export default function LoginScreen() {
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               paddingHorizontal: 20,
-              paddingTop: 20,
+              paddingTop: 24,
             }}
           >
-            {/* Shaadi-style Underline Tab Switcher */}
-            <View
-              style={{
-                flexDirection: 'row',
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-                marginBottom: 20,
-              }}
-            >
-              {[
-                { id: 'login', label: 'Sign In' },
-                { id: 'register', label: 'Register Free' },
-              ].map((tab) => {
-                const active = mode === tab.id;
-                return (
-                  <Pressable
-                    key={tab.id}
-                    onPress={() => switchMode(tab.id)}
-                    style={{
-                      flex: 1,
-                      paddingVertical: 12,
-                      alignItems: 'center',
-                      borderBottomWidth: 2.5,
-                      borderBottomColor: active ? colors.rose : 'transparent',
-                    }}
-                  >
-                    <SaathText
-                      variant="bodySemibold"
-                      color={active ? colors.rose : colors.muted}
-                      style={{ fontSize: 15 }}
-                    >
-                      {tab.label}
-                    </SaathText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             {mode === 'register' ? (
               <Controller
                 control={control}

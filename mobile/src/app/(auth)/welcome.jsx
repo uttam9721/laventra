@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Image, Platform, Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ShieldCheck, Sparkles, Users } from 'lucide-react-native';
 import { SaathButton } from '@/components/common/SaathButton';
-import { SaathLogo } from '@/components/common/SaathLogo';
 import { SaathText } from '@/components/common/SaathText';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import {
@@ -16,146 +15,228 @@ import {
 } from '@/constants/legal';
 import { HERO_COUPLE_IMAGE } from '@/data/profiles';
 import { useAppStore } from '@/store/useAppStore';
-import { useAppTheme } from '@/theme/ThemeProvider';
-export default function WelcomeScreen() {
-    const { colors } = useAppTheme();
-    const userProfile = useAppStore((s) => s.userProfile);
-    const [legalModal, setLegalModal] = useState(null);
-    const hasDraft = Boolean(userProfile.fullName && !userProfile.onboardingCompleted);
-    return (<SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.surface }}>
-      <StatusBar style="light" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}>
-        <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{
-            paddingTop: 54,
-            paddingHorizontal: 22,
-            paddingBottom: 28,
-            borderBottomLeftRadius: 34,
-            borderBottomRightRadius: 34,
-            overflow: 'hidden',
-            position: 'relative',
-        }}>
-          {/* Decorative Gold Ring from design reference */}
-          <View pointerEvents="none" style={{
-            position: 'absolute',
-            right: -52,
-            top: -42,
-            width: 200,
-            height: 200,
-            borderRadius: 100,
-            borderWidth: 26,
-            borderColor: 'rgba(232, 163, 23, 0.32)',
-        }}/>
+import { FONT_FAMILIES } from '@/theme/typography';
 
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 18,
-        }}>
-            <SaathLogo inverted size="lg"/>
-            <View style={{
-            backgroundColor: 'rgba(255,255,255,0.16)',
-            paddingHorizontal: 10,
-            paddingVertical: 4,
-            borderRadius: 99,
-        }}>
-              <SaathText variant="caption" color="#FFFFFF">
-                Family-First Matchmaking
+const WELCOME_COUPLE_IMAGE = require('../../../assets/images/welcome-couple.jpg') || HERO_COUPLE_IMAGE;
+
+export default function WelcomeScreen() {
+  const userProfile = useAppStore((s) => s.userProfile);
+  const [legalModal, setLegalModal] = useState(null);
+  const hasDraft = Boolean(userProfile.fullName && !userProfile.onboardingCompleted);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS === 'web') return undefined;
+      ScreenCapture.allowScreenCaptureAsync().catch(() => {});
+      return () => {
+        ScreenCapture.preventScreenCaptureAsync().catch(() => {});
+      };
+    }, []),
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#2B081E' }}>
+      <StatusBar style="light" />
+
+      {/* Top Couple Image (64% height) with Seamless Gradient Fade into #2B081E */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '64%',
+        }}
+      >
+        <Image
+          source={WELCOME_COUPLE_IMAGE}
+          resizeMode="cover"
+          style={{ width: '100%', height: '100%' }}
+        />
+        <LinearGradient
+          colors={[
+            'rgba(20, 4, 16, 0.28)',
+            'rgba(43, 8, 30, 0)',
+            'rgba(43, 8, 30, 0.55)',
+            '#2B081E',
+            '#2B081E',
+          ]}
+          locations={[0, 0.38, 0.64, 0.88, 1]}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: -4,
+          }}
+        />
+      </View>
+
+      <SafeAreaView
+        edges={['top', 'bottom', 'left', 'right']}
+        style={{
+          flex: 1,
+          paddingHorizontal: 24,
+          paddingTop: 10,
+          paddingBottom: 18,
+          justifyContent: 'space-between',
+        }}
+      >
+        {/* Centered Brand Wordmark at Top */}
+        <View style={{ alignItems: 'center' }}>
+          <SaathText
+            color="#FFFFFF"
+            style={{
+              fontFamily: FONT_FAMILIES.serif,
+              fontSize: 28,
+              letterSpacing: 0.4,
+              textShadowColor: 'rgba(0,0,0,0.4)',
+              textShadowOffset: { width: 0, height: 1 },
+              textShadowRadius: 6,
+            }}
+          >
+            thelaventra
+          </SaathText>
+        </View>
+
+        {/* Bottom Dark Plum Content & Pill Buttons */}
+        <View style={{ gap: 22 }}>
+          <View style={{ alignItems: 'center', gap: 10 }}>
+            <SaathText
+              color="#F4B83A"
+              style={{
+                fontFamily: FONT_FAMILIES.serif,
+                fontSize: 34,
+                lineHeight: 41,
+                textAlign: 'center',
+              }}
+            >
+              {'Rishta wahi, jo\ndil se jude.'}
+            </SaathText>
+
+            <SaathText
+              variant="body"
+              color="rgba(255, 240, 246, 0.86)"
+              style={{
+                fontSize: 14.5,
+                lineHeight: 21,
+                textAlign: 'center',
+                maxWidth: 310,
+              }}
+            >
+              Verified profiles, family compatibility and respectful conversations.
+            </SaathText>
+          </View>
+
+          <View style={{ gap: 12 }}>
+            <Pressable
+              onPress={() => router.push('/(auth)/login?mode=register')}
+              accessibilityRole="button"
+              style={{
+                height: 52,
+                borderRadius: 999,
+                backgroundColor: '#BE185D',
+                alignItems: 'center',
+                justifyContent: 'center',
+                shadowColor: '#000',
+                shadowOpacity: 0.25,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 4,
+              }}
+            >
+              <SaathText
+                variant="bodySemibold"
+                color="#FFFFFF"
+                style={{ fontSize: 15.5, fontWeight: '700' }}
+              >
+                {hasDraft ? 'Resume Registration' : 'Get Started · Register Free'}
               </SaathText>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/(auth)/login?mode=login')}
+              accessibilityRole="button"
+              style={{
+                height: 52,
+                borderRadius: 999,
+                backgroundColor: '#FFFFFF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <SaathText
+                variant="bodySemibold"
+                color="#2B081E"
+                style={{ fontSize: 15.5, fontWeight: '700' }}
+              >
+                I already have an account
+              </SaathText>
+            </Pressable>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: 4,
+                marginTop: 4,
+              }}
+            >
+              <SaathText variant="caption" color="rgba(255,255,255,0.68)" style={{ fontSize: 12 }}>
+                18+ only · By continuing you accept
+              </SaathText>
+              <Pressable onPress={() => setLegalModal('terms')}>
+                <SaathText
+                  variant="caption"
+                  color="rgba(255,255,255,0.9)"
+                  style={{ fontSize: 12, textDecorationLine: 'underline', fontWeight: '600' }}
+                >
+                  Terms
+                </SaathText>
+              </Pressable>
+              <SaathText variant="caption" color="rgba(255,255,255,0.68)" style={{ fontSize: 12 }}>
+                &amp;
+              </SaathText>
+              <Pressable onPress={() => setLegalModal('privacy')}>
+                <SaathText
+                  variant="caption"
+                  color="rgba(255,255,255,0.9)"
+                  style={{ fontSize: 12, textDecorationLine: 'underline', fontWeight: '600' }}
+                >
+                  Privacy
+                </SaathText>
+              </Pressable>
             </View>
           </View>
-
-          <View style={{
-            width: '100%',
-            aspectRatio: 1.4,
-            borderRadius: 22,
-            overflow: 'hidden',
-            marginBottom: 20,
-            borderWidth: 1.5,
-            borderColor: 'rgba(255,255,255,0.28)',
-        }}>
-            <Image source={HERO_COUPLE_IMAGE} resizeMode="cover" style={{ width: '100%', height: '100%' }}/>
-          </View>
-
-          <SaathText variant="hero" color="#FFFFFF" style={{ marginBottom: 8 }}>
-            Matches built on trust and shared values.
-          </SaathText>
-          <SaathText variant="body" color="rgba(255,255,255,0.92)" style={{ fontSize: 15, lineHeight: 22 }}>
-            Verified Indian matrimonial profiles, thoughtful family compatibility, and respectful conversations.
-          </SaathText>
-        </LinearGradient>
-
-        <View style={{ paddingHorizontal: 20, paddingTop: 22, flex: 1 }}>
-          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 22 }}>
-            {[
-            { Icon: ShieldCheck, title: 'Verified', sub: 'Trusted profiles' },
-            { Icon: Users, title: 'Family Friendly', sub: 'Built for parents & youth' },
-            { Icon: Sparkles, title: 'Smart Match', sub: 'Values & preferences' },
-        ].map(({ Icon, title, sub }) => (<View key={title} style={{
-                flex: 1,
-                backgroundColor: colors.bg,
-                borderRadius: 16,
-                padding: 12,
-                borderWidth: 1,
-                borderColor: colors.border,
-            }}>
-                <Icon size={18} color={colors.rose}/>
-                <SaathText variant="bodySemibold" style={{ fontSize: 13.5, marginTop: 6 }}>
-                  {title}
-                </SaathText>
-                <SaathText variant="caption" style={{ fontSize: 11.5 }}>
-                  {sub}
-                </SaathText>
-              </View>))}
-          </View>
-
-          <View style={{ gap: 10 }}>
-            <SaathButton label={hasDraft ? 'Resume Registration' : 'Get Started — Register Free'} onPress={() => router.push('/(auth)/login?mode=register')}/>
-            <SaathButton label="Already have an account? Login" variant="ghost" onPress={() => router.push('/(auth)/login?mode=login')}/>
-          </View>
-
-          <View style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'center',
-            marginTop: 18,
-            gap: 4,
-        }}>
-            <SaathText variant="caption">By continuing, you agree to our</SaathText>
-            <Pressable onPress={() => setLegalModal('terms')}>
-              <SaathText variant="caption" color={colors.rose} style={{ textDecorationLine: 'underline' }}>
-                Terms of Service
-              </SaathText>
-            </Pressable>
-            <SaathText variant="caption">and</SaathText>
-            <Pressable onPress={() => setLegalModal('privacy')}>
-              <SaathText variant="caption" color={colors.rose} style={{ textDecorationLine: 'underline' }}>
-                Privacy Policy
-              </SaathText>
-            </Pressable>
-            <SaathText variant="caption">.</SaathText>
-          </View>
         </View>
-      </ScrollView>
+      </SafeAreaView>
 
-      <BottomSheetModal visible={legalModal !== null} onClose={() => setLegalModal(null)} title={legalModal === 'terms' ? 'Terms of Service' : 'Laventra Privacy Policy'}>
+      <BottomSheetModal
+        visible={legalModal !== null}
+        onClose={() => setLegalModal(null)}
+        title={legalModal === 'terms' ? 'Terms of Service' : 'Laventra Privacy Policy'}
+      >
         <SaathText variant="caption" style={{ marginBottom: 12 }}>
           Effective Date: {LEGAL_EFFECTIVE_DATE}
         </SaathText>
         <View style={{ gap: 14, marginBottom: 16 }}>
-          {(legalModal === 'terms' ? TERMS_OF_SERVICE_SECTIONS : PRIVACY_POLICY_SECTIONS).map((sec) => (
-            <View key={sec.title} style={{ gap: 4 }}>
-              <SaathText variant="bodySemibold" style={{ fontSize: 15 }}>
-                {sec.title}
-              </SaathText>
-              <SaathText variant="body" style={{ fontSize: 14, lineHeight: 21 }}>
-                {sec.body}
-              </SaathText>
-            </View>
-          ))}
+          {(legalModal === 'terms' ? TERMS_OF_SERVICE_SECTIONS : PRIVACY_POLICY_SECTIONS).map(
+            (sec) => (
+              <View key={sec.title} style={{ gap: 4 }}>
+                <SaathText variant="bodySemibold" style={{ fontSize: 15 }}>
+                  {sec.title}
+                </SaathText>
+                <SaathText variant="body" style={{ fontSize: 14, lineHeight: 21 }}>
+                  {sec.body}
+                </SaathText>
+              </View>
+            ),
+          )}
         </View>
-        <SaathButton label="Close" variant="ghost" onPress={() => setLegalModal(null)}/>
+        <SaathButton label="Close" variant="ghost" onPress={() => setLegalModal(null)} />
       </BottomSheetModal>
-    </SafeAreaView>);
+    </View>
+  );
 }
