@@ -246,7 +246,7 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
 
-  const [incomingLikes, myShortlist, excludedRows, myInterests, hiddenUsers] = await Promise.all([
+  const [incomingShortlists, myShortlist, excludedRows, myInterests, hiddenUsers] = await Promise.all([
     Shortlist.find({ profileId: userProfile._id }).sort({ createdAt: -1 }).lean(),
     Shortlist.find({ userId: req.user._id }).select('profileId').lean(),
     SkipBlock.find({
@@ -258,6 +258,13 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
     }).lean(),
     User.find({ 'privacy.profileVisible': false }).select('_id').lean(),
   ]);
+
+  const incomingLikes = [
+    ...incomingShortlists.map((row) => ({ userId: row.userId, createdAt: row.createdAt })),
+    ...myInterests
+      .filter((row) => String(row.targetUserId) === String(req.user._id) && row.status !== 'declined')
+      .map((row) => ({ userId: row.userId, createdAt: row.createdAt })),
+  ].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
   const likerUserIds = incomingLikes
     .map((row) => row.userId)

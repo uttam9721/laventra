@@ -147,6 +147,15 @@ export const matchService = {
     return res;
   },
 
+  async fetchWhoLikedMeRemote() {
+    if (ENV.USE_MOCK_API) return null;
+    const res = await apiClient.request('/matches/who-liked-me?limit=50');
+    if (res.success && res.data?.profiles) {
+      res.data.profiles = res.data.profiles.map(attachLocalPhotos);
+    }
+    return res;
+  },
+
   async skipProfileRemote(id) {
     if (ENV.USE_MOCK_API) return null;
     return apiClient.request(`/matches/skip/${id}`, { method: 'POST' });

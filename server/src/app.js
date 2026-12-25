@@ -32,8 +32,8 @@ function createApp() {
     stripeWebhook,
   );
 
-  app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: '15mb' }));
+  app.use(express.urlencoded({ limit: '15mb', extended: true }));
 
   if (env.NODE_ENV !== 'test') {
     app.use(morgan('short'));

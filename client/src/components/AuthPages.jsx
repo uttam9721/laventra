@@ -91,7 +91,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           <img
             src={laventraLogo}
             alt="Laventra"
-            className="w-16 h-16 rounded-2xl mx-auto shadow-md object-cover"
+            className="w-24 h-16 rounded-2xl mx-auto shadow-md object-contain bg-white p-1.5"
           />
           <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900">
             Welcome Back
@@ -619,9 +619,9 @@ export function RegisterPage({
         <div className="relative z-10 w-full max-w-md bg-white text-slate-900 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-5 animate-fade-up">
           <div className="text-center space-y-1.5">
             <img
-              src="/laventra-logo.png"
+              src={laventraLogo}
               alt="Laventra"
-              className="w-16 h-16 rounded-2xl mx-auto shadow-md object-cover mb-2"
+              className="w-24 h-16 rounded-2xl mx-auto shadow-md object-contain bg-white p-1.5 mb-2"
             />
             <h1 className="text-2xl font-bold text-slate-900">Create Account</h1>
             <p className="text-xs sm:text-sm text-slate-500">
