@@ -1,13 +1,24 @@
-import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { Check, ChevronDown } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Check, ChevronDown, Search } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/theme/typography';
 import { SaathText } from '../common/SaathText';
 import { BottomSheetModal } from '../modals/BottomSheetModal';
-export function SelectField({ label, required, placeholder = 'Select an option', options, value, onChange, error, }) {
+export function SelectField({ label, required, placeholder = 'Select an option', options, value, onChange, error, searchable, }) {
     const { colors } = useAppTheme();
     const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const showSearch = searchable ?? options.length > 8;
+    const filteredOptions = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return options;
+        return options.filter((opt) => String(opt).toLowerCase().includes(q));
+    }, [options, query]);
+    const handleClose = () => {
+        setOpen(false);
+        setQuery('');
+    };
     return (<View style={{ marginBottom: 16 }}>
       <SaathText variant="label" style={{ marginBottom: 6 }}>
         {label}
@@ -38,13 +49,34 @@ export function SelectField({ label, required, placeholder = 'Select an option',
           {error}
         </SaathText>) : null}
 
-      <BottomSheetModal visible={open} onClose={() => setOpen(false)} title={label} maxHeightPct="75%">
+      <BottomSheetModal visible={open} onClose={handleClose} title={label} maxHeightPct="75%">
+        {showSearch ? (<View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: colors.bg,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                marginBottom: 12,
+                minHeight: 42,
+            }}>
+            <Search size={16} color={colors.muted}/>
+            <TextInput value={query} onChangeText={setQuery} placeholder={`Search ${label.toLowerCase()}...`} placeholderTextColor={colors.muted} style={{
+                flex: 1,
+                fontFamily: FONT_FAMILIES.sans,
+                fontSize: 14.5,
+                color: colors.ink,
+                paddingVertical: 8,
+            }}/>
+          </View>) : null}
         <View style={{ gap: 6 }}>
-          {options.map((opt) => {
+          {filteredOptions.map((opt) => {
             const selected = opt === value;
             return (<Pressable key={opt} onPress={() => {
                     onChange(opt);
-                    setOpen(false);
+                    handleClose();
                 }} style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -67,6 +99,9 @@ export function SelectField({ label, required, placeholder = 'Select an option',
                 {selected ? <Check size={18} color={colors.rose}/> : null}
               </Pressable>);
         })}
+          {filteredOptions.length === 0 ? (<SaathText variant="muted" style={{ textAlign: 'center', paddingVertical: 16 }}>
+              No matching options found
+            </SaathText>) : null}
         </View>
       </BottomSheetModal>
     </View>);

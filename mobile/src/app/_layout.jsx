@@ -1,8 +1,9 @@
 import '../../global.css';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -159,6 +160,24 @@ export default function RootLayout() {
     notificationService.configureForegroundHandler();
     hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    ScreenCapture.preventScreenCaptureAsync().catch(() => {});
+
+    const subscription = ScreenCapture.addScreenshotListener(() => {
+      useAppStore.getState().showToast(
+        'Screenshots are restricted for member privacy.',
+        'info',
+      );
+    });
+
+    return () => {
+      subscription.remove();
+      ScreenCapture.allowScreenCaptureAsync().catch(() => {});
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {

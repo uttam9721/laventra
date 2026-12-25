@@ -283,7 +283,7 @@ export function MatchCard({
               justifyContent: 'center',
             }}
           >
-            <X size={23} color="#FFFFFF" />
+            <X size={23} color={colors.ink} />
           </Pressable>
 
           <Pressable

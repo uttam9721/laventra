@@ -190,7 +190,7 @@ export default function HomeDiscoverScreen() {
             position: 'relative',
           }}
         >
-          <Bell size={18} color={colors.text} />
+          <Bell size={18} color={colors.ink} />
           {unreadNotifications > 0 ? (
             <View
               style={{
@@ -240,7 +240,7 @@ export default function HomeDiscoverScreen() {
               >
                 <SaathText
                   variant="caption"
-                  color={active ? '#FFFFFF' : colors.text}
+                  color={active ? '#FFFFFF' : colors.ink}
                   style={{ fontWeight: active ? '700' : '600', fontSize: 13 }}
                 >
                   {label === 'Near Me' ? 'Near me' : label}
@@ -265,8 +265,8 @@ export default function HomeDiscoverScreen() {
             borderColor: colors.border,
           }}
         >
-          <SlidersHorizontal size={14} color={colors.text} />
-          <SaathText variant="caption" color={colors.text} style={{ fontWeight: '600', fontSize: 13 }}>
+          <SlidersHorizontal size={14} color={colors.ink} />
+          <SaathText variant="caption" color={colors.ink} style={{ fontWeight: '600', fontSize: 13 }}>
             Filters
           </SaathText>
         </Pressable>

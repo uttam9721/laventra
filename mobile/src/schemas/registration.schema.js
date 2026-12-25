@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isAtLeast18 } from '@/utils/date';
+import { getDobValidationError } from '@/utils/date';
 export const step1Schema = z.object({
     profileFor: z.enum(['Self', 'Son', 'Daughter', 'Brother', 'Sister']),
     fullName: z
@@ -11,8 +11,15 @@ export const step1Schema = z.object({
     dob: z
         .string()
         .trim()
-        .regex(/^\d{2}-\d{2}-\d{4}$/, 'Use DD-MM-YYYY format (e.g. 15-08-1997)')
-        .refine(isAtLeast18, 'Minimum age must be 18 years (and valid calendar date)'),
+        .superRefine((val, ctx) => {
+            const err = getDobValidationError(val);
+            if (err) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: err,
+                });
+            }
+        }),
     height: z.string().min(2, 'Please select height'),
     city: z.string().trim().min(2, 'Please enter your city'),
     state: z.string().trim().optional().default(''),

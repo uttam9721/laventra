@@ -276,7 +276,7 @@ export default function MembershipScreen() {
             >
               <SaathText
                 variant="caption"
-                color={active ? '#FFFFFF' : colors.text}
+                color={active ? '#FFFFFF' : colors.ink}
                 style={{ fontWeight: '700' }}
               >
                 {opt.label}

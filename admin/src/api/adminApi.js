@@ -1,0 +1,102 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const REQUEST_TIMEOUT_MS = 15000;
+
+export const ADMIN_TOKEN_KEY = 'thelaventra_admin_token';
+
+/**
+ * Custom error for Admin API failures with HTTP status and error code.
+ */
+export class AdminApiError extends Error {
+  constructor(message, status = 500, code = 'API_ERROR') {
+    super(message);
+    this.name = 'AdminApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const buildQuery = (params = {}) => {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      sp.set(key, String(value));
+    }
+  });
+  const query = sp.toString();
+  return query ? `?${query}` : '';
+};
+
+async function request(method, path, { params, body, headers = {} } = {}) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
+
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}${buildQuery(params)}`, {
+      method,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    const payload = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+      }
+      const message =
+        payload?.error?.message ||
+        payload?.message ||
+        `Request failed (${res.status})`;
+      throw new AdminApiError(message, res.status, payload?.error?.code);
+    }
+
+    return payload?.data ?? payload;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new AdminApiError('Request timed out. Please try again.', 408, 'TIMEOUT');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+const http = {
+  get: (path, params) => request('GET', path, { params }),
+  post: (path, body) => request('POST', path, { body }),
+  patch: (path, body) => request('PATCH', path, { body }),
+};
+
+export const adminApi = {
+  login: (email, password, code) => http.post('/admin/login', { email, password, code }),
+  getDashboard: () => http.get('/admin/dashboard'),
+
+  getUsers: (params) => http.get('/admin/users', params),
+  createUser: (payload) => http.post('/admin/users', payload),
+  getUser: (id) => http.get(`/admin/users/${id}`),
+  updateUser: (id, payload) => http.patch(`/admin/users/${id}`, payload),
+
+  getVerifications: (params) => http.get('/admin/verifications', params),
+  decideVerification: (id, decision) =>
+    http.post(`/admin/verifications/${id}/decision`, { decision }),
+
+  getReports: (params) => http.get('/admin/reports', params),
+  updateReport: (id, status) => http.patch(`/admin/reports/${id}`, { status }),
+
+  getMatches: (params) => http.get('/admin/matches', params),
+  getPayments: (params) => http.get('/admin/payments', params),
+
+  getConfig: () => http.get('/admin/config'),
+  savePlan: (payload) => http.post('/admin/plans', payload),
+  saveCoupon: (payload) => http.post('/admin/coupons', payload),
+  deleteCoupon: (code) => http.delete(`/admin/coupons/${encodeURIComponent(code)}`),
+  saveContent: (payload) => http.post('/admin/content', payload),
+  inviteRole: (payload) => http.post('/admin/roles', payload),
+  updateSettings: (payload) => http.patch('/admin/settings', payload),
+};

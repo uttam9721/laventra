@@ -73,11 +73,32 @@ export function calculateAge(dob) {
   return Math.max(0, age);
 }
 
-export function isAtLeast18(dob) {
-  const iso = parseDobToIso(dob);
-  if (!iso) return false;
+export function getDobValidationError(dob) {
+  const val = String(dob || '').trim();
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(val) && !/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+    return 'Use DD-MM-YYYY format (e.g. 15-08-1997)';
+  }
+  const iso = parseDobToIso(val);
+  if (!iso) {
+    return 'Please enter a valid calendar date';
+  }
+  const parsed = new Date(`${iso}T00:00:00`);
+  const now = new Date();
+  if (parsed > now) {
+    return 'Date of birth cannot be in the future';
+  }
   const age = calculateAge(iso);
-  return age >= 18 && age <= 85;
+  if (age < 18) {
+    return `Minimum age must be 18 years (entered age: ${age})`;
+  }
+  if (age > 85) {
+    return 'Maximum supported age is 85 years';
+  }
+  return null;
+}
+
+export function isAtLeast18(dob) {
+  return getDobValidationError(dob) === null;
 }
 
 export function formatShortTime(iso) {

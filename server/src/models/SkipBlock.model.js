@@ -6,6 +6,7 @@ const skipBlockSchema = new mongoose.Schema(
     profileId: { type: mongoose.Schema.Types.ObjectId, ref: 'Profile', required: true },
     action: { type: String, enum: ['skip', 'block', 'report'], required: true },
     reason: { type: String, trim: true },
+    status: { type: String, enum: ['Open', 'In review', 'Resolved'], default: 'Open' },
   },
   { timestamps: true },
 );

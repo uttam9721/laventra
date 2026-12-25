@@ -376,6 +376,7 @@ const clearNotifications = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  MEMBERSHIP_PLANS,
   getPlans,
   createStripePaymentIntent,
   confirmStripePayment,

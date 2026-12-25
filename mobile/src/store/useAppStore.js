@@ -105,6 +105,35 @@ const persistState = async (state) => {
   }
 };
 
+function inferNextRegistrationStep(profile) {
+  if (!profile || profile.onboardingCompleted) return 0;
+  const hasStep0 = Boolean(profile.fullName && profile.dob && profile.height && profile.city && profile.maritalStatus);
+  if (!hasStep0) return 0;
+  const hasStep1 = Boolean(profile.religion && profile.community && profile.motherTongue && profile.manglik);
+  if (!hasStep1) return 1;
+  const hasStep2 = Boolean(profile.education && profile.profession && profile.annualIncome);
+  if (!hasStep2) return 2;
+  const hasStep3 = Boolean(profile.familyType && profile.familyStatus && profile.siblings);
+  if (!hasStep3) return 3;
+  const hasStep4 = Boolean(
+    profile.diet &&
+      profile.smoking &&
+      profile.drinking &&
+      Array.isArray(profile.hobbies) &&
+      profile.hobbies.length > 0 &&
+      String(profile.aboutMe || '').trim().length >= 15,
+  );
+  if (!hasStep4) return 4;
+  const hasStep5 = Boolean(
+    profile.partnerAgeMin &&
+      profile.partnerAgeMax &&
+      profile.partnerReligion &&
+      profile.partnerEducation,
+  );
+  if (!hasStep5) return 5;
+  return 6;
+}
+
 export const useAppStore = create((set, get) => ({
   isHydrated: false,
   session: null,
@@ -265,7 +294,15 @@ export const useAppStore = create((set, get) => ({
       session: data.session,
     };
     if (data.profile) {
-      patch.userProfile = { ...DEFAULT_USER_PROFILE, ...data.profile };
+      const mergedProfile = { ...DEFAULT_USER_PROFILE, ...data.profile };
+      patch.userProfile = mergedProfile;
+      if (mergedProfile.onboardingCompleted) {
+        patch.registrationStep = 0;
+      } else {
+        const savedStep = Number(data.profile.registrationStep || 0);
+        const inferredStep = inferNextRegistrationStep(mergedProfile);
+        patch.registrationStep = Math.max(0, Math.min(6, Math.max(savedStep, inferredStep)));
+      }
     }
     if (data.settings) {
       if (data.settings.privacy) patch.privacy = data.settings.privacy;

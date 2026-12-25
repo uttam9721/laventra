@@ -114,6 +114,7 @@ const profileSchema = new mongoose.Schema(
     },
     consentAccepted: { type: Boolean, default: false },
     onboardingCompleted: { type: Boolean, default: false },
+    registrationStep: { type: Number, default: 0, min: 0, max: 6 },
     online: { type: Boolean, default: false },
     lastActive: { type: String, default: 'Active recently' },
     accentColor: { type: String, default: '#7B2A6B' },

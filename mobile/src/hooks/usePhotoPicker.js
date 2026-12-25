@@ -22,8 +22,14 @@ export function usePhotoPicker() {
             if (result.canceled || !result.assets?.[0]?.uri) {
                 return null;
             }
-            const uploaded = await profileService.uploadDemoPhoto(result.assets[0].uri);
-            return uploaded.success ? uploaded.data.url : result.assets[0].uri;
+            const localUri = result.assets[0].uri;
+            try {
+                const uploaded = await profileService.uploadDemoPhoto(localUri);
+                return uploaded?.success && uploaded?.data?.url ? uploaded.data.url : localUri;
+            }
+            catch {
+                return localUri;
+            }
         }
         catch {
             showToast('Could not open photo library');
@@ -49,8 +55,14 @@ export function usePhotoPicker() {
             if (result.canceled || !result.assets?.[0]?.uri) {
                 return null;
             }
-            const uploaded = await profileService.uploadDemoPhoto(result.assets[0].uri);
-            return uploaded.success ? uploaded.data.url : result.assets[0].uri;
+            const localUri = result.assets[0].uri;
+            try {
+                const uploaded = await profileService.uploadDemoPhoto(localUri);
+                return uploaded?.success && uploaded?.data?.url ? uploaded.data.url : localUri;
+            }
+            catch {
+                return localUri;
+            }
         }
         catch {
             showToast('Camera is unavailable on this device');

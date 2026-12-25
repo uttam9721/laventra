@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
     password: { type: String, select: false },
     passwordHash: { type: String, select: false },
     isPhoneVerified: { type: Boolean, default: false },
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    isSuspended: { type: Boolean, default: false },
     refreshTokenHash: { type: String, select: false },
     lastLoginAt: { type: Date },
     subscriptionTier: {

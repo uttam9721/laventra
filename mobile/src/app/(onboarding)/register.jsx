@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   ImagePlus,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react-native';
 import { ProgressBar } from '@/components/common/ProgressBar';
@@ -32,9 +31,12 @@ import {
   HEIGHT_OPTIONS,
   HOBBY_OPTIONS,
   INCOME_OPTIONS,
+  INDIA_CITIES_BY_STATE,
+  INDIA_STATES,
   MANGLIK_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   MOTHER_TONGUE_OPTIONS,
+  POPULAR_CITIES,
   PROFILE_FOR_OPTIONS,
   RELIGION_OPTIONS,
   SIBLING_OPTIONS,
@@ -45,7 +47,7 @@ import { STEP_SCHEMAS } from '@/schemas';
 import { profileService } from '@/services/profile.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { formatDobDisplay, formatDobInput, parseDobToIso } from '@/utils/date';
+import { calculateAge, formatDobDisplay, formatDobInput, getDobValidationError, parseDobToIso } from '@/utils/date';
 import { safeGoBack } from '@/utils/navigation';
 
 const TOTAL_STEPS = STEP_TITLES.length;
@@ -62,7 +64,6 @@ export default function RegisterWizardScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const { picking, pickFromLibrary } = usePhotoPicker();
-  const [verifyingDemo, setVerifyingDemo] = useState(false);
   const [liveSelfieOpen, setLiveSelfieOpen] = useState(false);
 
   const currentSchema = STEP_SCHEMAS[step];
@@ -104,7 +105,9 @@ export default function RegisterWizardScreen() {
       partnerReligion: userProfile.partnerReligion,
       partnerCity: userProfile.partnerCity,
       partnerEducation: userProfile.partnerEducation,
-      liveSelfieCaptured: Boolean(userProfile.liveSelfiePhoto),
+      liveSelfieCaptured: Boolean(
+        userProfile.liveSelfiePhoto || (userProfile.photos && userProfile.photos.length > 0),
+      ),
       consentAccepted: userProfile.consentAccepted,
     },
   });
@@ -139,7 +142,9 @@ export default function RegisterWizardScreen() {
       partnerReligion: userProfile.partnerReligion,
       partnerCity: userProfile.partnerCity,
       partnerEducation: userProfile.partnerEducation,
-      liveSelfieCaptured: Boolean(userProfile.liveSelfiePhoto),
+      liveSelfieCaptured: Boolean(
+        userProfile.liveSelfiePhoto || (userProfile.photos && userProfile.photos.length > 0),
+      ),
       consentAccepted: userProfile.consentAccepted,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,6 +174,7 @@ export default function RegisterWizardScreen() {
     if (values.partnerAgeMax !== undefined) {
       patch.partnerAgeMax = Number(values.partnerAgeMax);
     }
+    patch.registrationStep = step < TOTAL_STEPS - 1 ? step + 1 : 0;
 
     await updateUserProfile(patch);
 
@@ -189,16 +195,27 @@ export default function RegisterWizardScreen() {
   const handleAddPhoto = async () => {
     const uri = await pickFromLibrary();
     if (!uri) return;
-    await updateUserProfile({ photos: [...userProfile.photos, uri] });
-    showToast('Photo added to your profile');
+    const currentPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
+    const nextPhotos = currentPhotos.includes(uri) ? currentPhotos : [...currentPhotos, uri];
+    await updateUserProfile({ photos: nextPhotos });
+    setValue('liveSelfieCaptured', true, { shouldValidate: true });
+    showToast('Photo added from gallery ✓');
   };
 
   const handleLiveSelfieCaptured = async ({ uri, filterName }) => {
-    const uploaded = await profileService.uploadDemoPhoto(uri);
-    const finalUrl = uploaded?.success && uploaded.data?.url ? uploaded.data.url : uri;
-    const nextPhotos = userProfile.photos.includes(finalUrl)
-      ? userProfile.photos
-      : [finalUrl, ...userProfile.photos];
+    let finalUrl = uri;
+    try {
+      const uploaded = await profileService.uploadDemoPhoto(uri);
+      if (uploaded?.success && uploaded.data?.url) {
+        finalUrl = uploaded.data.url;
+      }
+    } catch {
+      // Fallback to local URI if upload fails
+    }
+    const currentPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
+    const nextPhotos = currentPhotos.includes(finalUrl)
+      ? currentPhotos
+      : [finalUrl, ...currentPhotos];
     await updateUserProfile({
       liveSelfiePhoto: finalUrl,
       liveSelfieFilter: filterName,
@@ -210,26 +227,28 @@ export default function RegisterWizardScreen() {
   };
 
   const handleRemovePhoto = async (index) => {
-    const updated = userProfile.photos.filter((_, i) => i !== index);
+    const currentPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
+    const updated = currentPhotos.filter((_, i) => i !== index);
     await updateUserProfile({ photos: updated });
-  };
-
-  const handleDemoVerify = async () => {
-    setVerifyingDemo(true);
-    try {
-      const res = await profileService.requestDemoVerification();
-      if (res.success) {
-        await updateUserProfile({ verificationStatus: 'verified' });
-        showToast('Demo Verified badge enabled');
-      }
-    } finally {
-      setVerifyingDemo(false);
-    }
+    const hasVerification = Boolean(userProfile.liveSelfiePhoto || updated.length > 0);
+    setValue('liveSelfieCaptured', hasVerification, { shouldValidate: true });
   };
 
   const heightLabels = HEIGHT_OPTIONS.map((h) => h.label);
+  const galleryPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
+  const hasPhotoVerification = Boolean(userProfile.liveSelfiePhoto || galleryPhotos.length > 0);
   const progressPct = Math.round(((step + 1) / TOTAL_STEPS) * 100);
   const consentChecked = useWatch({ control, name: 'consentAccepted' });
+  const selectedState = useWatch({ control, name: 'state' });
+  const selectedCity = useWatch({ control, name: 'city' });
+  const watchedDob = useWatch({ control, name: 'dob' });
+  const dobTrimmed = String(watchedDob || '').trim();
+  const liveDobError = dobTrimmed.length === 10 ? getDobValidationError(dobTrimmed) : null;
+  const liveDobAge = dobTrimmed.length === 10 && !liveDobError ? calculateAge(dobTrimmed) : null;
+  const cityOptions =
+    selectedState && INDIA_CITIES_BY_STATE[selectedState]
+      ? INDIA_CITIES_BY_STATE[selectedState]
+      : POPULAR_CITIES;
 
   return (
     <ScreenContainer keyboardAware useSurfaceBg bottomPadding={34}>
@@ -351,12 +370,16 @@ export default function RegisterWizardScreen() {
                   label="Date of Birth (DD-MM-YYYY)"
                   required
                   placeholder="15-08-1997"
-                  hint="Type digits — '-' is added automatically (18+ required)"
+                  hint={
+                    liveDobAge !== null
+                      ? `Calculated age: ${liveDobAge} years ✓`
+                      : "Type digits — '-' is added automatically (18+ required)"
+                  }
                   keyboardType="number-pad"
                   maxLength={10}
                   value={value}
                   onChangeText={(txt) => onChange(formatDobInput(txt))}
-                  error={errors.dob?.message}
+                  error={errors.dob?.message || liveDobError || undefined}
                 />
               )}
             />
@@ -376,28 +399,38 @@ export default function RegisterWizardScreen() {
             />
             <Controller
               control={control}
-              name="city"
+              name="state"
               render={({ field: { value, onChange } }) => (
-                <TextInputField
-                  label="Current City"
-                  required
-                  placeholder="e.g. Delhi NCR, Mumbai, Chandigarh"
+                <SelectField
+                  label="State"
+                  placeholder="Select your state"
+                  options={INDIA_STATES}
                   value={value}
-                  onChangeText={onChange}
-                  error={errors.city?.message}
+                  searchable
+                  onChange={(nextState) => {
+                    onChange(nextState);
+                    const nextCities = INDIA_CITIES_BY_STATE[nextState] || [];
+                    if (selectedCity && !nextCities.includes(selectedCity)) {
+                      setValue('city', '', { shouldValidate: false });
+                    }
+                  }}
+                  error={errors.state?.message}
                 />
               )}
             />
             <Controller
               control={control}
-              name="state"
+              name="city"
               render={({ field: { value, onChange } }) => (
-                <TextInputField
-                  label="State"
-                  placeholder="e.g. Punjab, Maharashtra, Delhi"
+                <SelectField
+                  label="Current City"
+                  required
+                  placeholder={selectedState ? `Select city in ${selectedState}` : 'Select state first (or popular city)'}
+                  options={cityOptions}
                   value={value}
-                  onChangeText={onChange}
-                  error={errors.state?.message}
+                  searchable
+                  onChange={onChange}
+                  error={errors.city?.message}
                 />
               )}
             />
@@ -733,7 +766,7 @@ export default function RegisterWizardScreen() {
 
         {step === 6 ? (
           <>
-            {/* Mandatory Live Selfie with Snapchat-style Filters */}
+            {/* Photo Verification: Only 2 Options — Live Selfie & Choose from Gallery */}
             <View
               style={{
                 backgroundColor: colors.bg,
@@ -742,7 +775,7 @@ export default function RegisterWizardScreen() {
                 borderWidth: 1.5,
                 borderColor: errors.liveSelfieCaptured
                   ? colors.rose
-                  : userProfile.liveSelfiePhoto
+                  : hasPhotoVerification
                     ? colors.success
                     : colors.purple,
                 marginBottom: 16,
@@ -757,21 +790,21 @@ export default function RegisterWizardScreen() {
                 }}
               >
                 <SaathText variant="bodySemibold">
-                  Live Selfie Verification *
+                  Photo Verification *
                 </SaathText>
                 <SaathText
                   variant="caption"
-                  color={userProfile.liveSelfiePhoto ? colors.success : colors.rose}
+                  color={hasPhotoVerification ? colors.success : colors.rose}
                 >
-                  {userProfile.liveSelfiePhoto ? 'Captured ✓' : 'Mandatory'}
+                  {hasPhotoVerification ? 'Ready ✓' : 'Choose 1 Option'}
                 </SaathText>
               </View>
-              <SaathText variant="caption" style={{ marginBottom: 12 }}>
-                Take a quick live selfie using our Snapchat-style camera filters to verify your profile and unlock matches.
+              <SaathText variant="caption" style={{ marginBottom: 14 }}>
+                Verify your profile using either a Live Selfie or by choosing a photo from your Gallery.
               </SaathText>
 
               {userProfile.liveSelfiePhoto ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 }}>
                   <View
                     style={{
                       width: 84,
@@ -815,56 +848,15 @@ export default function RegisterWizardScreen() {
                 </View>
               ) : null}
 
-              <SaathButton
-                label={
-                  userProfile.liveSelfiePhoto
-                    ? 'Retake Live Selfie (with Filters)'
-                    : 'Take Mandatory Live Selfie'
-                }
-                variant={userProfile.liveSelfiePhoto ? 'ghost' : 'primary'}
-                size="sm"
-                leftIcon={
-                  <Camera
-                    size={16}
-                    color={userProfile.liveSelfiePhoto ? colors.purple : '#FFFFFF'}
-                  />
-                }
-                onPress={() => setLiveSelfieOpen(true)}
-              />
-
-              {errors.liveSelfieCaptured?.message ? (
-                <SaathText variant="caption" color={colors.rose} style={{ marginTop: 6 }}>
-                  {errors.liveSelfieCaptured.message}
-                </SaathText>
-              ) : null}
-            </View>
-
-            <View
-              style={{
-                backgroundColor: colors.bg,
-                borderRadius: 18,
-                padding: 16,
-                borderWidth: 1,
-                borderColor: colors.border,
-                marginBottom: 16,
-              }}
-            >
-              <SaathText variant="bodySemibold" style={{ marginBottom: 4 }}>
-                Additional Gallery Photos ({userProfile.photos.length})
-              </SaathText>
-              <SaathText variant="caption" style={{ marginBottom: 12 }}>
-                Add extra photos from your gallery so families can get to know you better.
-              </SaathText>
-
-              {userProfile.photos.length > 0 ? (
+              {galleryPhotos.length > 0 ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-                  {userProfile.photos.map((uri, idx) => (
+                  {galleryPhotos.map((uri, idx) => (
                     <View key={`${uri}_${idx}`} style={{ position: 'relative' }}>
                       <Image
                         source={{ uri }}
                         style={{
-                          width: 96,
-                          height: 124,
+                          width: 90,
+                          height: 116,
                           borderRadius: 14,
                           backgroundColor: colors.soft,
                         }}
@@ -890,57 +882,33 @@ export default function RegisterWizardScreen() {
                 </View>
               ) : null}
 
-              <SaathButton
-                label="Add Gallery Photo"
-                variant="ghost"
-                size="sm"
-                loading={picking}
-                leftIcon={<ImagePlus size={16} color={colors.purple} />}
-                onPress={handleAddPhoto}
-              />
-            </View>
-
-            <View
-              style={{
-                backgroundColor: colors.bg,
-                borderRadius: 18,
-                padding: 16,
-                borderWidth: 1,
-                borderColor: colors.border,
-                marginBottom: 16,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <ShieldCheck
-                  size={20}
-                  color={
-                    userProfile.verificationStatus === 'verified'
-                      ? colors.success
-                      : colors.purple
+              <View style={{ gap: 10 }}>
+                <SaathButton
+                  label={
+                    userProfile.liveSelfiePhoto
+                      ? 'Retake Live Selfie'
+                      : 'Live Selfie'
                   }
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Camera size={16} color="#FFFFFF" />}
+                  onPress={() => setLiveSelfieOpen(true)}
                 />
-                <SaathText variant="bodySemibold">
-                  Demo Verification Status:{' '}
-                  {userProfile.verificationStatus === 'verified'
-                    ? 'Verified ✓'
-                    : 'Not Yet Verified'}
-                </SaathText>
+                <SaathButton
+                  label="Choose from Gallery"
+                  variant="ghost"
+                  size="sm"
+                  loading={picking}
+                  leftIcon={<ImagePlus size={16} color={colors.purple} />}
+                  onPress={handleAddPhoto}
+                />
               </View>
-              <SaathText variant="caption" style={{ marginBottom: 12 }}>
-                Frontend Demo Note: No Aadhaar, PAN, or government ID files are collected or uploaded here. Tap below to preview the Verified badge state.
-              </SaathText>
-              <SaathButton
-                label={
-                  userProfile.verificationStatus === 'verified'
-                    ? '✓ Demo Verified Badge Active'
-                    : 'Enable Demo Verified Status'
-                }
-                variant={userProfile.verificationStatus === 'verified' ? 'muted' : 'ghost'}
-                size="sm"
-                loading={verifyingDemo}
-                disabled={userProfile.verificationStatus === 'verified'}
-                onPress={handleDemoVerify}
-              />
+
+              {errors.liveSelfieCaptured?.message ? (
+                <SaathText variant="caption" color={colors.rose} style={{ marginTop: 8 }}>
+                  {errors.liveSelfieCaptured.message}
+                </SaathText>
+              ) : null}
             </View>
 
             <Controller

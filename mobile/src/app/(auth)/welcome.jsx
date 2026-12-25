@@ -110,8 +110,8 @@ export default function WelcomeScreen() {
           </View>
 
           <View style={{ gap: 10 }}>
-            <SaathButton label={hasDraft ? 'Resume Registration' : 'Get Started'} onPress={() => router.push('/(auth)/login')}/>
-            <SaathButton label="Already have an account? Login" variant="ghost" onPress={() => router.push('/(auth)/login')}/>
+            <SaathButton label={hasDraft ? 'Resume Registration' : 'Get Started — Register Free'} onPress={() => router.push('/(auth)/login?mode=register')}/>
+            <SaathButton label="Already have an account? Login" variant="ghost" onPress={() => router.push('/(auth)/login?mode=login')}/>
           </View>
 
           <View style={{

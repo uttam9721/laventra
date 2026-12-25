@@ -17,10 +17,14 @@ export const otpVerifySchema = z.object({
 export const emailLoginSchema = z.object({
     email: z.string().trim().toLowerCase().email('Enter a valid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
+    phone: z.string().trim().optional(),
 });
 export const emailRegisterSchema = z.object({
     fullName: z.string().trim().min(2, 'Enter your full name'),
     email: z.string().trim().toLowerCase().email('Enter a valid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     phone: z.string().trim().optional(),
+    acceptedPrivacy: z
+        .boolean()
+        .refine((v) => v === true, 'Please accept the Privacy Policy & Terms to register'),
 });

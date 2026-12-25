@@ -84,8 +84,8 @@ export default function HomePage({
   const normalizedUserPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
   const hasPaidPlan = isAuthenticated && normalizedUserPlan !== 'free';
   const firstName = memberName.trim().split(/\s+/)[0] || '';
-  const profileFields = [user?.city, user?.profession, user?.education, user?.religion, user?.dob, user?.about, user?.photos?.length];
-  const profileProgress = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
+  // const profileFields = [user?.city, user?.profession, user?.education, user?.religion, user?.dob, user?.about, user?.photos?.length];
+  // const profileProgress = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
 
   const handleHeroSearch = (e) => {
     e.preventDefault();

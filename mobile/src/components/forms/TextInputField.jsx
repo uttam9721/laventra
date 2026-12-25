@@ -3,28 +3,35 @@ import { TextInput, View } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/theme/typography';
 import { SaathText } from '../common/SaathText';
-export function TextInputField({ label, required, error, hint, multiline, style, ...rest }) {
+export function TextInputField({ label, required, error, hint, multiline, rightSlot, style, ...rest }) {
     const { colors } = useAppTheme();
     return (<View style={{ marginBottom: 16 }}>
       <SaathText variant="label" style={{ marginBottom: 6 }}>
         {label}
         {required ? ' *' : ''}
       </SaathText>
-      <TextInput placeholderTextColor={colors.muted} multiline={multiline} textAlignVertical={multiline ? 'top' : 'center'} style={[
+      <View style={{
+            flexDirection: 'row',
+            alignItems: multiline ? 'flex-start' : 'center',
+            backgroundColor: colors.bg,
+            borderWidth: 1,
+            borderColor: error ? colors.rose : colors.border,
+            borderRadius: 12,
+            paddingHorizontal: 14,
+            minHeight: multiline ? 104 : 48,
+        }}>
+        <TextInput placeholderTextColor={colors.muted} multiline={multiline} textAlignVertical={multiline ? 'top' : 'center'} style={[
             {
-                backgroundColor: colors.bg,
-                borderWidth: 1,
-                borderColor: error ? colors.rose : colors.border,
-                borderRadius: 12,
-                paddingHorizontal: 14,
+                flex: 1,
                 paddingVertical: 12,
-                minHeight: multiline ? 104 : 48,
                 fontFamily: FONT_FAMILIES.sans,
                 fontSize: 15.5,
                 color: colors.ink,
             },
             style,
         ]} {...rest}/>
+        {rightSlot ? <View style={{ marginLeft: 8 }}>{rightSlot}</View> : null}
+      </View>
       {hint && !error ? (<SaathText variant="caption" style={{ marginTop: 4 }}>
           {hint}
         </SaathText>) : null}

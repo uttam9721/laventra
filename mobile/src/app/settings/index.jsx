@@ -79,24 +79,28 @@ export default function SettingsScreen() {
 
   const allLocalPool = useMemo(() => {
     const map = new Map();
-    [...CANDIDATE_PROFILES, ...remoteCandidates].forEach((p) => {
+    const localList = Array.isArray(CANDIDATE_PROFILES) ? CANDIDATE_PROFILES : [];
+    const remoteList = Array.isArray(remoteCandidates) ? remoteCandidates : [];
+    [...localList, ...remoteList].forEach((p) => {
       if (p?.id) map.set(p.id, p);
     });
     return map;
   }, [remoteCandidates]);
 
   const blockedProfiles = useMemo(() => {
+    const safeBlockedIds = Array.isArray(blockedIds) ? blockedIds : [];
     if (!ENV.USE_MOCK_API && remoteBlocked.length > 0) {
-      return remoteBlocked.filter((p) => blockedIds.includes(p.id) || remoteBlocked.some((r) => r.id === p.id));
+      return remoteBlocked.filter((p) => safeBlockedIds.includes(p.id) || remoteBlocked.some((r) => r.id === p.id));
     }
-    return blockedIds.map((id) => allLocalPool.get(id) || { id, name: 'Blocked Member', city: 'thelaventra' });
+    return safeBlockedIds.map((id) => allLocalPool.get(id) || { id, name: 'Blocked Member', city: 'thelaventra' });
   }, [remoteBlocked, blockedIds, allLocalPool]);
 
   const reportedProfiles = useMemo(() => {
+    const safeReportedIds = Array.isArray(reportedIds) ? reportedIds : [];
     if (!ENV.USE_MOCK_API && remoteReported.length > 0) {
       return remoteReported;
     }
-    return reportedIds.map((id) => ({
+    return safeReportedIds.map((id) => ({
       ...(allLocalPool.get(id) || { id, name: 'Reported Member', city: 'thelaventra' }),
       reportReason: 'Reported',
     }));
@@ -534,7 +538,7 @@ export default function SettingsScreen() {
       <View style={{ gap: 10 }}>
         <SaathButton
           label="Logout"
-          variant="ghost"
+          variant="outline"
           leftIcon={<LogOut size={16} color={colors.purple} />}
           onPress={async () => {
             await logout();

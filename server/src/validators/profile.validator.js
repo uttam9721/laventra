@@ -45,6 +45,7 @@ const updateProfileSchema = z.object({
   liveSelfieFilter: z.string().max(40).optional(),
   consentAccepted: z.boolean().optional(),
   onboardingCompleted: z.boolean().optional(),
+  registrationStep: z.number().int().min(0).max(6).optional(),
 });
 
 const updateSettingsSchema = z.object({
