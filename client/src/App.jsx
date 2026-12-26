@@ -1,4 +1,4 @@
-import { Component, useState, useEffect, useCallback } from 'react';
+import { Component, Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import {
   Routes,
   Route,
@@ -49,25 +49,45 @@ import {
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import HomePage from './components/HomePage';
-import ProfileDetailPage from './components/ProfileDetailPage';
-import {
-  MatchesPage,
-  LikedPage,
-  ChatPage,
-  ProfilePage,
-  NotificationsPage,
-  LoggedOutPage,
-} from './components/SecondaryPages';
-import { LoginPage, RegisterPage } from './components/AuthPages';
-import LegalPage from './components/LegalPages';
-import MembershipPage from './components/MembershipPage';
-import SettingsPage from './components/SettingsPage';
 import SeoHead from './components/SeoHead';
-import {
-  SeoTopicPage,
-  BlogIndexPage,
-  BlogArticlePage,
-} from './components/SeoLandingPages';
+
+const ProfileDetailPage = lazy(() => import('./components/ProfileDetailPage'));
+const MatchesPage = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.MatchesPage })),
+);
+const LikedPage = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.LikedPage })),
+);
+const ChatPage = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.ChatPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.ProfilePage })),
+);
+const NotificationsPage = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.NotificationsPage })),
+);
+const LoggedOutPage = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.LoggedOutPage })),
+);
+const LoginPage = lazy(() =>
+  import('./components/AuthPages').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('./components/AuthPages').then((m) => ({ default: m.RegisterPage })),
+);
+const LegalPage = lazy(() => import('./components/LegalPages'));
+const MembershipPage = lazy(() => import('./components/MembershipPage'));
+const SettingsPage = lazy(() => import('./components/SettingsPage'));
+const SeoTopicPage = lazy(() =>
+  import('./components/SeoLandingPages').then((m) => ({ default: m.SeoTopicPage })),
+);
+const BlogIndexPage = lazy(() =>
+  import('./components/SeoLandingPages').then((m) => ({ default: m.BlogIndexPage })),
+);
+const BlogArticlePage = lazy(() =>
+  import('./components/SeoLandingPages').then((m) => ({ default: m.BlogArticlePage })),
+);
 import Modal, {
   OtpLoginModal,
   PlanModal,
@@ -723,6 +743,7 @@ export default function App() {
           />
           ))}
 
+        <Suspense fallback={<div className="min-h-[60vh]" />}>
         <Routes>
           <Route
             path="/"
@@ -730,6 +751,7 @@ export default function App() {
               isAuthenticated && !profileCompleted ? (
                 <Navigate to="/register" replace />
               ) : (
+              <main className="flex-1 flex flex-col min-w-0">
               <HomePage
                 profiles={homeProfiles}
                 hasMoreProfiles={Boolean(hasNextPage)}
@@ -767,6 +789,7 @@ export default function App() {
                 }
                 onShowToast={showToast}
               />
+              </main>
               )
             }
           />
@@ -1053,6 +1076,7 @@ export default function App() {
           <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </div>
 
       {/* Mobile App-Style Bottom Tab Bar (< lg) */}

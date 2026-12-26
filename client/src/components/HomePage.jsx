@@ -829,7 +829,7 @@ export default function HomePage({
                   <div className="font-serif-brand text-2xl sm:text-3xl font-bold text-amber-300">
                     100%
                   </div>
-                  <div className="text-xs text-pink-100/80 mt-0.5">
+                  <div className="text-xs text-pink-50 mt-0.5">
                     {t('idVerified')}
                   </div>
                 </div>
@@ -837,7 +837,7 @@ export default function HomePage({
                   <div className="font-serif-brand text-2xl sm:text-3xl font-bold text-amber-300">
                     50K+
                   </div>
-                  <div className="text-xs text-pink-100/80 mt-0.5">
+                  <div className="text-xs text-pink-50 mt-0.5">
                     {t('families')}
                   </div>
                 </div>
@@ -845,7 +845,7 @@ export default function HomePage({
                   <div className="font-serif-brand text-2xl sm:text-3xl font-bold text-amber-300">
                     ₹49
                   </div>
-                  <div className="text-xs text-pink-100/80 mt-0.5">
+                  <div className="text-xs text-pink-50 mt-0.5">
                     {t('plansFrom')}
                   </div>
                 </div>
@@ -861,10 +861,11 @@ export default function HomePage({
             className="surface-card rounded-3xl p-4 sm:p-5 grid sm:grid-cols-12 gap-3 items-end"
           >
             <div className="sm:col-span-4">
-              <label className="text-[11px] font-semibold uppercase tracking-wider opacity-70 block mb-1">
+              <label htmlFor="hero-religion" className="text-[11px] font-semibold uppercase tracking-wider block mb-1" style={{ color: 'var(--text-muted)' }}>
                 {t('communityLabel')}
               </label>
               <select
+                id="hero-religion"
                 value={heroReligion}
                 onChange={(e) => setHeroReligion(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl input-surface text-sm"
@@ -876,10 +877,11 @@ export default function HomePage({
               </select>
             </div>
             <div className="sm:col-span-5">
-              <label className="text-[11px] font-semibold uppercase tracking-wider opacity-70 block mb-1">
+              <label htmlFor="hero-city" className="text-[11px] font-semibold uppercase tracking-wider block mb-1" style={{ color: 'var(--text-muted)' }}>
                 {t('cityOrProf')}
               </label>
               <input
+                id="hero-city"
                 type="text"
                 value={heroCity}
                 onChange={(e) => setHeroCity(e.target.value)}
@@ -1070,19 +1072,19 @@ export default function HomePage({
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 flex-1">
                       <div className="relative rounded-xl overflow-hidden bg-slate-200">
-                        <img src={IMG_GREEN} alt="" className="w-full h-full object-cover blur-[4px] scale-105" />
+                        <img src={IMG_GREEN} alt="" width="200" height="260" loading="lazy" decoding="async" className="w-full h-full object-cover blur-[4px] scale-105" />
                         <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-900 text-[8px] font-bold flex items-center justify-center">✓</span>
                         <span className="absolute bottom-1.5 left-1.5 text-[8px] px-1.5 py-0.5 rounded bg-black/65 text-white font-semibold">ID Verified</span>
                       </div>
                       <div className="relative rounded-xl overflow-hidden bg-slate-200">
-                        <img src={IMG_PINK} alt="" className="w-full h-full object-cover blur-[4px] scale-105" />
+                        <img src={IMG_PINK} alt="" width="200" height="260" loading="lazy" decoding="async" className="w-full h-full object-cover blur-[4px] scale-105" />
                         <span className="absolute bottom-1.5 left-1.5 text-[8px] px-1.5 py-0.5 rounded bg-black/65 text-white font-semibold">Verified</span>
                       </div>
                       <div className="relative rounded-xl overflow-hidden bg-slate-200">
-                        <img src={IMG_HERO_COUPLE} alt="" className="w-full h-full object-cover blur-[4px] scale-105" />
+                        <img src={IMG_HERO_COUPLE} alt="" width="200" height="260" loading="lazy" decoding="async" className="w-full h-full object-cover blur-[4px] scale-105" />
                       </div>
                       <div className="relative rounded-xl overflow-hidden bg-slate-200">
-                        <img src={IMG_GREEN} alt="" className="w-full h-full object-cover object-top blur-[4px] scale-105" />
+                        <img src={IMG_GREEN} alt="" width="200" height="260" loading="lazy" decoding="async" className="w-full h-full object-cover object-top blur-[4px] scale-105" />
                       </div>
                     </div>
                     <div className="mt-2 py-2 rounded-full bg-[#8B154A] text-white text-[10px] font-bold text-center shadow">
@@ -1170,10 +1172,10 @@ export default function HomePage({
                       thelaventra
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 flex-1">
-                      <img src={IMG_PINK} alt="" className="rounded-xl w-full h-full object-cover object-top" />
-                      <img src={IMG_HERO_COUPLE} alt="" className="rounded-xl w-full h-full object-cover" />
-                      <img src={IMG_GREEN} alt="" className="rounded-xl w-full h-full object-cover object-top" />
-                      <img src={IMG_PINK} alt="" className="rounded-xl w-full h-full object-cover" />
+                      <img src={IMG_PINK} alt="" width="200" height="260" loading="lazy" decoding="async" className="rounded-xl w-full h-full object-cover object-top" />
+                      <img src={IMG_HERO_COUPLE} alt="" width="200" height="260" loading="lazy" decoding="async" className="rounded-xl w-full h-full object-cover" />
+                      <img src={IMG_GREEN} alt="" width="200" height="260" loading="lazy" decoding="async" className="rounded-xl w-full h-full object-cover object-top" />
+                      <img src={IMG_PINK} alt="" width="200" height="260" loading="lazy" decoding="async" className="rounded-xl w-full h-full object-cover" />
                     </div>
                     <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2.5" />
                   </div>
@@ -1188,7 +1190,7 @@ export default function HomePage({
                       <span>5G</span>
                     </div>
                     <div className="relative flex-1 rounded-3xl overflow-hidden">
-                      <img src={IMG_GREEN} alt="" className="w-full h-full object-cover blur-md opacity-55 scale-105" />
+                      <img src={IMG_GREEN} alt="" width="250" height="380" loading="lazy" decoding="async" className="w-full h-full object-cover blur-md opacity-55 scale-105" />
                       <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center gap-3 bg-black/45">
                         <div className="w-16 h-16 rounded-full bg-rose-600 flex items-center justify-center shadow-xl border-2 border-white/40">
                           <ShieldCheck className="w-8 h-8 text-white" />
@@ -1229,21 +1231,21 @@ export default function HomePage({
                     <div className="text-xs sm:text-sm font-bold mb-3 px-1">Your Chats</div>
                     <div className="space-y-2.5 text-xs flex-1">
                       <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-pink-50 border border-pink-100">
-                        <img src={IMG_GREEN} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        <img src={IMG_GREEN} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold truncate">Meera Iyer</div>
                           <div className="text-[10px] text-slate-500 truncate">Namaste! Nice to connect</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50">
-                        <img src={IMG_PINK} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        <img src={IMG_PINK} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold truncate">Ananya Sharma</div>
                           <div className="text-[10px] text-slate-500 truncate">Looking forward to talking</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50">
-                        <img src={IMG_HERO_COUPLE} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        <img src={IMG_HERO_COUPLE} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold truncate">Rohan &amp; Family</div>
                           <div className="text-[10px] text-slate-500 truncate">Family intro scheduled</div>
@@ -1263,7 +1265,7 @@ export default function HomePage({
                       <span>5G</span>
                     </div>
                     <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-100">
-                      <img src={IMG_GREEN} alt="" className="w-9 h-9 rounded-full object-cover" />
+                      <img src={IMG_GREEN} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover" />
                       <div>
                         <div className="text-xs font-bold">Meera Iyer</div>
                         <div className="text-[10px] text-emerald-600 font-semibold">● Mutual Match</div>
@@ -1311,7 +1313,7 @@ export default function HomePage({
                       <span>5G</span>
                     </div>
                     <div className="relative flex-1 rounded-3xl overflow-hidden">
-                      <img src={IMG_PINK} alt="" className="w-full h-full object-cover object-top" />
+                      <img src={IMG_PINK} alt="" width="240" height="380" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                       <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
                         <BadgeCheck className="w-3.5 h-3.5" /> Verified
