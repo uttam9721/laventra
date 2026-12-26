@@ -111,7 +111,7 @@ export default function Header({
               { to: '/about-us', label: 'About' },
               { to: '/dating', label: 'Dating' },
               { to: '/matrimony', label: 'Matrimony' },
-              { to: '/success-stories', label: 'Stories' },
+              { to: '/membership', label: 'Pricing' },
               { to: '/safety-guidelines', label: 'Safety' },
               { to: '/blog', label: 'Blog' },
             ].map((item) => {

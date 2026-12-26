@@ -18,14 +18,14 @@ const robots = fs.readFileSync(robotsPath, 'utf8');
 for (const bot of ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'PerplexityBot']) {
   assert.ok(robots.includes(`User-agent: ${bot}`), `robots.txt missing ${bot}`);
 }
-for (const priv of ['/login', '/register', '/chat', '/profile', '/settings', '/matches', '/liked', '/who-liked-me', '/notifications']) {
+for (const priv of ['/chat', '/profile', '/settings', '/matches', '/liked', '/who-liked-me', '/notifications']) {
   assert.ok(robots.includes(`Disallow: ${priv}`), `robots.txt missing Disallow: ${priv}`);
 }
 assert.ok(robots.includes(`Sitemap: ${SITE_URL}/sitemap.xml`), 'robots.txt missing Sitemap URL');
 
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
 assert.ok(sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'), 'Invalid sitemap root');
-for (const priv of ['/login', '/register', '/chat', '/profile', '/settings', '/matches', '/liked', '/who-liked-me', '/notifications', '/membership-plans']) {
+for (const priv of ['/chat', '/profile', '/settings', '/matches', '/liked', '/who-liked-me', '/notifications', '/membership-plans']) {
   assert.ok(!sitemap.includes(`<loc>${SITE_URL}${priv}</loc>`), `Private/duplicate URL leaked into sitemap: ${priv}`);
 }
 

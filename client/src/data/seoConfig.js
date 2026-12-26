@@ -156,16 +156,42 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/membership': {
-    title: 'Membership Plans – Silver, Gold & Premium | TheLaventra',
+    title: 'Pricing & Membership Plans – Silver, Gold & Premium | TheLaventra',
     description:
-      'Compare TheLaventra Free, Silver, Gold, and Premium membership plans for verified chat, super likes, and priority discovery.',
+      'Compare TheLaventra Free, Silver (₹49), Gold (₹99), and Premium (₹199) membership plans for verified chat, super likes, and priority discovery.',
     canonical: `${SITE_URL}/membership`,
     robots: 'index, follow',
     changefreq: 'weekly',
-    priority: '0.8',
+    priority: '0.9',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Membership Plans', path: '/membership' },
+      { name: 'Pricing & Plans', path: '/membership' },
+    ],
+  },
+  '/login': {
+    title: 'Login – Sign In to Your Account | TheLaventra',
+    description:
+      'Sign in to your TheLaventra dating and matrimonial account to view matches, interests, and messages.',
+    canonical: `${SITE_URL}/login`,
+    robots: 'index, follow',
+    changefreq: 'monthly',
+    priority: '0.6',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Login', path: '/login' },
+    ],
+  },
+  '/register': {
+    title: 'Register Free – Create Profile | TheLaventra',
+    description:
+      'Create a free TheLaventra profile in minutes to connect with verified Indian singles and matrimonial matches.',
+    canonical: `${SITE_URL}/register`,
+    robots: 'index, follow',
+    changefreq: 'monthly',
+    priority: '0.7',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Register', path: '/register' },
     ],
   },
   '/membership-plans': {
@@ -248,8 +274,6 @@ export const PUBLIC_SEO_ROUTES = {
 };
 
 const PRIVATE_PREFIXES = [
-  '/login',
-  '/register',
   '/loggedout',
   '/matches',
   '/liked',
