@@ -1,13 +1,19 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
+  Calendar,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Heart,
   HelpCircle,
+  Lock,
   Mail,
   MessageCircle,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import SeoHead from './SeoHead';
@@ -320,19 +326,23 @@ const RELATED_LINKS = [
   { to: '/blog', label: 'Blog Guides' },
 ];
 
-function Breadcrumbs({ items }) {
+function Breadcrumbs({ items, light = false }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs flex-wrap" style={{ color: 'var(--text-muted)' }}>
+    <nav
+      aria-label="Breadcrumb"
+      className={`flex items-center gap-1.5 text-xs flex-wrap ${light ? 'text-pink-100/75' : ''}`}
+      style={light ? undefined : { color: 'var(--text-muted)' }}
+    >
       {items.map((item, idx) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">
           {idx > 0 && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
           {item.to ? (
-            <Link to={item.to} className="hover:underline font-medium">
-              {item.name || item.label}
+            <Link to={item.to} className={`hover:underline font-medium ${light ? 'text-pink-100/90 hover:text-white' : ''}`}>
+              {item.label}
             </Link>
           ) : (
-            <span className="font-semibold" style={{ color: 'var(--text-main)' }}>
-              {item.name || item.label}
+            <span className={`font-semibold ${light ? 'text-amber-300' : ''}`} style={light ? undefined : { color: 'var(--text-main)' }}>
+              {item.label}
             </span>
           )}
         </span>
@@ -352,7 +362,7 @@ export function SeoTopicPage({ path, isAuthenticated = false }) {
   ]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 animate-fade-up">
+    <div className="flex-1 flex flex-col animate-fade-up">
       <SeoHead
         pathname={path}
         override={{
@@ -363,187 +373,318 @@ export function SeoTopicPage({ path, isAuthenticated = false }) {
         }}
       />
 
-      <Breadcrumbs
-        items={[
-          { label: 'Home', to: '/' },
-          { label: page.eyebrow },
-        ]}
-      />
+      {/* Full-Width Editorial Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#1F0413] via-[#4A0E2E] to-[#2B071A] text-white">
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-pink-500/15 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
 
-      {/* Hero Card */}
-      <section className="surface-card rounded-3xl p-6 sm:p-10 space-y-5">
-        <div
-          className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
-          style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>{page.eyebrow}</span>
-        </div>
-        <h1 className="font-serif-brand text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
-          {page.h1}
-        </h1>
-        <p className="text-sm sm:text-base leading-relaxed max-w-3xl" style={{ color: 'var(--text-muted)' }}>
-          {page.intro}
-        </p>
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Link
-            to={isAuthenticated ? '/matches' : '/register'}
-            className="px-6 py-3 rounded-2xl btn-primary text-sm font-bold inline-flex items-center gap-2"
-          >
-            <span>{isAuthenticated ? 'Browse Matches' : 'Register Free'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            to="/membership"
-            className="px-5 py-3 rounded-2xl btn-secondary text-sm font-semibold inline-flex items-center gap-2"
-          >
-            <span>View Membership Plans</span>
-          </Link>
-        </div>
-      </section>
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-6">
+          <Breadcrumbs light items={[{ label: 'Home', to: '/' }, { label: page.eyebrow }]} />
 
-      {/* Highlights Grid */}
-      <section className="grid md:grid-cols-3 gap-5">
-        {page.highlights.map((item) => (
-          <article key={item.title} className="surface-card rounded-3xl p-6 space-y-2.5">
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
-            >
-              <CheckCircle2 className="w-5 h-5" />
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-amber-300 backdrop-blur-xs">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{page.eyebrow}</span>
             </div>
-            <h2 className="font-serif-brand text-lg font-bold">{item.title}</h2>
-            <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              {item.body}
+
+            <h1 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-[1.12] tracking-tight">
+              {page.h1}
+            </h1>
+
+            <p className="text-sm sm:text-base text-pink-100/85 leading-relaxed max-w-2xl">
+              {page.intro}
             </p>
-          </article>
-        ))}
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                to={isAuthenticated ? '/matches' : '/register'}
+                className="px-6 py-3 rounded-2xl bg-white text-[#9D174D] hover:bg-pink-50 text-sm font-bold shadow-lg inline-flex items-center gap-2 transition"
+              >
+                <span>{isAuthenticated ? 'Browse Matches' : 'Get Started · Register Free'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/membership"
+                className="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 transition"
+              >
+                <span>View Membership Plans</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 border-t border-white/15 max-w-2xl text-xs text-pink-100/90">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>OTP &amp; ID Verification</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-300 shrink-0" />
+              <span>Zero-Spam Mutual Chat</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Heart className="w-4 h-4 text-pink-300 shrink-0" />
+              <span>India-First Privacy Controls</span>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Contact Shortcut for /contact-us */}
-      {path === '/contact-us' && (
-        <section className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-12">
+        {/* Highlights Grid */}
+        <section className="grid md:grid-cols-3 gap-5">
+          {page.highlights.map((item, idx) => (
+            <article
+              key={item.title}
+              className="surface-card rounded-3xl p-6 sm:p-7 space-y-3 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200"
             >
-              <Mail className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-bold text-base">Direct Support Email</h2>
-              <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
-                support@thelaventra.com
+              <div className="flex items-center justify-between">
+                <div
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center"
+                  style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <span className="text-[11px] font-bold opacity-40">0{idx + 1}</span>
+              </div>
+              <h2 className="font-serif-brand text-xl font-bold">{item.title}</h2>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {item.body}
               </p>
-            </div>
-          </div>
-          <a
-            href="mailto:support@thelaventra.com"
-            className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold inline-flex items-center gap-2 self-start sm:self-auto"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Email Support</span>
-          </a>
+            </article>
+          ))}
         </section>
-      )}
 
-      {/* AEO FAQ Section */}
-      {page.faqs?.length > 0 && (
-        <section className="surface-card rounded-3xl p-6 sm:p-8 space-y-5">
-          <div className="flex items-center gap-2.5">
-            <HelpCircle className="w-5 h-5" style={{ color: 'var(--brand-primary)' }} />
-            <h2 className="font-serif-brand text-2xl font-bold">Frequently Asked Questions</h2>
-          </div>
-          <div className="space-y-4">
-            {page.faqs.map((faq) => (
+        {/* Contact Shortcut for /contact-us */}
+        {path === '/contact-us' && (
+          <section className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-pink-500/25">
+            <div className="flex items-center gap-4">
               <div
-                key={faq.q}
-                className="surface-subtle rounded-2xl p-4 sm:p-5 space-y-1.5"
+                className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
               >
-                <h3 className="font-bold text-sm sm:text-base">{faq.q}</h3>
-                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  {faq.a}
+                <Mail className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="font-bold text-base sm:text-lg">Direct Support Email</h2>
+                <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
+                  support@thelaventra.com · Mon–Sat response for registered accounts
                 </p>
               </div>
+            </div>
+            <a
+              href="mailto:support@thelaventra.com"
+              className="px-5 py-3 rounded-xl btn-primary text-xs font-bold inline-flex items-center gap-2 self-start sm:self-auto"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Email Support</span>
+            </a>
+          </section>
+        )}
+
+        {/* AEO FAQ Section */}
+        {page.faqs?.length > 0 && (
+          <section className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+              >
+                <HelpCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="font-serif-brand text-2xl font-bold">Frequently Asked Questions</h2>
+                <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
+                  Clear answers about how TheLaventra works
+                </p>
+              </div>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              {page.faqs.map((faq) => (
+                <div key={faq.q} className="surface-subtle rounded-2xl p-5 space-y-2">
+                  <h3 className="font-bold text-sm sm:text-base">{faq.q}</h3>
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    {faq.a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Internal Links Footer Card */}
+        <section className="surface-card rounded-3xl p-6 sm:p-7 space-y-4">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <h2 className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+              Explore More on TheLaventra
+            </h2>
+            <a
+              href="https://www.instagram.com/thelaventra.com_/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-semibold hover:underline"
+              style={{ color: 'var(--brand-primary)' }}
+            >
+              Follow @thelaventra.com_ on Instagram →
+            </a>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {RELATED_LINKS.filter((l) => l.to !== path).map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold hover:border-pink-500/40 border border-transparent transition"
+              >
+                {link.label}
+              </Link>
             ))}
           </div>
         </section>
-      )}
-
-      {/* Internal Links Navigation */}
-      <section className="surface-card rounded-3xl p-6 space-y-3">
-        <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-          Explore TheLaventra
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {RELATED_LINKS.filter((l) => l.to !== path).map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className="px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold hover:border-pink-500/40 border border-transparent transition"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      </section>
+      </div>
     </div>
   );
 }
 
 export function BlogIndexPage() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const categories = ['All', ...Array.from(new Set(BLOG_POSTS.map((p) => p.category)))];
+
+  const visiblePosts =
+    selectedCategory === 'All'
+      ? BLOG_POSTS
+      : BLOG_POSTS.filter((p) => p.category === selectedCategory);
+
+  const featured = visiblePosts[0];
+  const rest = visiblePosts.slice(1);
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 animate-fade-up">
+    <div className="flex-1 flex flex-col animate-fade-up">
       <SeoHead pathname="/blog" />
 
-      <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Blog' }]} />
-
-      <section className="surface-card rounded-3xl p-6 sm:p-10 space-y-4">
-        <div
-          className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
-          style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>TheLaventra Journal</span>
+      {/* Editorial Journal Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#1F0413] via-[#4A0E2E] to-[#2B071A] text-white">
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-pink-500/15 blur-3xl pointer-events-none" />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-5">
+          <Breadcrumbs light items={[{ label: 'Home', to: '/' }, { label: 'Blog' }]} />
+          <div className="max-w-3xl space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-amber-300">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>TheLaventra Journal</span>
+            </div>
+            <h1 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-tight">
+              Dating, Matrimony &amp; Relationship Guides for India
+            </h1>
+            <p className="text-sm sm:text-base text-pink-100/85 max-w-2xl leading-relaxed">
+              Thoughtful, practical articles on finding a compatible life partner online, creating a genuine profile, staying safe, and building lasting relationships.
+            </p>
+          </div>
         </div>
-        <h1 className="font-serif-brand text-3xl sm:text-4xl font-bold">
-          Dating, Matrimony &amp; Relationship Guides for India
-        </h1>
-        <p className="text-sm sm:text-base max-w-2xl leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Thoughtful, practical articles on finding a compatible life partner online, staying safe, and building meaningful relationships.
-        </p>
       </section>
 
-      <div className="grid md:grid-cols-2 gap-5">
-        {BLOG_POSTS.map((post) => (
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8">
+        {/* Category Filter Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          {categories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+                  active ? 'btn-primary shadow-sm' : 'surface-card hover:border-pink-500/40'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Featured Lead Article */}
+        {featured && (
           <Link
-            key={post.slug}
-            to={`/blog/${post.slug}`}
-            className="surface-card rounded-3xl p-6 space-y-3 hover:border-pink-500/40 transition group flex flex-col justify-between"
+            to={`/blog/${featured.slug}`}
+            className="surface-card rounded-3xl overflow-hidden grid lg:grid-cols-12 hover:border-pink-500/40 hover:shadow-xl transition-all group"
           >
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
-                <span
-                  className="px-2.5 py-0.5 rounded-full font-bold"
-                  style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
-                >
-                  {post.category}
+            <div className="lg:col-span-5 bg-gradient-to-br from-[#3D0C26] via-[#68123D] to-[#9D174D] text-white p-7 sm:p-9 flex flex-col justify-between min-h-[220px]">
+              <div className="flex items-center justify-between text-xs">
+                <span className="px-3 py-1 rounded-full bg-white/15 font-bold text-amber-300">
+                  Featured · {featured.category}
                 </span>
-                <span>{post.readTime}</span>
+                <span className="text-pink-100/80">{featured.readTime}</span>
               </div>
-              <h2 className="font-serif-brand text-xl font-bold group-hover:text-pink-600 transition">
-                {post.title}
-              </h2>
-              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                {post.description}
-              </p>
+              <div className="pt-8 space-y-2">
+                <div className="text-xs uppercase tracking-widest text-pink-200/75 font-semibold">
+                  Editor&apos;s Pick
+                </div>
+                <div className="font-serif-brand text-2xl font-bold leading-snug">
+                  {featured.title}
+                </div>
+              </div>
             </div>
-            <div className="pt-2 inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--brand-primary)' }}>
-              <span>Read article</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
+            <div className="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between space-y-5">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {featured.datePublished}
+                  </span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    {featured.readTime}
+                  </span>
+                </div>
+                <h2 className="font-serif-brand text-2xl font-bold group-hover:text-pink-500 transition">
+                  {featured.title}
+                </h2>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  {featured.description}
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 text-xs font-bold" style={{ color: 'var(--brand-primary)' }}>
+                <span>Read full guide</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" />
+              </div>
             </div>
           </Link>
-        ))}
+        )}
+
+        {/* Article Grid */}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {rest.map((post, idx) => (
+            <Link
+              key={post.slug}
+              to={`/blog/${post.slug}`}
+              className="surface-card rounded-3xl p-6 space-y-4 hover:border-pink-500/40 hover:-translate-y-0.5 hover:shadow-lg transition-all group flex flex-col justify-between"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full font-bold"
+                    style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
+                  >
+                    {post.category}
+                  </span>
+                  <span>{post.readTime}</span>
+                </div>
+                <h2 className="font-serif-brand text-xl font-bold leading-snug group-hover:text-pink-500 transition">
+                  {post.title}
+                </h2>
+                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  {post.description}
+                </p>
+              </div>
+              <div className="pt-3 border-t flex items-center justify-between text-xs" style={{ borderColor: 'var(--border-soft)' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Guide #{idx + 2}</span>
+                <span className="inline-flex items-center gap-1 font-bold" style={{ color: 'var(--brand-primary)' }}>
+                  <span>Read</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -565,6 +706,7 @@ export function BlogArticlePage() {
   }
 
   const canonical = `${SITE_URL}/blog/${post.slug}`;
+  const related = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
   const articleSchema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -598,7 +740,7 @@ export function BlogArticlePage() {
   };
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 animate-fade-up">
+    <article className="flex-1 flex flex-col animate-fade-up">
       <SeoHead
         pathname={`/blog/${post.slug}`}
         override={{
@@ -611,63 +753,90 @@ export function BlogArticlePage() {
         }}
       />
 
-      <Breadcrumbs
-        items={[
-          { label: 'Home', to: '/' },
-          { label: 'Blog', to: '/blog' },
-          { label: post.title },
-        ]}
-      />
-
-      <header className="surface-card rounded-3xl p-6 sm:p-9 space-y-4">
-        <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
-          <span
-            className="px-2.5 py-0.5 rounded-full font-bold"
-            style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
-          >
-            {post.category}
-          </span>
-          <span>Published {post.datePublished}</span>
-          <span>· {post.readTime}</span>
-        </div>
-        <h1 className="font-serif-brand text-3xl sm:text-4xl font-bold leading-tight">
-          {post.title}
-        </h1>
-        <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          {post.description}
-        </p>
-      </header>
-
-      <div className="surface-card rounded-3xl p-6 sm:p-9 space-y-6">
-        {post.sections.map((sec) => (
-          <section key={sec.heading} className="space-y-2">
-            <h2 className="font-serif-brand text-xl font-bold">{sec.heading}</h2>
-            <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              {sec.body}
-            </p>
-          </section>
-        ))}
-      </div>
-
-      <section className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="font-serif-brand text-xl font-bold flex items-center gap-2">
-            <Heart className="w-5 h-5" style={{ color: 'var(--brand-primary)' }} />
-            <span>Start Your Search on TheLaventra</span>
-          </h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
-            Create a free profile with verified privacy controls.
+      <header className="bg-gradient-to-br from-[#1F0413] via-[#4A0E2E] to-[#2B071A] text-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-5">
+          <Breadcrumbs
+            light
+            items={[
+              { label: 'Home', to: '/' },
+              { label: 'Blog', to: '/blog' },
+              { label: post.title },
+            ]}
+          />
+          <div className="flex flex-wrap items-center gap-3 text-xs text-pink-100/80">
+            <span className="px-3 py-1 rounded-full bg-white/15 font-bold text-amber-300">
+              {post.category}
+            </span>
+            <span>Published {post.datePublished}</span>
+            <span>· {post.readTime}</span>
+          </div>
+          <h1 className="font-serif-brand text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
+            {post.title}
+          </h1>
+          <p className="text-sm sm:text-base text-pink-100/85 leading-relaxed max-w-2xl">
+            {post.description}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/register" className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold">
-            Register Free
-          </Link>
-          <Link to="/blog" className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold">
-            More Guides
-          </Link>
+      </header>
+
+      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8">
+        <div className="surface-card rounded-3xl p-6 sm:p-10 space-y-7">
+          {post.sections.map((sec) => (
+            <section
+              key={sec.heading}
+              className="space-y-2.5 pl-4 border-l-2"
+              style={{ borderColor: 'var(--brand-primary)' }}
+            >
+              <h2 className="font-serif-brand text-xl sm:text-2xl font-bold">{sec.heading}</h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {sec.body}
+              </p>
+            </section>
+          ))}
         </div>
-      </section>
+
+        <section className="surface-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-serif-brand text-xl font-bold flex items-center gap-2">
+              <Heart className="w-5 h-5" style={{ color: 'var(--brand-primary)' }} />
+              <span>Start Your Search on TheLaventra</span>
+            </h2>
+            <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
+              Create a free profile with verified privacy controls.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/register" className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold">
+              Register Free
+            </Link>
+            <Link to="/blog" className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-1.5">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>All Guides</span>
+            </Link>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="font-serif-brand text-2xl font-bold">More Relationship &amp; Matrimony Guides</h2>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {related.map((item) => (
+              <Link
+                key={item.slug}
+                to={`/blog/${item.slug}`}
+                className="surface-card rounded-2xl p-5 space-y-2 hover:border-pink-500/40 transition"
+              >
+                <div className="text-[11px] font-bold" style={{ color: 'var(--brand-primary)' }}>
+                  {item.category}
+                </div>
+                <div className="font-serif-brand font-bold text-base leading-snug">{item.title}</div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {item.readTime}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
     </article>
   );
 }

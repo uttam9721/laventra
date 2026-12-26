@@ -1,3 +1,4 @@
+import { Link, useLocation } from 'react-router-dom';
 import { PanelLeft, Moon, Sun, Languages } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import LaventraLogoMark from './LaventraLogoMark';
@@ -22,6 +23,7 @@ export default function Header({
   onNavigate,
 }) {
   const { language, setLanguage, t } = useLanguage();
+  const { pathname } = useLocation();
 
   return (
     <header className="sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
@@ -98,6 +100,39 @@ export default function Header({
             </nav>
           )}
         </div>
+
+        {/* Centered Public Pre-Login Navigation */}
+        {!isAuthenticated && (
+          <nav
+            className="hidden lg:flex items-center gap-6 mx-auto text-sm font-medium"
+            aria-label="Primary navigation"
+          >
+            {[
+              { to: '/about-us', label: 'About' },
+              { to: '/dating', label: 'Dating' },
+              { to: '/matrimony', label: 'Matrimony' },
+              { to: '/success-stories', label: 'Stories' },
+              { to: '/safety-guidelines', label: 'Safety' },
+              { to: '/blog', label: 'Blog' },
+            ].map((item) => {
+              const active =
+                pathname === item.to || pathname.startsWith(`${item.to}/`);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`transition outline-none focus:outline-none ${
+                    active
+                      ? 'text-pink-500 font-semibold'
+                      : 'opacity-85 hover:opacity-100 hover:text-pink-500'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
