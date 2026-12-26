@@ -1061,6 +1061,12 @@ export default function App() {
           />
           <Route path="/about-us" element={<SeoTopicPage path="/about-us" isAuthenticated={isAuthenticated} />} />
           <Route path="/dating" element={<SeoTopicPage path="/dating" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating-in-chandigarh" element={<SeoTopicPage path="/dating-in-chandigarh" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating-in-bangalore" element={<SeoTopicPage path="/dating-in-bangalore" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating-in-mumbai" element={<SeoTopicPage path="/dating-in-mumbai" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating-in-kolkata" element={<SeoTopicPage path="/dating-in-kolkata" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating-in-delhi" element={<SeoTopicPage path="/dating-in-delhi" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating-in-noida" element={<SeoTopicPage path="/dating-in-noida" isAuthenticated={isAuthenticated} />} />
           <Route path="/matrimony" element={<SeoTopicPage path="/matrimony" isAuthenticated={isAuthenticated} />} />
           <Route path="/free-dating" element={<SeoTopicPage path="/free-dating" isAuthenticated={isAuthenticated} />} />
           <Route path="/online-matrimony" element={<SeoTopicPage path="/online-matrimony" isAuthenticated={isAuthenticated} />} />

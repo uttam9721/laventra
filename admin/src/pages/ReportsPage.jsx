@@ -4,7 +4,7 @@ import PageLoader from '../components/PageLoader';
 import { adminApi } from '../api/adminApi';
 import { useAdmin } from '../context/AdminContext';
 
-const TABS = ['Open', 'In review', 'Resolved'];
+const TABS = ['Open', 'In review', 'Resolved', 'Rejected'];
 
 export default function ReportsPage() {
   const { searchQuery, showToast } = useAdmin();
@@ -155,10 +155,17 @@ export default function ReportsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => changeStatus(selected.rawId, selected.id, 'Resolved')}
-                className="h-10 px-5 rounded-[10px] bg-[#b51e5e] text-white text-[13px] font-medium"
+                onClick={() => changeStatus(selected.rawId, selected.id, 'Rejected')}
+                className="h-10 px-4 rounded-[10px] border border-[#eedde4] text-[13px] font-medium text-[#6b5963] hover:border-slate-400"
               >
-                Resolve
+                Reject
+              </button>
+              <button
+                type="button"
+                onClick={() => changeStatus(selected.rawId, selected.id, 'Resolved')}
+                className="h-10 px-5 rounded-[10px] bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-medium"
+              >
+                Accept &amp; Block User
               </button>
             </div>
           </div>

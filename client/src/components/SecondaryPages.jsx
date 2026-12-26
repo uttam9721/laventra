@@ -1871,10 +1871,16 @@ export function ProfilePage({
                   {displayName}
                   {displayAge ? `, ${displayAge}` : ''}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full badge-verified text-[11px] font-semibold inline-flex items-center gap-1">
-                  <BadgeCheck className="w-3.5 h-3.5" />
-                  {user?.verified ? 'ID Verified' : 'Verified Member'}
-                </span>
+                {user?.verified ? (
+                  <span className="px-2.5 py-0.5 rounded-full badge-verified text-[11px] font-semibold inline-flex items-center gap-1">
+                    <BadgeCheck className="w-3.5 h-3.5" />
+                    ID Verified
+                  </span>
+                ) : user?.verificationStatus === 'pending' ? (
+                  <span className="px-2.5 py-0.5 rounded-full surface-subtle text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                    Verification Pending
+                  </span>
+                ) : null}
               </div>
               <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
                 {form.profession || 'Add your profession'} ·{' '}
@@ -1941,12 +1947,18 @@ export function ProfilePage({
               {onVerifyProfile && !user?.verified && (
                 <button
                   type="button"
-                  disabled={isVerifying}
+                  disabled={isVerifying || user?.verificationStatus === 'pending'}
                   onClick={onVerifyProfile}
-                  className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{isVerifying ? 'Submitting...' : 'Verify Profile'}</span>
+                  <span>
+                    {isVerifying
+                      ? 'Submitting...'
+                      : user?.verificationStatus === 'pending'
+                        ? 'Verification Pending'
+                        : 'Verify Profile'}
+                  </span>
                 </button>
               )}
               {/* Font style selector commented out — Modern font is active by default

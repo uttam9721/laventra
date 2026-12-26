@@ -87,6 +87,170 @@ const PAGE_DATA = {
       },
     ],
   },
+  '/dating-in-chandigarh': {
+    eyebrow: 'Chandigarh & Tricity',
+    h1: 'Dating App & Matrimonial Platform in Chandigarh, Mohali & Panchkula',
+    intro:
+      'Meet genuine singles and marriage-minded matches across Chandigarh Tricity with OTP-verified profiles, structured bio-data, and respectful mutual-match messaging.',
+    highlights: [
+      {
+        title: 'Discover Chandigarh & Tricity Matches',
+        body: 'Filter profiles across Chandigarh, Mohali, Panchkula, and Punjab by profession, education, mother tongue, and lifestyle preferences.',
+      },
+      {
+        title: 'Verified Profiles & Zero-Spam Chat',
+        body: 'Every account uses OTP verification with optional ID and selfie review. Only mutual matches can message each other directly.',
+      },
+      {
+        title: 'Serious Dating & Family Matrimony',
+        body: 'Whether you are looking for a serious relationship in Chandigarh or a family-approved matrimonial match, your privacy stays protected.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How can I meet genuine singles in Chandigarh on TheLaventra?',
+        a: 'Create a free profile, set your preferred city to Chandigarh, Mohali, or Panchkula, browse compatible profiles, and start chatting once an interest is mutually accepted.',
+      },
+      {
+        q: 'Is TheLaventra free to join in Chandigarh?',
+        a: 'Yes, registration, profile creation, and browsing are free. Optional Silver, Gold, and Premium plans unlock unlimited chat and extra visibility.',
+      },
+    ],
+  },
+  '/dating-in-bangalore': {
+    eyebrow: 'Bengaluru Singles & Professionals',
+    h1: 'Dating App & Matrimonial Website in Bangalore',
+    intro:
+      'Designed for Bengaluru’s tech, startup, and creative professionals across Koramangala, Indiranagar, Whitefield, and HSR Layout seeking meaningful, long-term connections.',
+    highlights: [
+      {
+        title: 'Built for Busy Bengaluru Schedules',
+        body: 'Skip endless swiping with structured profiles showing career, lifestyle, languages (Kannada, Tamil, Telugu, Hindi, English), and relationship intent.',
+      },
+      {
+        title: 'Serious Intent Without Inbox Spam',
+        body: 'Direct messaging opens only after both members accept an interest, keeping conversations calm and respectful.',
+      },
+      {
+        title: 'Verified Identities & Privacy Guard',
+        body: 'OTP signup, optional ID/selfie checks, and private phone numbers keep your personal details under your control.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How does TheLaventra help working professionals in Bangalore?',
+        a: 'You can filter matches by Bengaluru, profession, education, and mother tongue so you connect with compatible people who share your pace and values.',
+      },
+      {
+        q: 'Can I use TheLaventra in Kannada, Telugu, or Tamil?',
+        a: 'Yes, TheLaventra supports English, Hindi, Kannada, Telugu, Tamil, Punjabi, Odia, and Hinglish in the web interface.',
+      },
+    ],
+  },
+  '/dating-in-mumbai': {
+    eyebrow: 'Mumbai & MMR',
+    h1: 'Dating App & Matrimonial Platform in Mumbai',
+    intro:
+      'Connect with genuine singles across Bandra, Powai, Andheri, South Mumbai, Thane, and Navi Mumbai who value authenticity, career respect, and long-term compatibility.',
+    highlights: [
+      {
+        title: 'Curated Discovery Across Mumbai',
+        body: 'Browse verified profiles across Mumbai and MMR with filters for profession, lifestyle habits, education, and family values.',
+      },
+      {
+        title: 'Privacy-First Conversations',
+        body: 'Your mobile number and email remain hidden; chat unlocks strictly when both sides accept an interest.',
+      },
+      {
+        title: 'Dating or Family Matrimony',
+        body: 'Move from thoughtful one-on-one conversations to family introductions at a pace that works for you.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'What makes TheLaventra suitable for Mumbai singles?',
+        a: 'Mutual-consent messaging, OTP/ID verification, and clear relationship intent help filter out casual spam in a fast-paced metro.',
+      },
+    ],
+  },
+  '/dating-in-kolkata': {
+    eyebrow: 'Kolkata & West Bengal',
+    h1: 'Dating App & Matrimonial Website in Kolkata',
+    intro:
+      'Find thoughtful, verified matches across Salt Lake, New Town, Park Street, Ballygunge, and South Kolkata—blending modern compatibility with family warmth.',
+    highlights: [
+      {
+        title: 'Values, Culture & Intellectual Fit',
+        body: 'Share hobbies, educational background, career goals, and family preferences clearly in one structured profile.',
+      },
+      {
+        title: 'Respectful Family-Friendly Flow',
+        body: 'Ideal for both independent singles and families helping their loved ones find a compatible partner in Kolkata.',
+      },
+      {
+        title: 'Protected Contact Information',
+        body: 'Phone numbers, emails, and verification documents stay private and are never listed publicly.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can families create or review profiles in Kolkata?',
+        a: 'Yes, profiles support a "Managed For" field (Self, Son, Daughter, Sibling) so individuals and families can align transparently.',
+      },
+    ],
+  },
+  '/dating-in-delhi': {
+    eyebrow: 'Delhi & NCR',
+    h1: 'Dating App & Matrimonial Platform in Delhi',
+    intro:
+      'Meet verified singles and marriage-minded professionals across South Delhi, Central Delhi, Dwarka, Rohini, and NCR with transparent bio-data and mutual-match chat.',
+    highlights: [
+      {
+        title: 'Verified Profiles Across Delhi NCR',
+        body: 'Connect across Delhi, Gurugram, Noida, and Faridabad with OTP authentication and optional ID/selfie verification.',
+      },
+      {
+        title: 'Zero Unsolicited Messages',
+        body: 'Only mutually accepted matches can chat, ensuring a safe, respectful environment for women and families.',
+      },
+      {
+        title: 'Clear Compatibility Filters',
+        body: 'Filter by age, education, profession, community, and lifestyle before sending an interest.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Is TheLaventra safe for women in Delhi?',
+        a: 'Yes. Phone numbers stay private, only mutual matches can message you, and block/report tools are available on every profile.',
+      },
+    ],
+  },
+  '/dating-in-noida': {
+    eyebrow: 'Noida & Greater Noida',
+    h1: 'Dating App & Matrimonial Website in Noida',
+    intro:
+      'Built for IT, media, and corporate professionals across Noida Sector 62, Sector 18, Noida Expressway, and Greater Noida seeking genuine relationships and marriage.',
+    highlights: [
+      {
+        title: 'Local Noida & NCR Matching',
+        body: 'Discover compatible matches working and living in Noida and Greater Noida without wading through unverified accounts.',
+      },
+      {
+        title: 'Fast, Respectful Introductions',
+        body: 'Send interests, shortlist favorites, and chat in real time once both sides accept.',
+      },
+      {
+        title: 'Free Signup, Optional Plans',
+        body: 'Register and create your profile for free, with affordable Silver, Gold, and Premium plans when you want unlimited chat.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How do I find matches near Sector 62 or Greater Noida?',
+        a: 'Set your city to Noida or use the city filter in Matches to discover compatible profiles across Noida and Delhi NCR.',
+      },
+    ],
+  },
   '/matrimony': {
     eyebrow: 'Family-First Matrimony',
     h1: 'Indian Matrimonial Website Built for Trust & Compatibility',
@@ -315,6 +479,12 @@ const PAGE_DATA = {
 
 const RELATED_LINKS = [
   { to: '/dating', label: 'Dating in India' },
+  { to: '/dating-in-chandigarh', label: 'Chandigarh' },
+  { to: '/dating-in-bangalore', label: 'Bangalore' },
+  { to: '/dating-in-mumbai', label: 'Mumbai' },
+  { to: '/dating-in-kolkata', label: 'Kolkata' },
+  { to: '/dating-in-delhi', label: 'Delhi' },
+  { to: '/dating-in-noida', label: 'Noida' },
   { to: '/matrimony', label: 'Matrimony' },
   { to: '/free-dating', label: 'Free Dating' },
   { to: '/online-matrimony', label: 'Online Matrimony' },

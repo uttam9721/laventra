@@ -64,6 +64,90 @@ export const PUBLIC_SEO_ROUTES = {
       { name: 'Dating in India', path: '/dating' },
     ],
   },
+  '/dating-in-chandigarh': {
+    title: 'Dating App & Matrimonial Website in Chandigarh | TheLaventra',
+    description:
+      'Connect with verified singles and marriage-minded matches in Chandigarh, Mohali, and Panchkula on TheLaventra with OTP verification and zero-spam chat.',
+    canonical: `${SITE_URL}/dating-in-chandigarh`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating in India', path: '/dating' },
+      { name: 'Chandigarh', path: '/dating-in-chandigarh' },
+    ],
+  },
+  '/dating-in-bangalore': {
+    title: 'Dating App & Matrimonial Website in Bangalore | TheLaventra',
+    description:
+      'Meet verified singles and tech professionals in Bengaluru across Koramangala, Indiranagar, Whitefield, and HSR Layout on TheLaventra.',
+    canonical: `${SITE_URL}/dating-in-bangalore`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating in India', path: '/dating' },
+      { name: 'Bangalore', path: '/dating-in-bangalore' },
+    ],
+  },
+  '/dating-in-mumbai': {
+    title: 'Dating App & Matrimonial Website in Mumbai | TheLaventra',
+    description:
+      'Connect with genuine Mumbai singles and families across Bandra, Powai, Andheri, South Mumbai, and Navi Mumbai with zero-spam mutual chat.',
+    canonical: `${SITE_URL}/dating-in-mumbai`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating in India', path: '/dating' },
+      { name: 'Mumbai', path: '/dating-in-mumbai' },
+    ],
+  },
+  '/dating-in-kolkata': {
+    title: 'Dating App & Matrimonial Website in Kolkata | TheLaventra',
+    description:
+      'Discover compatible Bengali and pan-Indian singles in Kolkata across Salt Lake, New Town, and South Kolkata with OTP-verified privacy.',
+    canonical: `${SITE_URL}/dating-in-kolkata`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating in India', path: '/dating' },
+      { name: 'Kolkata', path: '/dating-in-kolkata' },
+    ],
+  },
+  '/dating-in-delhi': {
+    title: 'Dating App & Matrimonial Website in Delhi NCR | TheLaventra',
+    description:
+      'Find verified singles and serious marriage-minded matches in Delhi across South Delhi, Dwarka, and NCR with privacy-first bio-data.',
+    canonical: `${SITE_URL}/dating-in-delhi`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating in India', path: '/dating' },
+      { name: 'Delhi', path: '/dating-in-delhi' },
+    ],
+  },
+  '/dating-in-noida': {
+    title: 'Dating App & Matrimonial Website in Noida | TheLaventra',
+    description:
+      'Connect with verified IT and corporate singles in Noida, Sector 62, Sector 18, and Greater Noida on TheLaventra with mutual-interest messaging.',
+    canonical: `${SITE_URL}/dating-in-noida`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating in India', path: '/dating' },
+      { name: 'Noida', path: '/dating-in-noida' },
+    ],
+  },
   '/matrimony': {
     title: 'Best Matrimonial Website in India – Online Matrimony | TheLaventra',
     description:

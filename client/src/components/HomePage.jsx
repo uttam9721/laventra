@@ -2396,6 +2396,12 @@ export default function HomePage({
             <div className="space-y-2.5">
               <h3 className="text-xs font-bold uppercase tracking-wider">Discover</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                <li><Link to="/dating-in-bangalore" className="hover:text-pink-600">Bangalore Dating</Link></li>
+                <li><Link to="/dating-in-mumbai" className="hover:text-pink-600">Mumbai Dating</Link></li>
+                <li><Link to="/dating-in-delhi" className="hover:text-pink-600">Delhi Dating</Link></li>
+                <li><Link to="/dating-in-noida" className="hover:text-pink-600">Noida Dating</Link></li>
+                <li><Link to="/dating-in-kolkata" className="hover:text-pink-600">Kolkata Dating</Link></li>
+                <li><Link to="/dating-in-chandigarh" className="hover:text-pink-600">Chandigarh Dating</Link></li>
                 <li><Link to="/free-dating" className="hover:text-pink-600">Free Dating</Link></li>
                 <li><Link to="/online-matrimony" className="hover:text-pink-600">Online Matrimony</Link></li>
                 <li><Link to="/find-life-partner" className="hover:text-pink-600">Find Life Partner</Link></li>

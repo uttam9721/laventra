@@ -124,13 +124,16 @@ export default function Sidebar({
               <div className="min-w-0 flex-1">
                 <div className="font-bold text-sm truncate flex items-center gap-1 group-hover:text-pink-600 transition">
                   <span className="truncate">{displayName}</span>
-                  <BadgeCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  {user?.verified && (
+                    <BadgeCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  )}
                 </div>
                 <div
                   className="text-[11px] truncate mt-0.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  {user?.city || planName + ' Plan'} · Verified
+                  {user?.city || planName + ' Plan'}
+                  {user?.verified ? ' · Verified' : ''}
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-80 group-hover:translate-x-0.5 transition shrink-0" />

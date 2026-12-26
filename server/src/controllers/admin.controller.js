@@ -488,7 +488,7 @@ const getReports = asyncHandler(async (req, res) => {
 
 const updateReport = asyncHandler(async (req, res) => {
   const { status } = req.body || {};
-  if (!['Open', 'In review', 'Resolved'].includes(status)) {
+  if (!['Open', 'In review', 'Resolved', 'Rejected'].includes(status)) {
     throw new ApiError(400, 'BAD_REQUEST', 'Invalid report status');
   }
   const updated = await SkipBlock.findByIdAndUpdate(
@@ -499,9 +499,21 @@ const updateReport = asyncHandler(async (req, res) => {
   if (!updated) {
     throw new ApiError(404, 'NOT_FOUND', 'Report not found');
   }
+
+  let userBlocked = false;
+  if (status === 'Resolved' && updated.profileId) {
+    const reportedProfile = await Profile.findById(updated.profileId).select('userId');
+    if (reportedProfile?.userId) {
+      await User.findByIdAndUpdate(reportedProfile.userId, {
+        $set: { isSuspended: true },
+      });
+      userBlocked = true;
+    }
+  }
+
   res.status(200).json({
     success: true,
-    data: { id: String(updated._id), status: updated.status },
+    data: { id: String(updated._id), status: updated.status, userBlocked },
     timestamp: new Date().toISOString(),
   });
 });

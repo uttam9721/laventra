@@ -295,9 +295,8 @@ export function useUserQuery() {
         partnerReligion: profileObj.partnerReligion || '',
         partnerCity: profileObj.partnerCity || '',
         partnerEducation: profileObj.partnerEducation || '',
-        verified:
-          profileObj.verificationStatus === 'verified' ||
-          Boolean(profileObj.verified || userObj.verified),
+        verificationStatus: profileObj.verificationStatus || 'unverified',
+        verified: profileObj.verificationStatus === 'verified',
         subscriptionTier: String(
           userObj.subscriptionTier ||
             d.settings?.subscriptionTier ||
