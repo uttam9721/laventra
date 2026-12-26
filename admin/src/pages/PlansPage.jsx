@@ -32,14 +32,23 @@ export default function PlansPage() {
 
   const openNew = () => {
     setEditing({
-      id: `plan-${Date.now()}`,
+      id: '',
       name: '',
       tagline: '',
       price: '₹299',
       weeklyPrice: '₹99',
       durationLabel: 'per month',
       badge: '',
-      features: ['Unlimited interests', 'Direct chat access', 'Profile spotlight'],
+      hidden: false,
+      featuresText: 'Unlimited interests\nDirect chat access\nProfile spotlight',
+    });
+  };
+
+  const openEdit = (plan) => {
+    setEditing({
+      ...plan,
+      hidden: Boolean(plan.hidden),
+      featuresText: Array.isArray(plan.features) ? plan.features.join('\n') : '',
     });
   };
 
@@ -47,10 +56,38 @@ export default function PlansPage() {
     e.preventDefault();
     if (!editing?.name.trim()) return;
     try {
-      const updatedPlans = await adminApi.savePlan(editing);
+      const features = String(editing.featuresText || '')
+        .split('\n')
+        .map((f) => f.trim())
+        .filter(Boolean);
+      const updatedPlans = await adminApi.savePlan({
+        ...editing,
+        features,
+      });
       setPlans(updatedPlans || []);
       showToast(`Saved ${editing.name} plan`);
       setEditing(null);
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleToggleHidePlan = async (plan) => {
+    try {
+      const nextHidden = !plan.hidden;
+      const updatedPlans = await adminApi.savePlan({ ...plan, hidden: nextHidden });
+      setPlans(updatedPlans || []);
+      showToast(`${plan.name} plan ${nextHidden ? 'hidden from' : 'visible on'} website & app`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleDeletePlan = async (plan) => {
+    try {
+      const updatedPlans = await adminApi.deletePlan(plan.id);
+      setPlans(updatedPlans || []);
+      showToast(`Deleted ${plan.name} plan`);
     } catch (err) {
       showToast(err.message);
     }
@@ -115,18 +152,27 @@ export default function PlansPage() {
             plans.map((plan) => (
               <div
                 key={plan.id}
-                className="bg-white border border-[#eedde4] rounded-[14px] p-5 flex flex-col justify-between min-h-[340px]"
+                className={`bg-white border rounded-[14px] p-5 flex flex-col justify-between min-h-[340px] ${
+                  plan.hidden ? 'border-amber-300 opacity-75' : 'border-[#eedde4]'
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-[18px] font-bold text-[#2a0f1e]">
                       {plan.name}
                     </div>
-                    {plan.badge && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#fcf8fa] border border-[#eedde4] text-[10px] font-bold text-[#b51e5e]">
-                        {plan.badge}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {plan.hidden && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                          Hidden
+                        </span>
+                      )}
+                      {plan.badge && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#fcf8fa] border border-[#eedde4] text-[10px] font-bold text-[#b51e5e]">
+                          {plan.badge}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {plan.tagline && (
                     <div className="text-[12px] text-[#6b5963] mt-1">
@@ -155,13 +201,29 @@ export default function PlansPage() {
                     ))}
                   </ul>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setEditing({ ...plan })}
-                  className="w-full h-10 mt-5 rounded-[10px] bg-white border border-[#eedde4] hover:border-[#b51e5e] text-[13px] font-medium text-[#2a0f1e] transition cursor-pointer"
-                >
-                  Edit plan
-                </button>
+                <div className="mt-5 grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(plan)}
+                    className="h-9 rounded-[10px] bg-white border border-[#eedde4] hover:border-[#b51e5e] text-[12px] font-semibold text-[#2a0f1e] transition cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleHidePlan(plan)}
+                    className="h-9 rounded-[10px] bg-[#fcf8fa] border border-[#eedde4] hover:border-[#b51e5e] text-[12px] font-semibold text-[#6b5963] transition cursor-pointer"
+                  >
+                    {plan.hidden ? 'Show' : 'Hide'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePlan(plan)}
+                    className="h-9 rounded-[10px] bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[12px] font-semibold text-rose-700 transition cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))
           )}
@@ -245,24 +307,49 @@ export default function PlansPage() {
             className="bg-white border border-[#eedde4] rounded-[14px] p-6 w-full max-w-md space-y-4 animate-fade-in"
           >
             <h2 className="text-[18px] font-bold text-[#2a0f1e]">
-              {editing.name ? `Edit ${editing.name}` : 'Create new plan'}
+              {editing.id ? `Edit ${editing.name || 'plan'}` : 'Create new plan'}
             </h2>
             <input
               type="text"
-              placeholder="Plan name"
+              placeholder="Plan name (e.g. Platinum)"
               value={editing.name}
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
               className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
               required
             />
-            <input
-              type="text"
-              placeholder="Price (e.g. ₹49)"
-              value={editing.price}
-              onChange={(e) => setEditing({ ...editing, price: e.target.value })}
-              className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
-              required
-            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                placeholder="Monthly Price (e.g. ₹299)"
+                value={editing.price}
+                onChange={(e) => setEditing({ ...editing, price: e.target.value })}
+                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Weekly Price (e.g. ₹99)"
+                value={editing.weeklyPrice || ''}
+                onChange={(e) => setEditing({ ...editing, weeklyPrice: e.target.value })}
+                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                placeholder="Duration (e.g. per month)"
+                value={editing.durationLabel || ''}
+                onChange={(e) => setEditing({ ...editing, durationLabel: e.target.value })}
+                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+              />
+              <input
+                type="text"
+                placeholder="Badge (e.g. Most Popular)"
+                value={editing.badge || ''}
+                onChange={(e) => setEditing({ ...editing, badge: e.target.value })}
+                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+              />
+            </div>
             <input
               type="text"
               placeholder="Tagline"
@@ -270,6 +357,21 @@ export default function PlansPage() {
               onChange={(e) => setEditing({ ...editing, tagline: e.target.value })}
               className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
             />
+            <textarea
+              rows={3}
+              placeholder="Features (one per line)"
+              value={editing.featuresText || ''}
+              onChange={(e) => setEditing({ ...editing, featuresText: e.target.value })}
+              className="w-full p-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+            />
+            <label className="flex items-center gap-2 text-[13px] text-[#2a0f1e] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editing.hidden)}
+                onChange={(e) => setEditing({ ...editing, hidden: e.target.checked })}
+              />
+              <span>Hide this plan from website &amp; app</span>
+            </label>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

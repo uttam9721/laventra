@@ -19,19 +19,19 @@ const reportSchema = z.object({
 });
 
 const selectPlanSchema = z.object({
-  tier: z.enum(['free', 'silver', 'gold', 'premium']),
+  tier: z.string().trim().min(1).max(60),
   billing: z.enum(['weekly', 'monthly', 'annual']).optional(),
 });
 
 const createPaymentIntentSchema = z.object({
-  tier: z.enum(['free', 'silver', 'gold', 'premium']),
+  tier: z.string().trim().min(1).max(60),
   billing: z.enum(['weekly', 'monthly', 'annual']).optional(),
   couponCode: z.string().trim().max(40).optional(),
 });
 
 const validateCouponSchema = z.object({
   code: z.string().trim().min(1, 'Coupon code is required').max(40),
-  tier: z.enum(['free', 'silver', 'gold', 'premium']).optional(),
+  tier: z.string().trim().min(1).max(60).optional(),
   billing: z.enum(['weekly', 'monthly', 'annual']).optional(),
 });
 

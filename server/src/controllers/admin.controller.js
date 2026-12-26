@@ -83,6 +83,7 @@ const mapWebsitePlans = () =>
     weeklyPrice: p.priceWeeklyInr ? `₹${p.priceWeeklyInr}` : '₹0',
     durationLabel: p.durationLabel || 'per month',
     badge: p.badge || '',
+    hidden: false,
     features: p.features || [],
   }));
 
@@ -621,22 +622,64 @@ const getConfig = asyncHandler(async (_req, res) => {
 });
 
 const savePlanConfig = asyncHandler(async (req, res) => {
-  const { id, name, price, features } = req.body || {};
+  const { id, name, tagline, price, weeklyPrice, durationLabel, badge, hidden, features } = req.body || {};
   if (!String(name || '').trim()) {
     throw new ApiError(400, 'BAD_REQUEST', 'Plan name is required');
   }
   const cfg = await getOrCreateConfig();
+  const slugId =
+    String(id || '')
+      .trim()
+      .toLowerCase() ||
+    String(name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') ||
+    `plan-${Date.now()}`;
+  const cleanFeatures = Array.isArray(features)
+    ? features.map((f) => String(f).trim()).filter(Boolean)
+    : typeof features === 'string'
+      ? features.split('\n').map((f) => f.trim()).filter(Boolean)
+      : [];
   const cleanPlan = {
-    id: id || `plan-${Date.now()}`,
+    id: slugId,
     name: String(name).trim(),
+    tagline: String(tagline || '').trim(),
     price: String(price || '₹0').trim(),
-    features: Array.isArray(features) && features.length
-      ? features
-      : ['Contact views limit', 'Chat access', 'Profile boost', 'Validity in days'],
+    weeklyPrice: String(weeklyPrice || '₹0').trim(),
+    durationLabel: String(durationLabel || 'per month').trim(),
+    badge: String(badge || '').trim(),
+    hidden: Boolean(hidden),
+    features: cleanFeatures.length
+      ? cleanFeatures
+      : ['Unlimited interests', 'Direct chat access', 'Profile spotlight'],
   };
   const idx = cfg.plans.findIndex((p) => p.id === cleanPlan.id);
   if (idx >= 0) cfg.plans[idx] = cleanPlan;
   else cfg.plans.push(cleanPlan);
+  cfg.markModified('plans');
+  await cfg.save();
+
+  res.status(200).json({
+    success: true,
+    data: cfg.plans,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const deletePlanConfig = asyncHandler(async (req, res) => {
+  const planId = String(req.params.id || '').trim();
+  if (!planId) {
+    throw new ApiError(400, 'BAD_REQUEST', 'Plan id is required');
+  }
+  const cfg = await getOrCreateConfig();
+  const nextPlans = (cfg.plans || []).filter((p) => String(p.id) !== planId);
+  if (nextPlans.length === (cfg.plans || []).length) {
+    throw new ApiError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+  }
+  cfg.plans = nextPlans;
+  cfg.markModified('plans');
   await cfg.save();
 
   res.status(200).json({
@@ -771,6 +814,7 @@ module.exports = {
   getPayments,
   getConfig,
   savePlanConfig,
+  deletePlanConfig,
   saveCouponConfig,
   deleteCouponConfig,
   saveContentConfig,

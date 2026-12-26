@@ -96,6 +96,7 @@ export const adminApi = {
 
   getConfig: () => http.get('/admin/config'),
   savePlan: (payload) => http.post('/admin/plans', payload),
+  deletePlan: (id) => http.delete(`/admin/plans/${encodeURIComponent(id)}`),
   saveCoupon: (payload) => http.post('/admin/coupons', payload),
   deleteCoupon: (code) => http.delete(`/admin/coupons/${encodeURIComponent(code)}`),
   saveContent: (payload) => http.post('/admin/content', payload),

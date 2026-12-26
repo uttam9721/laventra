@@ -25,6 +25,7 @@ router.get('/payments', adminController.getPayments);
 
 router.get('/config', adminController.getConfig);
 router.post('/plans', adminController.savePlanConfig);
+router.delete('/plans/:id', adminController.deletePlanConfig);
 router.post('/coupons', adminController.saveCouponConfig);
 router.delete('/coupons/:code', adminController.deleteCouponConfig);
 router.post('/content', adminController.saveContentConfig);

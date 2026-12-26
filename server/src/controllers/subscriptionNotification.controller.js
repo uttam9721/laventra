@@ -117,10 +117,54 @@ function rejectSecondActivePlan(user) {
   }
 }
 
+function parseInrPrice(raw, fallback = 0) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, Math.round(raw));
+  const digits = String(raw || '').replace(/[^0-9]/g, '');
+  if (!digits) return fallback;
+  return Math.max(0, Number(digits));
+}
+
+async function getDynamicPlans({ includeHidden = false } = {}) {
+  const cfg = await AdminConfig.findOne({ key: 'default' }).lean();
+  const rawPlans = Array.isArray(cfg?.plans) && cfg.plans.length ? cfg.plans : null;
+  if (!rawPlans) {
+    return includeHidden ? MEMBERSHIP_PLANS : MEMBERSHIP_PLANS.filter((p) => !p.hidden);
+  }
+  const mapped = rawPlans.map((p) => {
+    const base = MEMBERSHIP_PLANS.find((m) => m.id === p.id) || {};
+    const monthly = parseInrPrice(p.price ?? p.priceMonthlyInr, base.priceMonthlyInr ?? 0);
+    const weekly = parseInrPrice(
+      p.weeklyPrice ?? p.priceWeeklyInr,
+      monthly > 0 ? Math.max(1, Math.round(monthly * 0.35)) : 0,
+    );
+    return {
+      id: p.id,
+      name: p.name || base.name || 'Plan',
+      tagline: p.tagline ?? base.tagline ?? '',
+      priceWeeklyInr: weekly,
+      priceMonthlyInr: monthly,
+      priceLabel: p.price || (monthly > 0 ? `₹${monthly}` : '₹0'),
+      durationLabel: p.durationLabel || base.durationLabel || 'per month',
+      badge: p.badge ?? base.badge ?? '',
+      accentColor: base.accentColor || '#C2185B',
+      hidden: Boolean(p.hidden),
+      features: Array.isArray(p.features) && p.features.length ? p.features : base.features || [],
+      limits: base.limits || {
+        dailyInterests: monthly > 0 ? 'Unlimited' : 5,
+        viewContacts: monthly > 0,
+        directChat: monthly > 0,
+        profileBoost: monthly > 0 ? 'Priority' : 'Standard',
+      },
+    };
+  });
+  return includeHidden ? mapped : mapped.filter((p) => !p.hidden);
+}
+
 const getPlans = asyncHandler(async (_req, res) => {
+  const plans = await getDynamicPlans({ includeHidden: false });
   res.status(200).json({
     success: true,
-    data: MEMBERSHIP_PLANS,
+    data: plans,
     meta: {
       gateway: 'stripe',
       stripeConfigured: env.hasStripe,
@@ -144,7 +188,7 @@ function computePlanAmountInr(plan, billing = 'monthly') {
 async function resolveCouponDiscount(code, baseAmountInr) {
   const cleanCode = String(code || '').trim().toUpperCase();
   if (!cleanCode) return null;
-  const cfg = await AdminConfig.findOne({ key: 'global' }).lean();
+  const cfg = (await AdminConfig.findOne({ key: 'default' }).lean()) || (await AdminConfig.findOne({ key: 'global' }).lean());
   const coupon = (cfg?.coupons || []).find(
     (c) => String(c.code || '').trim().toUpperCase() === cleanCode,
   );
@@ -187,7 +231,8 @@ async function resolveCouponDiscount(code, baseAmountInr) {
 
 const validateCoupon = asyncHandler(async (req, res) => {
   const { code, tier = 'gold', billing = 'monthly' } = req.body;
-  const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier) || MEMBERSHIP_PLANS[2];
+  const allPlans = await getDynamicPlans({ includeHidden: true });
+  const plan = allPlans.find((p) => p.id === tier) || allPlans[0] || MEMBERSHIP_PLANS[2];
   const baseInr = computePlanAmountInr(plan, billing);
   const resolved = await resolveCouponDiscount(code, baseInr);
 
@@ -202,7 +247,8 @@ const validateCoupon = asyncHandler(async (req, res) => {
 const createStripePaymentIntent = asyncHandler(async (req, res) => {
   const { tier, billing = 'monthly', couponCode } = req.body;
   rejectSecondActivePlan(req.user);
-  const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+  const allPlans = await getDynamicPlans({ includeHidden: true });
+  const plan = allPlans.find((p) => p.id === tier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
   }
@@ -320,7 +366,8 @@ const selectPlan = asyncHandler(async (req, res) => {
     });
   }
   rejectSecondActivePlan(req.user);
-  const plan = MEMBERSHIP_PLANS.find((p) => p.id === tier);
+  const allPlans = await getDynamicPlans({ includeHidden: true });
+  const plan = allPlans.find((p) => p.id === tier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
   }
