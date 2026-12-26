@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import {
   Sparkles,
@@ -774,7 +775,10 @@ export default function HomePage({
         <div className="relative min-h-[540px] lg:min-h-[600px] flex items-center text-white overflow-hidden">
           <img
             src={heroBgImage}
-            alt="Happy Indian couple in traditional wear"
+            alt="Happy Indian couple in traditional wear on TheLaventra"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-[50%_18%]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#1F0413]/92 via-[#4A0E2E]/60 to-[#2B071A]/20" />
@@ -2322,55 +2326,34 @@ export default function HomePage({
             <div className="space-y-2.5">
               <h3 className="text-xs font-bold uppercase tracking-wider">Explore</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-                <li><button type="button" onClick={() => onJump('#features')} className="hover:text-pink-600">Why Laventra</button></li>
-                <li><button type="button" onClick={() => onJump('#how-it-works')} className="hover:text-pink-600">How It Works</button></li>
-                <li><button type="button" onClick={() => onJump('#membership')} className="hover:text-pink-600">Membership Plans</button></li>
-                <li><button type="button" onClick={() => onJump('#stories')} className="hover:text-pink-600">Success Stories</button></li>
+                <li><Link to="/about-us" className="hover:text-pink-600">About Us</Link></li>
+                <li><Link to="/dating" className="hover:text-pink-600">Dating in India</Link></li>
+                <li><Link to="/matrimony" className="hover:text-pink-600">Matrimony</Link></li>
+                <li><Link to="/membership" className="hover:text-pink-600">Membership Plans</Link></li>
+                <li><Link to="/success-stories" className="hover:text-pink-600">Success Stories</Link></li>
+                <li><Link to="/blog" className="hover:text-pink-600">Relationship Blog</Link></li>
               </ul>
             </div>
 
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider">Communities</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider">Discover</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-                <li>Hindu Matrimony</li>
-                <li>Sikh Matrimony</li>
-                <li>Muslim Matrimony</li>
-                <li>NRI &amp; Metro Cities</li>
+                <li><Link to="/free-dating" className="hover:text-pink-600">Free Dating</Link></li>
+                <li><Link to="/online-matrimony" className="hover:text-pink-600">Online Matrimony</Link></li>
+                <li><Link to="/find-life-partner" className="hover:text-pink-600">Find Life Partner</Link></li>
+                <li><Link to="/serious-relationships" className="hover:text-pink-600">Serious Relationships</Link></li>
               </ul>
             </div>
 
             <div className="space-y-2.5">
               <h3 className="text-xs font-bold uppercase tracking-wider">Trust &amp; Support</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('privacy')}
-                    className="hover:text-pink-600"
-                  >
-                    Privacy &amp; Safety
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('terms')}
-                    className="hover:text-pink-600"
-                  >
-                    Terms &amp; Conditions
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('refund')}
-                    className="hover:text-pink-600"
-                  >
-                    Refund Policy
-                  </button>
-                </li>
-                <li><button type="button" onClick={() => onJump('#faq')} className="hover:text-pink-600">FAQ</button></li>
-                <li>support@laventra.com</li>
+                <li><Link to="/safety-guidelines" className="hover:text-pink-600">Safety Guidelines</Link></li>
+                <li><Link to="/privacy-policy" className="hover:text-pink-600">Privacy &amp; Safety</Link></li>
+                <li><Link to="/terms" className="hover:text-pink-600">Terms &amp; Conditions</Link></li>
+                <li><Link to="/refund-policy" className="hover:text-pink-600">Refund Policy</Link></li>
+                <li><Link to="/contact-us" className="hover:text-pink-600">Contact Us</Link></li>
+                <li><a href="mailto:support@thelaventra.com" className="hover:text-pink-600">support@thelaventra.com</a></li>
               </ul>
             </div>
           </div>

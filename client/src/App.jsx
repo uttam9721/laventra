@@ -62,6 +62,12 @@ import { LoginPage, RegisterPage } from './components/AuthPages';
 import LegalPage from './components/LegalPages';
 import MembershipPage from './components/MembershipPage';
 import SettingsPage from './components/SettingsPage';
+import SeoHead from './components/SeoHead';
+import {
+  SeoTopicPage,
+  BlogIndexPage,
+  BlogArticlePage,
+} from './components/SeoLandingPages';
 import Modal, {
   OtpLoginModal,
   PlanModal,
@@ -418,6 +424,7 @@ export default function App() {
 
   return (
     <AppErrorBoundary>
+    <SeoHead pathname={location.pathname} />
     <div className="min-h-screen min-w-0 flex overflow-x-clip">
       {isAuthenticated && !isAuthScreen && (
         <div className="hidden lg:block">
@@ -1002,22 +1009,45 @@ export default function App() {
           <Route
             path="/membership"
             element={
-              !isAuthenticated ? (
-                <Navigate to="/login" replace />
-              ) : (
-                <MembershipPage
-                  plans={plans}
-                  plansLoading={plansLoading}
-                  plansError={plansError}
-                  onRetryPlans={refetchPlans}
-                  userPlan={user?.plan || 'Free'}
-                  onOpenPlanModal={openPlanSelection}
-                  onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
-                  isCancellingPlan={cancelSubscriptionMutation.isPending}
-                />
-              )
+              <MembershipPage
+                plans={plans}
+                plansLoading={plansLoading}
+                plansError={plansError}
+                onRetryPlans={refetchPlans}
+                userPlan={user?.plan || 'Free'}
+                onOpenPlanModal={isAuthenticated ? openPlanSelection : () => goToPage('login')}
+                onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
+                isCancellingPlan={cancelSubscriptionMutation.isPending}
+              />
             }
           />
+          <Route
+            path="/membership-plans"
+            element={
+              <MembershipPage
+                plans={plans}
+                plansLoading={plansLoading}
+                plansError={plansError}
+                onRetryPlans={refetchPlans}
+                userPlan={user?.plan || 'Free'}
+                onOpenPlanModal={isAuthenticated ? openPlanSelection : () => goToPage('login')}
+                onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
+                isCancellingPlan={cancelSubscriptionMutation.isPending}
+              />
+            }
+          />
+          <Route path="/about-us" element={<SeoTopicPage path="/about-us" isAuthenticated={isAuthenticated} />} />
+          <Route path="/dating" element={<SeoTopicPage path="/dating" isAuthenticated={isAuthenticated} />} />
+          <Route path="/matrimony" element={<SeoTopicPage path="/matrimony" isAuthenticated={isAuthenticated} />} />
+          <Route path="/free-dating" element={<SeoTopicPage path="/free-dating" isAuthenticated={isAuthenticated} />} />
+          <Route path="/online-matrimony" element={<SeoTopicPage path="/online-matrimony" isAuthenticated={isAuthenticated} />} />
+          <Route path="/find-life-partner" element={<SeoTopicPage path="/find-life-partner" isAuthenticated={isAuthenticated} />} />
+          <Route path="/serious-relationships" element={<SeoTopicPage path="/serious-relationships" isAuthenticated={isAuthenticated} />} />
+          <Route path="/success-stories" element={<SeoTopicPage path="/success-stories" isAuthenticated={isAuthenticated} />} />
+          <Route path="/safety-guidelines" element={<SeoTopicPage path="/safety-guidelines" isAuthenticated={isAuthenticated} />} />
+          <Route path="/contact-us" element={<SeoTopicPage path="/contact-us" isAuthenticated={isAuthenticated} />} />
+          <Route path="/blog" element={<BlogIndexPage />} />
+          <Route path="/blog/:slug" element={<BlogArticlePage />} />
           <Route path="/terms" element={<LegalPage type="terms" />} />
           <Route path="/refund-policy" element={<LegalPage type="refund" />} />
           <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
