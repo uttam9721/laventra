@@ -19,6 +19,11 @@ const LANGUAGES = [
   { id: 'en', label: 'English', sub: 'Default interface' },
   { id: 'hi', label: 'हिन्दी', sub: 'Hindi interface' },
   { id: 'hg', label: 'Hinglish', sub: 'Conversational Hindi + English' },
+  { id: 'pa', label: 'ਪੰਜਾਬੀ', sub: 'Punjabi interface' },
+  { id: 'or', label: 'ଓଡ଼ିଆ', sub: 'Odia interface' },
+  { id: 'kn', label: 'ಕನ್ನಡ', sub: 'Kannada interface' },
+  { id: 'te', label: 'తెలుగు', sub: 'Telugu interface' },
+  { id: 'ta', label: 'தமிழ்', sub: 'Tamil interface' },
 ];
 
 const FONTS = [
@@ -34,7 +39,7 @@ export default function SettingsPage({
   onNavigate,
   onLogoutClick,
 }) {
-  const { lang, setLang } = useLanguage();
+  const { language, setLanguage } = useLanguage();
   const { fontFamily, setFontFamily } = useFontFamily();
 
   const planName = user?.plan || 'Free';
@@ -132,12 +137,12 @@ export default function SettingsPage({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {LANGUAGES.map((item) => {
-            const active = lang === item.id;
+            const active = language === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setLang(item.id)}
+                onClick={() => setLanguage(item.id)}
                 className={`p-3.5 rounded-2xl border text-left transition ${
                   active ? 'border-pink-500 shadow-xs' : 'border-transparent surface-subtle hover:border-pink-500/30'
                 }`}

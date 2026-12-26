@@ -2,7 +2,7 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
 const LANG_KEY = 'laventra_language';
-const SUPPORTED_LANGUAGES = ['en', 'hi', 'hg'];
+const SUPPORTED_LANGUAGES = ['en', 'hi', 'hg', 'pa', 'or', 'kn', 'te', 'ta'];
 
 const TRANSLATIONS = {
   en: {
@@ -131,6 +131,56 @@ const TRANSLATIONS = {
     verifiedTitle: 'Verified Profiles',
     verifiedDesc: 'Har profile ID check aur live selfie verification se guzarti hai, taaki aap sirf real aur serious logon se connect karein.',
   },
+  pa: {
+    home: 'ਹੋਮ', matches: 'ਮੈਚ', liked: 'ਪਸੰਦ ਕੀਤੇ', chat: 'ਚੈਟ', profile: 'ਪ੍ਰੋਫਾਈਲ',
+    membership: 'ਮੈਂਬਰਸ਼ਿਪ', stories: 'ਕਹਾਣੀਆਂ', faq: 'ਸਵਾਲ-ਜਵਾਬ',
+    shuruKarein: 'ਸ਼ੁਰੂ ਕਰੋ', logout: 'ਲੌਗ ਆਉਟ', signIn: 'ਸਾਈਨ ਇਨ', login: 'ਲੌਗਇਨ',
+    registerFree: 'ਮੁਫ਼ਤ ਰਜਿਸਟਰ ਕਰੋ', findMatches: 'ਮੈਚ ਲੱਭੋ', send: 'ਭੇਜੋ',
+    searchChats: 'ਚੈਟ ਖੋਜੋ...', writeMessage: 'ਸੁਨੇਹਾ ਲਿਖੋ...', language: 'ਭਾਸ਼ਾ ਚੁਣੋ',
+    discover: 'ਖੋਜੋ', filters: 'ਫਿਲਟਰ', all: 'ਸਾਰੇ', notificationsTitle: 'ਸੂਚਨਾਵਾਂ',
+    likedProfiles: 'ਪਸੰਦ ਕੀਤੇ ਪ੍ਰੋਫਾਈਲ', messages: 'ਸੁਨੇਹੇ', myProfile: 'ਮੇਰਾ ਪ੍ਰੋਫਾਈਲ',
+    membershipPlans: 'ਮੈਂਬਰਸ਼ਿਪ ਪਲਾਨ', verifiedTitle: 'ਤਸਦੀਕਸ਼ੁਦਾ ਪ੍ਰੋਫਾਈਲ',
+  },
+  or: {
+    home: 'ହୋମ୍', matches: 'ମ୍ୟାଚ୍', liked: 'ପସନ୍ଦ', chat: 'ଚାଟ୍', profile: 'ପ୍ରୋଫାଇଲ୍',
+    membership: 'ସଦସ୍ୟତା', stories: 'କାହାଣୀ', faq: 'ପ୍ରଶ୍ନୋତ୍ତର',
+    shuruKarein: 'ଆରମ୍ଭ କରନ୍ତୁ', logout: 'ଲଗ୍ ଆଉଟ୍', signIn: 'ସାଇନ୍ ଇନ୍', login: 'ଲଗ୍ ଇନ୍',
+    registerFree: 'ମାଗଣା ପଞ୍ଜୀକରଣ', findMatches: 'ସାଥୀ ଖୋଜନ୍ତୁ', send: 'ପଠାନ୍ତୁ',
+    searchChats: 'ଚାଟ୍ ଖୋଜନ୍ତୁ...', writeMessage: 'ବାର୍ତ୍ତା ଲେଖନ୍ତୁ...', language: 'ଭାଷା ବାଛନ୍ତୁ',
+    discover: 'ଖୋଜନ୍ତୁ', filters: 'ଫିଲ୍ଟର୍', all: 'ସବୁ', notificationsTitle: 'ସୂଚନା',
+    likedProfiles: 'ପସନ୍ଦ ପ୍ରୋଫାଇଲ୍', messages: 'ବାର୍ତ୍ତା', myProfile: 'ମୋ ପ୍ରୋଫାଇଲ୍',
+    membershipPlans: 'ସଦସ୍ୟତା ପ୍ଲାନ୍', verifiedTitle: 'ଯାଞ୍ଚ ହୋଇଥିବା ପ୍ରୋଫାଇଲ୍',
+  },
+  kn: {
+    home: 'ಮುಖಪುಟ', matches: 'ಹೊಂದಾಣಿಕೆಗಳು', liked: 'ಇಷ್ಟಪಟ್ಟವು', chat: 'ಚಾಟ್', profile: 'ಪ್ರೊಫೈಲ್',
+    membership: 'ಸದಸ್ಯತ್ವ', stories: 'ಕಥೆಗಳು', faq: 'ಪ್ರಶ್ನೋತ್ತರ',
+    shuruKarein: 'ಪ್ರಾರಂಭಿಸಿ', logout: 'ಲಾಗ್ ಔಟ್', signIn: 'ಸೈನ್ ಇನ್', login: 'ಲಾಗಿನ್',
+    registerFree: 'ಉಚಿತ ನೋಂದಣಿ', findMatches: 'ಜೋಡಿ ಹುಡುಕಿ', send: 'ಕಳುಹಿಸಿ',
+    searchChats: 'ಚಾಟ್ ಹುಡುಕಿ...', writeMessage: 'ಸಂದೇಶ ಬರೆಯಿರಿ...', language: 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ',
+    discover: 'ಹುಡುಕಿ', filters: 'ಫಿಲ್ಟರ್‌ಗಳು', all: 'ಎಲ್ಲಾ', notificationsTitle: 'ಸೂಚನೆಗಳು',
+    likedProfiles: 'ಇಷ್ಟಪಟ್ಟ ಪ್ರೊಫೈಲ್‌ಗಳು', messages: 'ಸಂದೇಶಗಳು', myProfile: 'ನನ್ನ ಪ್ರೊಫೈಲ್',
+    membershipPlans: 'ಸದಸ್ಯತ್ವ ಯೋಜನೆಗಳು', verifiedTitle: 'ಪರಿಶೀಲಿಸಿದ ಪ್ರೊಫೈಲ್‌ಗಳು',
+  },
+  te: {
+    home: 'హోమ్', matches: 'మ్యాచ్‌లు', liked: 'నచ్చినవి', chat: 'చాట్', profile: 'ప్రొఫైల్',
+    membership: 'సభ్యత్వం', stories: 'కథలు', faq: 'ప్రశ్నలు',
+    shuruKarein: 'ప్రారంభించండి', logout: 'లాగ్ అవుట్', signIn: 'సైన్ ఇన్', login: 'లాగిన్',
+    registerFree: 'ఉచితంగా నమోదు', findMatches: 'జోడీని వెతకండి', send: 'పంపండి',
+    searchChats: 'చాట్‌లను వెతకండి...', writeMessage: 'సందేశం రాయండి...', language: 'భాష ఎంచుకోండి',
+    discover: 'కనుగొనండి', filters: 'ఫిల్టర్లు', all: 'అన్నీ', notificationsTitle: 'నోటిఫికేషన్లు',
+    likedProfiles: 'నచ్చిన ప్రొఫైల్‌లు', messages: 'సందేశాలు', myProfile: 'నా ప్రొఫైల్',
+    membershipPlans: 'సభ్యత్వ ప్లాన్‌లు', verifiedTitle: 'ధృవీకరించిన ప్రొఫైల్‌లు',
+  },
+  ta: {
+    home: 'முகப்பு', matches: 'பொருத்தங்கள்', liked: 'பிடித்தவை', chat: 'அரட்டை', profile: 'சுயவிவரம்',
+    membership: 'உறுப்பினர்', stories: 'கதைகள்', faq: 'கேள்விகள்',
+    shuruKarein: 'தொடங்குங்கள்', logout: 'வெளியேறு', signIn: 'உள்நுழை', login: 'உள்நுழைவு',
+    registerFree: 'இலவச பதிவு', findMatches: 'துணை தேடுங்கள்', send: 'அனுப்பு',
+    searchChats: 'அரட்டை தேடு...', writeMessage: 'செய்தி எழுதுங்கள்...', language: 'மொழியைத் தேர்ந்தெடுக்கவும்',
+    discover: 'கண்டறியவும்', filters: 'வடிகட்டிகள்', all: 'அனைத்தும்', notificationsTitle: 'அறிவிப்புகள்',
+    likedProfiles: 'பிடித்த சுயவிவரங்கள்', messages: 'செய்திகள்', myProfile: 'என் சுயவிவரம்',
+    membershipPlans: 'உறுப்பினர் திட்டங்கள்', verifiedTitle: 'சரிபார்க்கப்பட்ட சுயவிவரங்கள்',
+  },
 };
 
 const LanguageContext = createContext(null);
@@ -148,7 +198,7 @@ export function LanguageProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = language === 'hi' ? 'hi' : 'en';
+    document.documentElement.lang = language === 'hg' ? 'en' : language;
   }, [language]);
 
   const t = useCallback(

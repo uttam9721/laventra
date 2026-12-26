@@ -147,6 +147,11 @@ export default function Header({
               <option value="en" className="text-black">EN</option>
               <option value="hi" className="text-black">हिन्दी</option>
               <option value="hg" className="text-black">Hinglish</option>
+              <option value="pa" className="text-black">ਪੰਜਾਬੀ</option>
+              <option value="or" className="text-black">ଓଡ଼ିଆ</option>
+              <option value="kn" className="text-black">ಕನ್ನಡ</option>
+              <option value="te" className="text-black">తెలుగు</option>
+              <option value="ta" className="text-black">தமிழ்</option>
             </select>
           </div>
           <button

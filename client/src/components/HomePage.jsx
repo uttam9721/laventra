@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { apiRequest } from '../api/client';
+// import { apiRequest } from '../api/client';
 import {
   Sparkles,
   ArrowRight,
@@ -31,6 +31,8 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import ProfileImage from './ProfileImage';
 import LaventraLogoMark from './LaventraLogoMark';
+// import heroCoupleBanner from '../assets/images/hero-couple-banner.jpg'; // kept for old hero reference
+import welcomeCoupleImg from '../assets/images/welcome-couple.jpg';
 
 const COMMUNITIES = ['All', 'Hindu', 'Sikh', 'Muslim'];
 
@@ -57,7 +59,7 @@ export default function HomePage({
   onResetSkips,
   onOpenChat,
   onNavigate,
-  onJump,
+  // onJump,
   onOpenPlanModal,
   onOpenInfoModal,
   onShowToast,
@@ -67,9 +69,10 @@ export default function HomePage({
   onOpenNotifications,
 }) {
   const { t } = useLanguage();
+  /* Old hero state commented out
   const [heroReligion, setHeroReligion] = useState('All');
   const [heroCity, setHeroCity] = useState('');
-  const [heroBgImage, setHeroBgImage] = useState(IMG_HERO_COUPLE);
+  const [heroBgImage, setHeroBgImage] = useState(heroCoupleBanner);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +94,7 @@ export default function HomePage({
       active = false;
     };
   }, []);
+  */
   const [community, setCommunity] = useState('All');
   const [search, setSearch] = useState('');
   const [activeShowcase, setActiveShowcase] = useState('discover');
@@ -111,6 +115,7 @@ export default function HomePage({
   // const profileFields = [user?.city, user?.profession, user?.education, user?.religion, user?.dob, user?.about, user?.photos?.length];
   // const profileProgress = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
 
+  /* Old hero search handler commented out
   const handleHeroSearch = (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
@@ -121,6 +126,7 @@ export default function HomePage({
     setSearch(heroCity);
     onJump('#matches');
   };
+  */
 
   const sentProfileIds = new Set(
     [...(interests?.sent || []), ...(interests?.mutual || [])].map((item) =>
@@ -770,15 +776,65 @@ export default function HomePage({
 
   return (
     <div className="flex-1 flex flex-col">
-      {/* HERO SECTION (Public Pre-Login Landing Page) */}
-      <section id="top" className="relative">
+      {/* NEW CLEAN HERO SECTION */}
+      <section id="top" className="py-12 sm:py-16 lg:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold leading-[1.08] tracking-tight">
+              Find someone who feels like home
+            </h1>
+            <p
+              className="text-sm sm:text-base max-w-md leading-relaxed"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Meaningful matches based on values, interests and what you want next.
+            </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  isAuthenticated ? onNavigate('profile') : onNavigate('register')
+                }
+                className="px-7 py-3.5 rounded-full bg-[#B5145B] hover:bg-[#9D174D] text-white font-bold text-sm shadow-md transition"
+              >
+                {isAuthenticated ? t('profile') : 'Create free profile'}
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 flex justify-center lg:justify-end">
+            <div className="w-[300px] sm:w-[400px] lg:w-[450px] aspect-[4/4.25] rounded-[50%] overflow-hidden shadow-xl">
+              <img
+                src={welcomeCoupleImg}
+                alt="Happy Indian couple at sunset on TheLaventra"
+                width="450"
+                height="478"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* OLD HERO SECTION COMMENTED OUT
+      <section id="top-old" className="relative">
         <div className="relative min-h-[540px] lg:min-h-[600px] flex items-center text-white overflow-hidden">
           <img
             src={heroBgImage}
             alt="Happy Indian couple in traditional wear on TheLaventra"
+            width="1200"
+            height="800"
             loading="eager"
             fetchPriority="high"
             decoding="async"
+            onError={() => {
+              if (heroBgImage !== heroCoupleBanner) {
+                setHeroBgImage(heroCoupleBanner);
+              }
+            }}
             className="absolute inset-0 w-full h-full object-cover object-[50%_18%]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#1F0413]/92 via-[#4A0E2E]/60 to-[#2B071A]/20" />
@@ -854,7 +910,6 @@ export default function HomePage({
           </div>
         </div>
 
-        {/* FLOATING QUICK SEARCH BAR */}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 -mt-12 relative z-10">
           <form
             onSubmit={handleHeroSearch}
@@ -900,6 +955,7 @@ export default function HomePage({
           </form>
         </div>
       </section>
+      */}
 
       {/* FEATURES */}
       <section id="features" className="py-16 sm:py-20">
@@ -1061,7 +1117,7 @@ export default function HomePage({
                     <div className="text-xs font-serif-brand font-bold text-center text-[#8B154A] mb-1.5">
                       thelaventra
                     </div>
-                    <div className="flex justify-around text-[9px] font-semibold border-b border-slate-100 pb-1.5 mb-2 text-slate-400">
+                    <div className="flex justify-around text-[9px] font-semibold border-b border-slate-100 pb-1.5 mb-2 text-slate-600">
                       <span className="text-[#8B154A] border-b border-[#8B154A] pb-0.5">Liked you •</span>
                       <span>Visited you</span>
                       <span>Favourited</span>
@@ -1234,21 +1290,21 @@ export default function HomePage({
                         <img src={IMG_GREEN} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold truncate">Meera Iyer</div>
-                          <div className="text-[10px] text-slate-500 truncate">Namaste! Nice to connect</div>
+                          <div className="text-[10px] text-slate-700 truncate">Namaste! Nice to connect</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50">
                         <img src={IMG_PINK} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold truncate">Ananya Sharma</div>
-                          <div className="text-[10px] text-slate-500 truncate">Looking forward to talking</div>
+                          <div className="text-[10px] text-slate-700 truncate">Looking forward to talking</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50">
                         <img src={IMG_HERO_COUPLE} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold truncate">Rohan &amp; Family</div>
-                          <div className="text-[10px] text-slate-500 truncate">Family intro scheduled</div>
+                          <div className="text-[10px] text-slate-700 truncate">Family intro scheduled</div>
                         </div>
                       </div>
                     </div>
@@ -1268,7 +1324,7 @@ export default function HomePage({
                       <img src={IMG_GREEN} alt="" width="36" height="36" loading="lazy" decoding="async" className="w-9 h-9 rounded-full object-cover" />
                       <div>
                         <div className="text-xs font-bold">Meera Iyer</div>
-                        <div className="text-[10px] text-emerald-600 font-semibold">● Mutual Match</div>
+                        <div className="text-[10px] text-emerald-700 font-semibold">● Mutual Match</div>
                       </div>
                     </div>
                     <div className="space-y-2.5 py-4 text-[11px] flex-1">
@@ -1282,7 +1338,7 @@ export default function HomePage({
                         Shall we schedule a family call this weekend?
                       </div>
                     </div>
-                    <div className="mt-auto px-3 py-2 rounded-full bg-slate-100 text-[10px] text-slate-400">
+                    <div className="mt-auto px-3 py-2 rounded-full bg-slate-100 text-[10px] text-slate-600">
                       Write a respectful message...
                     </div>
                     <div className="w-16 h-1 rounded-full bg-slate-300 mx-auto mt-2.5" />
@@ -1315,7 +1371,7 @@ export default function HomePage({
                     <div className="relative flex-1 rounded-3xl overflow-hidden">
                       <img src={IMG_PINK} alt="" width="240" height="380" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 shadow">
                         <BadgeCheck className="w-3.5 h-3.5" /> Verified
                       </span>
                       <div className="absolute bottom-3 left-3 right-3 text-white">
@@ -1488,7 +1544,7 @@ export default function HomePage({
                       className="px-4 py-2.5 border-t flex justify-between items-center text-[10px]"
                       style={{ borderColor: 'var(--border-soft)' }}
                     >
-                      <span className="flex flex-col items-center gap-0.5 text-pink-600 font-bold">
+                      <span className="flex flex-col items-center gap-0.5 text-[#9D174D] font-bold">
                         <Home className="w-4 h-4" />
                         <span>Home</span>
                       </span>
@@ -2260,7 +2316,7 @@ export default function HomePage({
 
                 {/* Bottom Input Bar + Home Indicator */}
                 <div className="space-y-2.5 pt-2">
-                  <div className="h-8 rounded-full bg-white border border-slate-200 px-3 flex items-center justify-between text-[10px] text-slate-400">
+                  <div className="h-8 rounded-full bg-white border border-slate-200 px-3 flex items-center justify-between text-[10px] text-slate-600">
                     <span>Type a message...</span>
                     <span className="w-5 h-5 rounded-full bg-[#8B154A] text-white flex items-center justify-center text-[9px] font-bold">
                       →
