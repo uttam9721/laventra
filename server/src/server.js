@@ -4,12 +4,10 @@ const { createApp } = require('./app');
 const { connectDB, disconnectDB } = require('./config/db');
 const { env } = require('./config/env');
 const { logger } = require('./config/logger');
-const { seedDemoProfiles } = require('./seeds/seedProfiles');
 const { registerChatSocket } = require('./sockets/chat.socket');
 
 async function bootstrap() {
   await connectDB();
-  await seedDemoProfiles();
 
   const app = createApp();
   const server = http.createServer(app);

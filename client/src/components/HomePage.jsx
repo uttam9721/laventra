@@ -138,7 +138,7 @@ export default function HomePage({
   const userStateLower = String(user?.state || '').trim().toLowerCase();
   const filterChips = ['All', 'Near Me', ...COMMUNITIES.filter((c) => c !== 'All')];
   const filteredProfiles = profiles.filter((p) => {
-    if (isAuthenticated && (p.liked || p.isShortlisted || sentProfileIds.has(String(p.id)))) {
+    if (isAuthenticated && sentProfileIds.has(String(p.id))) {
       return false;
     }
     if (community === 'Near Me') {
@@ -173,7 +173,7 @@ export default function HomePage({
     const phone = appLinkPhone.trim();
     if (!phone) return;
     setAppLinkPhone('');
-    onShowToast(`Demo app link sent to ${phone}`, 'smartphone');
+    onShowToast(`App download request saved for ${phone}. Android app launching soon!`, 'smartphone');
   };
 
   useEffect(() => {
@@ -341,6 +341,11 @@ export default function HomePage({
                   <div className="absolute top-3 left-3.5 right-3.5 flex gap-1.5 pointer-events-none">
                     <div className="flex-1 h-1 rounded-full bg-white" />
                   </div>
+                  {activeMobileProfile.photosLocked && (
+                    <span className="absolute top-6 left-3.5 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-xs text-white text-[11px] font-semibold inline-flex items-center gap-1 pointer-events-none">
+                      <Lock className="w-3 h-3" /> Private Photos
+                    </span>
+                  )}
 
                   {/* Bottom overlay info */}
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white">
@@ -351,11 +356,13 @@ export default function HomePage({
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-serif-brand text-2xl font-extrabold leading-tight truncate">
-                          {activeMobileProfile.name}, {activeMobileProfile.age}
+                          {activeMobileProfile.name}{activeMobileProfile.age ? `, ${activeMobileProfile.age}` : ''}
                         </span>
-                        <span className="w-5 h-5 rounded-full bg-amber-400 text-[#1E1018] inline-flex items-center justify-center shrink-0">
-                          <BadgeCheck className="w-3.5 h-3.5" />
-                        </span>
+                        {activeMobileProfile.verified && (
+                          <span className="w-5 h-5 rounded-full bg-amber-400 text-[#1E1018] inline-flex items-center justify-center shrink-0">
+                            <BadgeCheck className="w-3.5 h-3.5" />
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-pink-100/90 mt-1 truncate">
                         {activeMobileProfile.profession || 'Professional'} · {activeMobileProfile.city || 'India'}
@@ -413,9 +420,18 @@ export default function HomePage({
                     type="button"
                     onClick={() => onToggleLike(activeMobileProfile.id)}
                     aria-label={activeMobileProfile.liked ? 'Unlike profile' : 'Like profile'}
-                    className="w-15 h-15 rounded-full bg-[#E11D64] text-white flex items-center justify-center shadow-lg active:scale-95 transition"
+                    title={activeMobileProfile.liked ? 'Liked (Tap to unlike)' : 'Like profile'}
+                    className={`w-15 h-15 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition ${
+                      activeMobileProfile.liked
+                        ? 'bg-[#E11D64] text-white ring-4 ring-pink-300/60'
+                        : 'surface-card border border-pink-400/50 text-[#E11D64]'
+                    }`}
                   >
-                    <Heart className="w-6 h-6 fill-white text-white" />
+                    <Heart
+                      className={`w-6 h-6 ${
+                        activeMobileProfile.liked ? 'fill-white text-white' : 'text-[#E11D64]'
+                      }`}
+                    />
                   </button>
                   <button
                     type="button"
@@ -466,7 +482,7 @@ export default function HomePage({
             <div className="relative space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>{userPlan || 'Free'} Plan · Verified Member</span>
+                <span>{userPlan || 'Free'} Plan{user?.verified ? ' · Verified Member' : ''}</span>
               </div>
               <h1 className="font-serif-brand text-3xl sm:text-4xl lg:text-[2.8rem] font-bold leading-tight tracking-tight">
                 {t('welcomeBack')}{firstName ? `, ${firstName}` : ''}
@@ -637,9 +653,16 @@ export default function HomePage({
                           className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
-                        <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
-                          <BadgeCheck className="w-3.5 h-3.5" /> Verified
-                        </span>
+                        {p.photosLocked && (
+                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/70 text-white backdrop-blur-xs flex items-center gap-1">
+                            <Lock className="w-3 h-3" /> Private Photos
+                          </span>
+                        )}
+                        {p.verified && (
+                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
+                            <BadgeCheck className="w-3.5 h-3.5" /> Verified
+                          </span>
+                        )}
                         <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold badge-match">
                           ✦ {p.match}% Match
                         </span>
@@ -653,7 +676,7 @@ export default function HomePage({
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <h3 className="font-serif-brand text-xl font-bold group-hover:text-pink-600 transition">
-                              {p.name}, {p.age}
+                              {p.name}{p.age ? `, ${p.age}` : ''}
                             </h3>
                             <div
                               className="text-xs font-medium mt-0.5"
@@ -1782,15 +1805,17 @@ export default function HomePage({
                     className="surface-card rounded-3xl overflow-hidden flex flex-col group hover:-translate-y-1 transition cursor-pointer"
                   >
                     <div className="relative aspect-[4/3] overflow-hidden">
-                      <img
+                      <ProfileImage
                         src={p.photo}
                         alt={p.name}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
-                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
-                        <BadgeCheck className="w-3.5 h-3.5" /> Verified
-                      </span>
+                      {p.verified && (
+                        <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
+                          <BadgeCheck className="w-3.5 h-3.5" /> Verified
+                        </span>
+                      )}
                       <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold badge-match">
                         ✦ {p.match}% Match
                       </span>
@@ -2068,7 +2093,7 @@ export default function HomePage({
             </button>
           </div>
 
-          {showCompare && (
+          {showCompare && plans.length > 0 && (
             <div className="mt-6 surface-card rounded-3xl overflow-x-auto p-5 animate-fade-up">
               <table className="w-full text-xs sm:text-sm text-left">
                 <thead>
@@ -2077,10 +2102,14 @@ export default function HomePage({
                     style={{ borderColor: 'var(--border-soft)' }}
                   >
                     <th className="py-2.5">Feature</th>
-                    <th className="py-2.5">Free</th>
-                    <th className="py-2.5">Silver</th>
-                    <th className="py-2.5 text-amber-500">Gold</th>
-                    <th className="py-2.5">Premium</th>
+                    {plans.map((pl) => (
+                      <th
+                        key={pl.id}
+                        className={`py-2.5 ${pl.highlight ? 'text-amber-500' : ''}`}
+                      >
+                        {pl.name}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody
@@ -2089,24 +2118,33 @@ export default function HomePage({
                 >
                   <tr>
                     <td className="py-2.5 font-medium">Daily Interests</td>
-                    <td>5/day</td>
-                    <td>30/day</td>
-                    <td>Unlimited</td>
-                    <td>Unlimited</td>
+                    {plans.map((pl) => (
+                      <td key={pl.id}>{pl.limits?.dailyInterests ?? '—'}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 font-medium">Direct Chat</td>
+                    {plans.map((pl) => (
+                      <td key={pl.id}>{pl.limits?.directChat ? 'Included' : '—'}</td>
+                    ))}
                   </tr>
                   <tr>
                     <td className="py-2.5 font-medium">Verified Contacts</td>
-                    <td>—</td>
-                    <td>15</td>
-                    <td>Unlimited</td>
-                    <td>Unlimited</td>
+                    {plans.map((pl) => (
+                      <td key={pl.id}>{pl.limits?.viewContacts ? 'Included' : '—'}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 font-medium">Profile Boost</td>
+                    {plans.map((pl) => (
+                      <td key={pl.id}>{pl.limits?.profileBoost || 'Standard'}</td>
+                    ))}
                   </tr>
                   <tr>
                     <td className="py-2.5 font-medium">Relationship Manager</td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>Dedicated</td>
+                    {plans.map((pl) => (
+                      <td key={pl.id}>{pl.limits?.dedicatedAdvisor ? 'Dedicated' : '—'}</td>
+                    ))}
                   </tr>
                 </tbody>
               </table>

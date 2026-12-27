@@ -28,7 +28,11 @@ import {
   MoreVertical,
   Ban,
 } from 'lucide-react';
-import { normalizeProfile } from '../hooks/useLaventraData';
+import {
+  normalizeProfile,
+  usePhotoRequestsQuery,
+  useRespondPhotoAccessMutation,
+} from '../hooks/useLaventraData';
 import { getSocket } from '../api/socket';
 import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
 import { useLanguage } from '../context/LanguageContext';
@@ -55,6 +59,8 @@ export function MatchesPage({
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const dragStartRef = useRef(null);
+  const { data: photoRequests = [] } = usePhotoRequestsQuery();
+  const respondPhotoMutation = useRespondPhotoAccessMutation();
 
   const seenMutualIds = new Set();
   const mutualList = (interests.mutual || [])
@@ -156,6 +162,79 @@ export function MatchesPage({
 
   return (
     <div className="space-y-6 animate-fade-up">
+      {photoRequests.length > 0 && (
+        <div className="space-y-3">
+          <div>
+            <h2 className="font-serif-brand text-2xl font-bold">
+              Photo Access Requests ({photoRequests.length})
+            </h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              Members requesting permission to view your private photos
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            {photoRequests.map((reqItem) => {
+              const rp = normalizeProfile(reqItem.profile || {});
+              return (
+                <div
+                  key={reqItem.requesterUserId}
+                  className="surface-card rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div
+                    className="flex items-center gap-3.5 min-w-0 cursor-pointer"
+                    onClick={() => rp.id && onOpenDetail(rp.id)}
+                  >
+                    <ProfileImage
+                      src={rp.photo}
+                      alt={rp.name}
+                      className="w-14 h-14 rounded-2xl object-cover object-top shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-serif-brand font-bold text-base truncate">
+                        {rp.name}{rp.age ? `, ${rp.age}` : ''}
+                      </div>
+                      <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+                        {[rp.profession, rp.city].filter(Boolean).join(' · ') || 'Member'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      disabled={respondPhotoMutation.isPending}
+                      onClick={() =>
+                        respondPhotoMutation.mutate({
+                          requesterUserId: reqItem.requesterUserId,
+                          action: 'approve',
+                        })
+                      }
+                      className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl btn-primary text-xs font-semibold flex items-center gap-1"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={respondPhotoMutation.isPending}
+                      onClick={() =>
+                        respondPhotoMutation.mutate({
+                          requesterUserId: reqItem.requesterUserId,
+                          action: 'decline',
+                        })
+                      }
+                      className="flex-1 sm:flex-initial justify-center px-3 py-2 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {receivedList.length > 0 && (
         <div className="space-y-3">
           <div>
@@ -461,9 +540,11 @@ export function MatchesPage({
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold badge-match">
                         ✦ {activeSwipeProfile.match}% Match
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
-                        <BadgeCheck className="w-3 h-3" /> Verified
-                      </span>
+                      {activeSwipeProfile.verified && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
+                          <BadgeCheck className="w-3 h-3" /> Verified
+                        </span>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -594,9 +675,16 @@ export function MatchesPage({
                     <span className="font-serif-brand font-bold text-base truncate">
                       {p.name}, {p.age}
                     </span>
-                    <span className="w-4 h-4 rounded-full bg-amber-400 text-[#1E1018] inline-flex items-center justify-center shrink-0">
-                      <BadgeCheck className="w-3 h-3" />
-                    </span>
+                    {p.photosLocked && (
+                  <span className="absolute bottom-11 left-3 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Private Photos
+                  </span>
+                )}
+                {p.verified && (
+                      <span className="w-4 h-4 rounded-full bg-amber-400 text-[#1E1018] inline-flex items-center justify-center shrink-0">
+                        <BadgeCheck className="w-3 h-3" />
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
                     {p.profession || 'Professional'} · {p.city || 'India'}
@@ -644,9 +732,16 @@ export function MatchesPage({
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-match">
                       {p.match}% Match
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-verified">
-                      Verified
-                    </span>
+                    {p.photosLocked && (
+                  <span className="absolute bottom-11 left-3 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Private Photos
+                  </span>
+                )}
+                {p.verified && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold badge-verified">
+                        Verified
+                      </span>
+                    )}
                   </div>
                   <h2 className="font-serif-brand text-xl font-bold truncate">
                     {p.name}, {p.age}
@@ -740,7 +835,7 @@ export function LikedPage({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
-  const rawLiked = shortlist.length ? shortlist : profiles.filter((p) => p.liked);
+  const rawLiked = Array.isArray(shortlist) ? shortlist : profiles.filter((p) => p.liked);
   const activeSource = activeTab === 'who-liked-me' ? whoLikedMe : rawLiked;
   const q = searchQuery.trim().toLowerCase();
   const likedList = q
@@ -820,9 +915,16 @@ export function LikedPage({
                 >
                   <Heart className="w-4 h-4 fill-pink-600 text-pink-600" />
                 </button>
-                <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
-                  <BadgeCheck className="w-3.5 h-3.5" /> Verified
-                </span>
+                {p.photosLocked && (
+                  <span className="absolute bottom-11 left-3 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Private Photos
+                  </span>
+                )}
+                {p.verified && (
+                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified flex items-center gap-1">
+                    <BadgeCheck className="w-3.5 h-3.5" /> Verified
+                  </span>
+                )}
                 <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold badge-match">
                   ✦ {p.match}% Match
                 </span>
@@ -1879,6 +1981,10 @@ export function ProfilePage({
                 ) : user?.verificationStatus === 'pending' ? (
                   <span className="px-2.5 py-0.5 rounded-full surface-subtle text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
                     Verification Pending
+                  </span>
+                ) : user?.verificationStatus === 'rejected' ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 text-[11px] font-semibold">
+                    Verification Rejected
                   </span>
                 ) : null}
               </div>

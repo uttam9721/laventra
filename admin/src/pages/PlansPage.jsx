@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Pencil, Eye, EyeOff, Trash2, Power } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import PageLoader from '../components/PageLoader';
 import { adminApi } from '../api/adminApi';
@@ -205,23 +206,26 @@ export default function PlansPage() {
                   <button
                     type="button"
                     onClick={() => openEdit(plan)}
-                    className="h-9 rounded-[10px] bg-white border border-[#eedde4] hover:border-[#b51e5e] text-[12px] font-semibold text-[#2a0f1e] transition cursor-pointer"
+                    className="h-9 rounded-[10px] bg-white border border-[#eedde4] hover:border-[#b51e5e] text-[12px] font-semibold text-[#2a0f1e] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    Edit
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleToggleHidePlan(plan)}
-                    className="h-9 rounded-[10px] bg-[#fcf8fa] border border-[#eedde4] hover:border-[#b51e5e] text-[12px] font-semibold text-[#6b5963] transition cursor-pointer"
+                    className="h-9 rounded-[10px] bg-[#fcf8fa] border border-[#eedde4] hover:border-[#b51e5e] text-[12px] font-semibold text-[#6b5963] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    {plan.hidden ? 'Show' : 'Hide'}
+                    {plan.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    <span>{plan.hidden ? 'Show' : 'Hide'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeletePlan(plan)}
-                    className="h-9 rounded-[10px] bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[12px] font-semibold text-rose-700 transition cursor-pointer"
+                    className="h-9 rounded-[10px] bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[12px] font-semibold text-rose-700 inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    Delete
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>
@@ -270,21 +274,25 @@ export default function PlansPage() {
                       {c.status}
                     </span>
                   </td>
-                  <td className="py-4 px-5 text-right space-x-3">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleCoupon(c)}
-                      className="text-[12.5px] font-medium text-[#b51e5e] hover:underline cursor-pointer"
-                    >
-                      {c.status === 'Active' ? 'Deactivate' : 'Activate'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCoupon(c.code)}
-                      className="text-[12.5px] font-medium text-[#6b5963] hover:text-red-600 cursor-pointer"
-                    >
-                      Delete
-                    </button>
+                  <td className="py-4 px-5 text-right">
+                    <div className="inline-flex items-center justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCoupon(c)}
+                        className="text-[12.5px] font-medium text-[#b51e5e] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        <span>{c.status === 'Active' ? 'Deactivate' : 'Activate'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCoupon(c.code)}
+                        className="text-[12.5px] font-medium text-[#6b5963] hover:text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

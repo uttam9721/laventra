@@ -1,10 +1,15 @@
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
+const Notification = require('../models/Notification.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const User = require('../models/User.model');
-const { serializeCandidate } = require('../services/match.service');
+const {
+  loadPrivacyContext,
+  getCandidateSerializationOptions,
+  serializeCandidate,
+} = require('../services/match.service');
 
 const escapeRegex = (value) => String(value).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -22,7 +27,6 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
 
   const excludedIdSet = new Set([
     ...excluded.map((e) => String(e.profileId)),
-    ...shortlistedRows.map((s) => String(s.profileId)),
     ...sentInterestRows.map((i) => String(i.profileId)),
   ]);
   const excludedIds = Array.from(excludedIdSet);
@@ -36,6 +40,7 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   const candidates = await Profile.find({
     _id: { $nin: excludedIds },
     userId: { $nin: [req.user._id, ...hiddenUserIds] },
+    isDemoSeed: { $ne: true },
     gender: targetGender,
     onboardingCompleted: true,
   });
@@ -43,9 +48,15 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   const userCity = String(userProfile?.city || '').trim().toLowerCase();
   const userState = String(userProfile?.state || '').trim().toLowerCase();
 
+  const privacyCtx = await loadPrivacyContext(candidates, req.user);
+
   const items = candidates
     .map((doc) => {
-      const serialized = serializeCandidate(doc, userProfile);
+      const serialized = serializeCandidate(
+        doc,
+        userProfile,
+        getCandidateSerializationOptions(doc, privacyCtx),
+      );
       const isLiked = shortlistedSet.has(serialized.id);
       const candCity = String(serialized.city || '').trim().toLowerCase();
       const candState = String(serialized.state || '').trim().toLowerCase();
@@ -113,6 +124,7 @@ const searchProfiles = asyncHandler(async (req, res) => {
   const filter = {
     _id: { $nin: blockedIds },
     userId: { $nin: [req.user._id, ...hiddenUserIds] },
+    isDemoSeed: { $ne: true },
     gender: targetGender,
     onboardingCompleted: true,
   };
@@ -164,9 +176,14 @@ const searchProfiles = asyncHandler(async (req, res) => {
     Shortlist.find({ userId: req.user._id }).select('profileId'),
   ]);
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
+  const privacyCtx = await loadPrivacyContext(docs, req.user);
   const items = docs
     .map((doc) => {
-      const serialized = serializeCandidate(doc, userProfile);
+      const serialized = serializeCandidate(
+        doc,
+        userProfile,
+        getCandidateSerializationOptions(doc, privacyCtx),
+      );
       const isLiked = shortlistedSet.has(serialized.id);
       return { ...serialized, liked: isLiked, isShortlisted: isLiked };
     })
@@ -194,17 +211,22 @@ const searchProfiles = asyncHandler(async (req, res) => {
 const getProfileById = asyncHandler(async (req, res) => {
   const userProfile = await Profile.findOne({ userId: req.user._id });
   const doc = await Profile.findById(req.params.id);
-  if (!doc) {
+  if (!doc || doc.isDemoSeed) {
     throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Candidate profile not found');
   }
   if (doc.userId && String(doc.userId) !== String(req.user._id)) {
     const hidden = await User.exists({ _id: doc.userId, 'privacy.profileVisible': false });
     if (hidden) throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Candidate profile not found');
   }
-  const isShortlisted = Boolean(
-    await Shortlist.exists({ userId: req.user._id, profileId: doc._id }),
+  const [isShortlisted, privacyCtx] = await Promise.all([
+    Shortlist.exists({ userId: req.user._id, profileId: doc._id }),
+    loadPrivacyContext([doc], req.user),
+  ]);
+  const serialized = serializeCandidate(
+    doc,
+    userProfile,
+    getCandidateSerializationOptions(doc, privacyCtx),
   );
-  const serialized = serializeCandidate(doc, userProfile);
   res.status(200).json({
     success: true,
     data: { ...serialized, liked: isShortlisted, isShortlisted },
@@ -218,9 +240,13 @@ const getShortlist = asyncHandler(async (req, res) => {
     .populate('profileId')
     .sort({ createdAt: -1 });
 
-  const items = rows
-    .filter((r) => r.profileId)
-    .map((r) => serializeCandidate(r.profileId, userProfile));
+  const validDocs = rows.filter((r) => r.profileId && !r.profileId.isDemoSeed).map((r) => r.profileId);
+  const privacyCtx = await loadPrivacyContext(validDocs, req.user);
+  const items = validDocs.map((doc) => ({
+    ...serializeCandidate(doc, userProfile, getCandidateSerializationOptions(doc, privacyCtx)),
+    liked: true,
+    isShortlisted: true,
+  }));
 
   res.status(200).json({
     success: true,
@@ -297,9 +323,11 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
 
   const likerProfiles = await Profile.find({
     userId: { $in: likerUserIds },
+    isDemoSeed: { $ne: true },
     onboardingCompleted: true,
   });
 
+  const privacyCtx = await loadPrivacyContext(likerProfiles, req.user);
   const profileByUserId = new Map(
     likerProfiles.map((doc) => [String(doc.userId), doc]),
   );
@@ -316,7 +344,11 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
     if (excludedProfileSet.has(pid) || seenProfileIds.has(pid)) continue;
     seenProfileIds.add(pid);
 
-    const serialized = serializeCandidate(doc, userProfile);
+    const serialized = serializeCandidate(
+      doc,
+      userProfile,
+      getCandidateSerializationOptions(doc, privacyCtx),
+    );
     const likedBack = myShortlistSet.has(pid);
     const intDoc = interestByUser.get(uid);
     const interestStatus = intDoc
@@ -465,14 +497,20 @@ const getMutualMatches = asyncHandler(async (req, res) => {
     status: 'accepted',
   }).populate('profileId');
 
+  const validDocs = accepted
+    .filter((row) => row.profileId && !row.profileId.isDemoSeed)
+    .map((row) => row.profileId);
+  const privacyCtx = await loadPrivacyContext(validDocs, req.user, true);
+
   const seen = new Set();
   const items = [];
-  for (const row of accepted) {
-    if (!row.profileId) continue;
-    const pid = String(row.profileId._id);
+  for (const doc of validDocs) {
+    const pid = String(doc._id);
     if (seen.has(pid)) continue;
     seen.add(pid);
-    items.push(serializeCandidate(row.profileId, userProfile));
+    items.push(
+      serializeCandidate(doc, userProfile, getCandidateSerializationOptions(doc, privacyCtx)),
+    );
   }
 
   res.status(200).json({
@@ -490,7 +528,7 @@ const getBlockedProfiles = asyncHandler(async (req, res) => {
   }).populate('profileId');
 
   const items = rows
-    .filter((r) => r.profileId)
+    .filter((r) => r.profileId && !r.profileId.isDemoSeed)
     .map((r) => serializeCandidate(r.profileId, userProfile));
 
   res.status(200).json({
@@ -510,7 +548,7 @@ const getReportedProfiles = asyncHandler(async (req, res) => {
     .populate('profileId');
 
   const items = rows
-    .filter((r) => r.profileId)
+    .filter((r) => r.profileId && !r.profileId.isDemoSeed)
     .map((r) => ({
       ...serializeCandidate(r.profileId, userProfile),
       reportReason: r.reason || 'Reported',
@@ -538,6 +576,164 @@ const unblockProfile = asyncHandler(async (req, res) => {
   });
 });
 
+const requestPhotoAccess = asyncHandler(async (req, res) => {
+  const [target, myProfile] = await Promise.all([
+    Profile.findById(req.params.id),
+    Profile.findOne({ userId: req.user._id }),
+  ]);
+  if (!target || target.isDemoSeed) {
+    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Candidate profile not found');
+  }
+  if (target.userId && String(target.userId) === String(req.user._id)) {
+    throw new ApiError(400, 'BAD_REQUEST', 'Cannot request photo access on your own profile');
+  }
+
+  const existing = (target.photoAccess || []).find(
+    (entry) => String(entry.userId) === String(req.user._id),
+  );
+  if (existing) {
+    if (existing.status === 'approved') {
+      return res.status(200).json({
+        success: true,
+        data: { status: 'approved', profileId: String(target._id) },
+        message: 'Photo access already approved',
+        timestamp: new Date().toISOString(),
+      });
+    }
+    if (existing.status === 'pending') {
+      return res.status(200).json({
+        success: true,
+        data: { status: 'pending', profileId: String(target._id) },
+        message: 'Photo access request already sent',
+        timestamp: new Date().toISOString(),
+      });
+    }
+    existing.status = 'pending';
+    existing.requestedAt = new Date();
+  } else {
+    target.photoAccess = target.photoAccess || [];
+    target.photoAccess.push({
+      userId: req.user._id,
+      status: 'pending',
+      requestedAt: new Date(),
+    });
+  }
+
+  await target.save();
+
+  if (target.userId && myProfile) {
+    await Notification.create({
+      userId: target.userId,
+      type: 'photo_request',
+      title: 'Photo Access Request',
+      body: `${myProfile.fullName || 'A Laventra member'} requested access to view your private photos.`,
+      profileId: myProfile._id,
+      read: false,
+    }).catch(() => {});
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user:${String(target.userId)}`).emit('profile:updated', {
+        type: 'photo-request',
+        profileId: String(myProfile._id),
+      });
+    }
+  }
+
+  res.status(201).json({
+    success: true,
+    data: { status: 'pending', profileId: String(target._id) },
+    message: 'Photo access request sent!',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getPhotoRequests = asyncHandler(async (req, res) => {
+  const myProfile = await Profile.findOne({ userId: req.user._id }).lean();
+  if (!myProfile) {
+    return res.status(200).json({ success: true, data: [], timestamp: new Date().toISOString() });
+  }
+  const pendingEntries = (myProfile.photoAccess || []).filter((e) => e.status === 'pending');
+  if (!pendingEntries.length) {
+    return res.status(200).json({ success: true, data: [], timestamp: new Date().toISOString() });
+  }
+
+  const requesterUserIds = pendingEntries.map((e) => e.userId);
+  const requesterProfiles = await Profile.find({
+    userId: { $in: requesterUserIds },
+    isDemoSeed: { $ne: true },
+  });
+  const privacyCtx = await loadPrivacyContext(requesterProfiles, req.user);
+  const profileByUid = new Map(requesterProfiles.map((p) => [String(p.userId), p]));
+
+  const items = pendingEntries
+    .map((entry) => {
+      const p = profileByUid.get(String(entry.userId));
+      if (!p) return null;
+      return {
+        requesterUserId: String(entry.userId),
+        requestedAt: entry.requestedAt,
+        profile: serializeCandidate(p, myProfile, getCandidateSerializationOptions(p, privacyCtx)),
+      };
+    })
+    .filter(Boolean);
+
+  res.status(200).json({
+    success: true,
+    data: items,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const respondPhotoAccess = asyncHandler(async (req, res) => {
+  const { requesterUserId, action } = req.body || {};
+  if (!requesterUserId || !['approve', 'decline'].includes(action)) {
+    throw new ApiError(400, 'BAD_REQUEST', 'requesterUserId and action (approve/decline) are required');
+  }
+
+  const myProfile = await Profile.findOne({ userId: req.user._id });
+  if (!myProfile) {
+    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  }
+
+  const entry = (myProfile.photoAccess || []).find(
+    (item) => String(item.userId) === String(requesterUserId),
+  );
+  if (!entry) {
+    throw new ApiError(404, 'REQUEST_NOT_FOUND', 'Photo request not found');
+  }
+
+  entry.status = action === 'approve' ? 'approved' : 'declined';
+  await myProfile.save();
+
+  if (action === 'approve') {
+    await Notification.create({
+      userId: requesterUserId,
+      type: 'photo_request',
+      title: 'Photo Access Approved!',
+      body: `${myProfile.fullName || 'A member'} approved your request to view their photos.`,
+      profileId: myProfile._id,
+      read: false,
+    }).catch(() => {});
+  }
+
+  const io = req.app.get('io');
+  if (io) {
+    io.to(`user:${String(requesterUserId)}`).emit('profile:updated', {
+      type: 'photo-access-updated',
+      profileId: String(myProfile._id),
+      status: entry.status,
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: { requesterUserId: String(requesterUserId), status: entry.status },
+    message: action === 'approve' ? 'Photo access approved' : 'Photo access declined',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   getDiscoverFeed,
   searchProfiles,
@@ -553,4 +749,7 @@ module.exports = {
   unblockProfile,
   reportProfile,
   getProfileById,
+  requestPhotoAccess,
+  getPhotoRequests,
+  respondPhotoAccess,
 };

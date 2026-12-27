@@ -10,7 +10,6 @@ import {
   subscriptionsApi,
 } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { IMG_PINK } from '../data/laventraData';
 
 export function normalizeProfile(p = {}) {
   const id = p.id || p._id || p.profileId || '';
@@ -22,40 +21,48 @@ export function normalizeProfile(p = {}) {
         : p.photos[0]?.url
       : null) ||
     p.avatar ||
-    IMG_PINK;
+    '';
 
   return {
     ...p,
     id,
     name: p.name || p.fullName || 'Member',
-    age: p.age || 25,
-    city: p.city || p.location?.city || 'India',
+    age: p.age || '',
+    city: p.city || p.location?.city || '',
     state: p.state || p.location?.state || '',
-    height: p.height || "5'5\"",
-    profession: p.profession || p.occupation || 'Professional',
+    height: p.height || '—',
+    profession: p.profession || p.occupation || 'Member',
     org: p.org || p.organization || p.companyOrUnit || p.company || '—',
-    education: p.education || p.highestQualification || 'Graduate',
+    education: p.education || p.highestQualification || '—',
     income: p.income || p.annualIncome || '—',
-    religion: p.religion || 'Hindu',
+    religion: p.religion || '—',
     community: p.community || p.caste || '—',
-    motherTongue: p.motherTongue || 'Hindi',
-    manglik: p.manglik || 'No',
+    motherTongue: p.motherTongue || '—',
+    manglik: p.manglik || '—',
     maritalStatus: p.maritalStatus || 'Never married',
     profileFor: p.profileFor || p.profileCreatedFor || p.createdFor || 'Self',
-    familyType: p.familyType || 'Nuclear',
-    familyStatus: p.familyStatus || 'Middle Class',
+    familyType: p.familyType || '—',
+    familyStatus: p.familyStatus || '—',
     siblings: p.siblings || '—',
-    diet: p.diet || 'Vegetarian',
-    smoking: p.smoking || 'No',
-    drinking: p.drinking || 'No',
+    diet: p.diet || '—',
+    smoking: p.smoking || '—',
+    drinking: p.drinking || '—',
     hobbies: Array.isArray(p.hobbies)
       ? p.hobbies.join(', ')
-      : p.hobbies || 'Reading, Music',
-    bio: p.bio || p.about || p.aboutMe || 'Verified Laventra member.',
-    match: p.match ?? p.matchScore ?? p.matchPercentage ?? 85,
+      : p.hobbies || '',
+    bio: p.bio || p.about || p.aboutMe || '',
+    match: p.match ?? p.matchScore ?? p.matchPercentage ?? 0,
+    verified: Boolean(p.verified === true || p.verificationStatus === 'verified'),
+    verificationStatus: p.verificationStatus || (p.verified ? 'verified' : 'unverified'),
     online: Boolean(p.online ?? p.isOnline),
     lastActive: p.lastActive || (p.online ? 'Online now' : 'Recently active'),
     photo: rawPhoto,
+    photosLocked: Boolean(p.photosLocked),
+    photoPrivacy: p.photoPrivacy || 'everyone',
+    photoRequestStatus: p.photoRequestStatus || 'none',
+    hidePhoneNumber: p.hidePhoneNumber ?? true,
+    phoneVisible: Boolean(p.phoneVisible),
+    phone: p.phone || '',
     liked: Boolean(p.liked ?? p.isShortlisted),
     status: p.status || p.interestStatus || 'none',
   };
@@ -81,9 +88,11 @@ export function useProfilesQuery() {
     if (!socket) return;
     const onProfileUpdated = () => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: ['shortlist'] });
       queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       queryClient.invalidateQueries({ queryKey: ['interests'] });
+      queryClient.invalidateQueries({ queryKey: ['photoRequests'] });
     };
     const onShortlistReceived = () => {
       queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
@@ -400,27 +409,147 @@ export function useToggleLikeMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id) => matchesApi.toggleShortlist(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ['profiles'] });
-      const previous = queryClient.getQueryData(['profiles']);
-      queryClient.setQueryData(['profiles'], (old) =>
+    onMutate: async (rawId) => {
+      const targetId = String(rawId);
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['profiles'] }),
+        queryClient.cancelQueries({ queryKey: ['profile', targetId] }),
+        queryClient.cancelQueries({ queryKey: ['shortlist'] }),
+        queryClient.cancelQueries({ queryKey: ['who-liked-me'] }),
+      ]);
+
+      const previousProfiles = queryClient.getQueriesData({ queryKey: ['profiles'] });
+      const previousDetail = queryClient.getQueryData(['profile', targetId]);
+      const previousShortlist = queryClient.getQueryData(['shortlist']);
+      const previousWhoLiked = queryClient.getQueryData(['who-liked-me']);
+
+      let currentLiked = Boolean(previousDetail?.liked);
+      if (!previousDetail) {
+        const flatMatch = (queryClient.getQueryData(['profiles']) || []).find(
+          (p) => String(p.id) === targetId,
+        );
+        const shortlistMatch = (previousShortlist || []).find(
+          (p) => String(p.id) === targetId,
+        );
+        currentLiked = Boolean(flatMatch?.liked ?? shortlistMatch);
+      }
+      const nextLiked = !currentLiked;
+
+      let candidateProfile = previousDetail || null;
+      queryClient.setQueriesData({ queryKey: ['profiles'] }, (old) => {
+        if (Array.isArray(old)) {
+          return old.map((p) => {
+            if (String(p.id) !== targetId) return p;
+            candidateProfile = candidateProfile || p;
+            return { ...p, liked: nextLiked, isShortlisted: nextLiked };
+          });
+        }
+        if (old && Array.isArray(old.pages)) {
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              profiles: (page.profiles || []).map((p) => {
+                if (String(p.id) !== targetId) return p;
+                candidateProfile = candidateProfile || p;
+                return { ...p, liked: nextLiked, isShortlisted: nextLiked };
+              }),
+            })),
+          };
+        }
+        return old;
+      });
+
+      queryClient.setQueryData(['profile', targetId], (old) =>
+        old ? { ...old, liked: nextLiked, isShortlisted: nextLiked } : old,
+      );
+
+      queryClient.setQueryData(['who-liked-me'], (old) =>
         Array.isArray(old)
-          ? old.map((p) => (p.id === id ? { ...p, liked: !p.liked } : p))
+          ? old.map((p) =>
+              String(p.id) === targetId
+                ? { ...p, liked: nextLiked, isShortlisted: nextLiked, isMutualLike: nextLiked }
+                : p,
+            )
           : old,
       );
-      return { previous };
+
+      queryClient.setQueryData(['shortlist'], (old) => {
+        const list = Array.isArray(old) ? old : [];
+        if (!nextLiked) {
+          return list.filter((p) => String(p.id) !== targetId);
+        }
+        if (list.some((p) => String(p.id) === targetId)) return list;
+        return candidateProfile
+          ? [{ ...candidateProfile, liked: true, isShortlisted: true }, ...list]
+          : list;
+      });
+
+      return {
+        targetId,
+        previousProfiles,
+        previousDetail,
+        previousShortlist,
+        previousWhoLiked,
+      };
     },
     onError: (_err, _id, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(['profiles'], context.previous);
+      if (!context) return;
+      context.previousProfiles?.forEach(([key, data]) => {
+        queryClient.setQueryData(key, data);
+      });
+      if (context.previousDetail !== undefined) {
+        queryClient.setQueryData(['profile', context.targetId], context.previousDetail);
+      }
+      if (context.previousShortlist !== undefined) {
+        queryClient.setQueryData(['shortlist'], context.previousShortlist);
+      }
+      if (context.previousWhoLiked !== undefined) {
+        queryClient.setQueryData(['who-liked-me'], context.previousWhoLiked);
       }
     },
-    onSuccess: (data) => {
+    onSuccess: (data, rawId) => {
+      const targetId = String(rawId);
+      const serverShortlisted = data?.data?.shortlisted;
+      if (typeof serverShortlisted === 'boolean') {
+        queryClient.setQueriesData({ queryKey: ['profiles'] }, (old) => {
+          if (Array.isArray(old)) {
+            return old.map((p) =>
+              String(p.id) === targetId
+                ? { ...p, liked: serverShortlisted, isShortlisted: serverShortlisted }
+                : p,
+            );
+          }
+          if (old && Array.isArray(old.pages)) {
+            return {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                profiles: (page.profiles || []).map((p) =>
+                  String(p.id) === targetId
+                    ? { ...p, liked: serverShortlisted, isShortlisted: serverShortlisted }
+                    : p,
+                ),
+              })),
+            };
+          }
+          return old;
+        });
+        queryClient.setQueryData(['profile', targetId], (old) =>
+          old ? { ...old, liked: serverShortlisted, isShortlisted: serverShortlisted } : old,
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['profile', targetId] });
       queryClient.invalidateQueries({ queryKey: ['shortlist'] });
       queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
       if (onSuccessToast) {
-        onSuccessToast(data?.message || 'Updated liked profiles', 'heart');
+        onSuccessToast(
+          serverShortlisted === false
+            ? 'Removed from Liked profiles'
+            : data?.message || 'Added to Liked profiles',
+          'heart',
+        );
       }
     },
   });
@@ -750,6 +879,108 @@ export function useReportProfileMutation(onSuccessToast) {
     mutationFn: ({ id, reason }) => matchesApi.report(id, reason),
     onSuccess: () => {
       onSuccessToast?.('Report submitted. Our safety team will review it.', 'flag');
+    },
+  });
+}
+
+export function useUpdateSettingsMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings) => profilesApi.updateSettings(settings),
+    onSuccess: (res, variables) => {
+      const updated = res?.data || variables || {};
+      queryClient.setQueryData(['user'], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          ...(updated.privacy ? { privacy: { ...(old.privacy || {}), ...updated.privacy } } : {}),
+          ...(updated.notificationPrefs
+            ? { notificationPrefs: { ...(old.notificationPrefs || {}), ...updated.notificationPrefs } }
+            : {}),
+          ...(updated.themePreference ? { themePreference: updated.themePreference } : {}),
+        };
+      });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      if (onSuccessToast) {
+        onSuccessToast('Settings updated', 'check-circle-2');
+      }
+    },
+  });
+}
+
+export function useBlockedProfilesQuery() {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['blockedProfiles'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const res = await matchesApi.getBlocked();
+      const list = extractArray(res, ['profiles', 'items']);
+      return list.map(normalizeProfile);
+    },
+  });
+}
+
+export function useUnblockProfileMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => matchesApi.unblock(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['blockedProfiles'] });
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      onSuccessToast?.('Profile unblocked', 'check-circle-2');
+    },
+  });
+}
+
+export function useDeleteAccountMutation() {
+  return useMutation({
+    mutationFn: () => profilesApi.deleteMe(),
+  });
+}
+
+export function useRequestPhotoAccessMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (profileId) => matchesApi.requestPhotoAccess(profileId),
+    onSuccess: (res, profileId) => {
+      const status = res?.data?.status || 'pending';
+      queryClient.setQueryData(['profile', String(profileId)], (old) =>
+        old
+          ? {
+              ...old,
+              photoRequestStatus: status,
+              ...(status === 'approved' ? { photosLocked: false } : {}),
+            }
+          : old,
+      );
+      queryClient.invalidateQueries({ queryKey: ['profile', String(profileId)] });
+      onSuccessToast?.(res?.message || 'Photo access request sent!', 'image');
+    },
+  });
+}
+
+export function usePhotoRequestsQuery() {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['photoRequests'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const res = await matchesApi.getPhotoRequests();
+      return extractArray(res, ['requests', 'items']);
+    },
+  });
+}
+
+export function useRespondPhotoAccessMutation(onSuccessToast) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requesterUserId, action }) =>
+      matchesApi.respondPhotoAccess(requesterUserId, action),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['photoRequests'] });
+      onSuccessToast?.(res?.message || 'Photo access updated', 'check-circle-2');
     },
   });
 }

@@ -7,7 +7,7 @@ const FAMILY_TYPES = ['Joint', 'Nuclear'];
 const FAMILY_STATUSES = ['Middle Class', 'Upper Middle', 'Affluent'];
 const DIET_OPTIONS = ['Vegetarian', 'Non-Vegetarian', 'Eggetarian', 'Jain'];
 const HABIT_OPTIONS = ['No', 'Occasionally', 'Yes'];
-const VERIFICATION_STATUSES = ['unverified', 'pending', 'verified'];
+const VERIFICATION_STATUSES = ['unverified', 'pending', 'verified', 'rejected'];
 const INTEREST_STATUSES = ['pending', 'accepted', 'declined'];
 const MEMBERSHIP_TIERS = ['free', 'silver', 'gold', 'premium'];
 const NOTIFICATION_TYPES = [
@@ -16,6 +16,7 @@ const NOTIFICATION_TYPES = [
   'new_message',
   'profile_view',
   'verification_update',
+  'photo_request',
 ];
 
 module.exports = {

@@ -8,7 +8,13 @@ const Payment = require('../models/Payment.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const User = require('../models/User.model');
-const { calculateAgeFromDob, heightToInches } = require('../services/match.service');
+const {
+  calculateAgeFromDob,
+  heightToInches,
+  loadPrivacyContext,
+  getCandidateSerializationOptions,
+  serializeCandidate,
+} = require('../services/match.service');
 
 const getMyProfile = asyncHandler(async (req, res) => {
   let profile = await Profile.findOne({ userId: req.user._id });
@@ -100,7 +106,8 @@ const requestVerification = asyncHandler(async (req, res) => {
   if (io && profile) {
     io.emit('profile:updated', {
       profileId: String(profile._id),
-      verified: true,
+      verificationStatus: profile.verificationStatus,
+      verified: profile.verificationStatus === 'verified',
       updatedAt: new Date().toISOString(),
     });
   }
@@ -134,6 +141,14 @@ const updateSettings = asyncHandler(async (req, res) => {
     { $set: update },
     { new: true },
   );
+
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('profile:updated', {
+      userId: String(req.user._id),
+      updatedAt: new Date().toISOString(),
+    });
+  }
 
   res.status(200).json({
     success: true,
@@ -181,6 +196,43 @@ const recordProfileView = asyncHandler(async (req, res) => {
     { $set: { updatedAt: new Date() } },
     { upsert: true, new: true },
   );
+
+  const [targetProfile, viewerProfile] = await Promise.all([
+    Profile.findById(req.params.id).select('userId isDemoSeed').lean(),
+    Profile.findOne({ userId: req.user._id }).select('_id fullName').lean(),
+  ]);
+
+  if (
+    targetProfile &&
+    !targetProfile.isDemoSeed &&
+    targetProfile.userId &&
+    String(targetProfile.userId) !== String(req.user._id) &&
+    viewerProfile
+  ) {
+    const targetOwner = await User.findById(targetProfile.userId)
+      .select('notificationPrefs')
+      .lean();
+    if (targetOwner?.notificationPrefs?.profileViews !== false) {
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const recentNotif = await Notification.exists({
+        userId: targetProfile.userId,
+        type: 'profile_view',
+        profileId: viewerProfile._id,
+        createdAt: { $gte: oneDayAgo },
+      });
+      if (!recentNotif) {
+        await Notification.create({
+          userId: targetProfile.userId,
+          type: 'profile_view',
+          title: 'Profile Viewed',
+          body: `${viewerProfile.fullName || 'A Laventra member'} viewed your profile.`,
+          profileId: viewerProfile._id,
+          read: false,
+        }).catch(() => {});
+      }
+    }
+  }
+
   res.status(200).json({
     success: true,
     data: { viewed: true, profileId: req.params.id },
@@ -198,7 +250,8 @@ const getProfileViews = asyncHandler(async (req, res) => {
     .limit(50);
 
   const viewerUserIds = views.map((v) => v.viewerUserId);
-  const viewerProfiles = await Profile.find({ userId: { $in: viewerUserIds } });
+  const viewerProfiles = await Profile.find({ userId: { $in: viewerUserIds }, isDemoSeed: { $ne: true } });
+  const privacyCtx = await loadPrivacyContext(viewerProfiles, req.user);
   const profileMap = new Map(viewerProfiles.map((p) => [String(p.userId), p]));
 
   const items = views
@@ -206,15 +259,7 @@ const getProfileViews = asyncHandler(async (req, res) => {
       const profile = profileMap.get(String(view.viewerUserId));
       if (!profile) return null;
       return {
-        id: String(profile._id),
-        name: profile.fullName,
-        age: profile.age,
-        city: profile.city,
-        state: profile.state || '',
-        profession: profile.profession,
-        education: profile.education,
-        photos: profile.photos || [],
-        verified: profile.verificationStatus === 'verified',
+        ...serializeCandidate(profile, myProfile, getCandidateSerializationOptions(profile, privacyCtx)),
         viewedAt: view.updatedAt.toISOString(),
       };
     })

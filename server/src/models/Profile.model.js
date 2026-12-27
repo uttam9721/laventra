@@ -105,6 +105,13 @@ const profileSchema = new mongoose.Schema(
     partnerEducation: { type: String, default: 'Graduate' },
     partnerSummary: { type: String, default: '' },
     photos: { type: [String], default: [] },
+    photoAccess: [
+      {
+        userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+        status: { type: String, enum: ['pending', 'approved', 'declined'], default: 'pending' },
+        requestedAt: { type: Date, default: Date.now },
+      },
+    ],
     liveSelfiePhoto: { type: String, default: '' },
     liveSelfieFilter: { type: String, default: 'Natural' },
     verificationStatus: {

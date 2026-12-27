@@ -443,7 +443,7 @@ export default function App() {
     (isAuthenticated && !profileCompleted);
 
   const matchCount = interests?.mutual?.length ?? 0;
-  const likedCount = shortlist.length || profiles.filter((p) => p.liked).length;
+  const likedCount = Array.isArray(shortlist) ? shortlist.length : profiles.filter((p) => p.liked).length;
   const chatCount = Array.isArray(conversations)
     ? conversations.length
     : Object.keys(conversations).length;
@@ -501,6 +501,8 @@ export default function App() {
                       ? 'Messages'
                       : currentPage === 'profile'
                       ? 'My Profile'
+                      : currentPage === 'settings'
+                      ? 'Settings'
                       : currentPage === 'notifications'
                       ? 'Notifications'
                       : currentPage === 'membership'
@@ -959,6 +961,12 @@ export default function App() {
                     user={user}
                     onNavigate={goToPage}
                     onLogoutClick={handleLogoutClick}
+                    onShowToast={showToast}
+                    onAccountDeleted={async () => {
+                      await logout();
+                      goToPage('home');
+                      showToast('Your account has been permanently deleted.', 'check-circle-2');
+                    }}
                   />
                 </main>
               )

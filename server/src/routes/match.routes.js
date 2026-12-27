@@ -18,9 +18,12 @@ router.post('/skip/:id', matchController.skipProfile);
 router.delete('/skip', matchController.resetSkipped);
 router.get('/blocked', matchController.getBlockedProfiles);
 router.get('/reported', matchController.getReportedProfiles);
+router.get('/photo-requests', matchController.getPhotoRequests);
 router.post('/block/:id', matchController.blockProfile);
 router.delete('/block/:id', matchController.unblockProfile);
 router.post('/report/:id', validate(reportSchema), matchController.reportProfile);
+router.post('/:id/photo-request', matchController.requestPhotoAccess);
+router.patch('/photo-request', matchController.respondPhotoAccess);
 router.get('/:id', matchController.getProfileById);
 
 module.exports = router;

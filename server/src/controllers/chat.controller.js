@@ -2,8 +2,14 @@ const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const { ChatThread, Message } = require('../models/Chat.model');
 const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
+const Notification = require('../models/Notification.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const User = require('../models/User.model');
+const {
+  loadPrivacyContext,
+  getCandidateSerializationOptions,
+  serializeCandidate,
+} = require('../services/match.service');
 
 function assertChatPlan(user) {
   const tier = String(user.subscriptionTier || 'free').toLowerCase();
@@ -29,8 +35,7 @@ async function assertChatAccess(userId, profile) {
   if (ownBlock) {
     throw new ApiError(403, 'CHAT_RESTRICTED', 'Chat is restricted because you blocked this profile');
   }
-  if (profile.isDemoSeed) return ownProfile;
-  if (!profile.userId) {
+  if (profile.isDemoSeed || !profile.userId) {
     throw new ApiError(403, 'CHAT_NOT_ALLOWED', 'Chat is available after a mutual match');
   }
 
@@ -96,13 +101,6 @@ async function findMirroredRecipientMessage(recipientThreadId, senderMsg, previo
   });
 }
 
-const AUTO_REPLIES = [
-  'Namaste! Bahut achha laga aapse baat karke. Tell me more about your hobbies and family.',
-  'That sounds wonderful! Our families value mutual respect and warmth too.',
-  'Sure, my parents and I are free this Sunday evening if you would like to speak.',
-  'Thank you for sharing! Looking forward to knowing you better.',
-];
-
 const listThreads = asyncHandler(async (req, res) => {
   assertChatPlan(req.user);
   const threads = await ChatThread.find({ userId: req.user._id })
@@ -124,6 +122,11 @@ const listThreads = asyncHandler(async (req, res) => {
     }
   }))).filter(Boolean);
 
+  const partnerDocs = accessibleThreads
+    .map((t) => (t.profileId && typeof t.profileId === 'object' && t.profileId._id ? t.profileId : null))
+    .filter(Boolean);
+  const privacyCtx = await loadPrivacyContext(partnerDocs, req.user, true);
+
   const hydrated = await Promise.all(
     accessibleThreads.map(async (t) => {
       const msgs = await Message.find({ threadId: t._id })
@@ -136,20 +139,7 @@ const listThreads = asyncHandler(async (req, res) => {
         id: String(t._id),
         profileId: pid,
         profile: pDoc
-          ? {
-              id: pid,
-              seedKey: pDoc.seedKey,
-              name: pDoc.fullName,
-              age: pDoc.age,
-              city: pDoc.city,
-              state: pDoc.state || '',
-              profession: pDoc.profession,
-              education: pDoc.education,
-              photos: pDoc.photos || [],
-              online: Boolean(pDoc.online),
-              lastActive: pDoc.lastActive || 'Recently active',
-              verified: pDoc.verificationStatus === 'verified',
-            }
+          ? serializeCandidate(pDoc, null, getCandidateSerializationOptions(pDoc, privacyCtx))
           : undefined,
         unreadCount: t.unreadCount,
         updatedAt: (t.lastMessageAt || t.updatedAt).toISOString(),
@@ -237,7 +227,7 @@ const sendMessage = asyncHandler(async (req, res) => {
     threadId: thread._id,
     sender: 'me',
     text,
-    read: Boolean(profile.isDemoSeed),
+    read: false,
   });
 
   thread.lastMessage = text;
@@ -280,8 +270,27 @@ const sendMessage = asyncHandler(async (req, res) => {
       recipientThread.unreadCount = (recipientThread.unreadCount || 0) + 1;
       await recipientThread.save();
 
-      const recipientUser = await User.findById(profile.userId).select('subscriptionTier');
+      const recipientUser = await User.findById(profile.userId).select('subscriptionTier notificationPrefs');
       const recipientCanChat = String(recipientUser?.subscriptionTier || 'free').toLowerCase() !== 'free';
+      if (recipientUser?.notificationPrefs?.messages !== false) {
+        const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
+        const recentMsgNotif = await Notification.exists({
+          userId: profile.userId,
+          type: 'new_message',
+          profileId: senderProfile._id,
+          createdAt: { $gte: fiveMinsAgo },
+        });
+        if (!recentMsgNotif) {
+          await Notification.create({
+            userId: profile.userId,
+            type: 'new_message',
+            title: `New message from ${senderProfile.fullName || 'a match'}`,
+            body: text.slice(0, 120),
+            profileId: senderProfile._id,
+            read: false,
+          }).catch(() => {});
+        }
+      }
       if (io && recipientCanChat) {
         io.to(`user:${String(profile.userId)}`).emit('chat:message', {
           profileId: String(senderProfile._id),
@@ -296,40 +305,6 @@ const sendMessage = asyncHandler(async (req, res) => {
         });
       }
     }
-  }
-
-  // Simulate candidate reply in demo/seed mode via Socket.io + MongoDB persistence
-  if (profile.isDemoSeed) {
-    const count = await Message.countDocuments({ threadId: thread._id });
-    setTimeout(async () => {
-      try {
-        const replyText = AUTO_REPLIES[count % AUTO_REPLIES.length];
-        const reply = await Message.create({
-          threadId: thread._id,
-          sender: 'them',
-          text: replyText,
-          read: false,
-        });
-        await ChatThread.findByIdAndUpdate(thread._id, {
-          $set: { lastMessage: replyText, lastMessageAt: reply.createdAt },
-        });
-        if (io) {
-          io.to(`user:${String(req.user._id)}`).emit('chat:message', {
-            profileId,
-            message: {
-              id: String(reply._id),
-              threadId: String(thread._id),
-              sender: 'them',
-              text: replyText,
-              createdAt: reply.createdAt.toISOString(),
-              read: false,
-            },
-          });
-        }
-      } catch {
-        // Ignore background auto-reply errors
-      }
-    }, 1000);
   }
 
   res.status(201).json({

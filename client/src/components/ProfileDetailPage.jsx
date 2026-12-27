@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { profilesApi } from '../api';
+import { useAuth } from '../context/AuthContext';
 import {
   useProfileDetailQuery,
   useBlockProfileMutation,
   useReportProfileMutation,
+  useRequestPhotoAccessMutation,
 } from '../hooks/useLaventraData';
 import {
   ArrowLeft,
   BadgeCheck,
   Ban,
   Flag,
+  Lock,
+  Phone,
   MapPin,
   Briefcase,
   GraduationCap,
@@ -40,10 +45,17 @@ export default function ProfileDetailPage({
   onOpenChat,
 }) {
   const { id } = useParams();
+  const { isAuthenticated } = useAuth();
   const { data: fetchedProfile, isLoading } = useProfileDetailQuery(id);
   const blockMutation = useBlockProfileMutation();
   const reportMutation = useReportProfileMutation();
+  const photoRequestMutation = useRequestPhotoAccessMutation();
   const [photoIdx, setPhotoIdx] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated || !id) return;
+    profilesApi.recordView(id).catch(() => {});
+  }, [isAuthenticated, id]);
 
   const listProfile = allProfiles.find((x) => String(x.id) === String(id));
   const isMutual = interests.mutual?.some((item) => String(item.profileId || item.profile?.id || item.id) === String(id));
@@ -134,6 +146,43 @@ export default function ProfileDetailPage({
             className="w-full h-full object-cover object-top transition-opacity duration-200"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25 pointer-events-none" />
+
+          {p.photosLocked && (
+            <div className="absolute inset-0 z-15 bg-black/55 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 text-white space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1 max-w-xs">
+                <div className="text-sm font-bold">
+                  {p.photoPrivacy === 'matches_only'
+                    ? 'Photos Protected'
+                    : 'Private Photo Gallery'}
+                </div>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  {p.photoPrivacy === 'matches_only'
+                    ? `${firstName} shares photos only with mutual matches.`
+                    : `${firstName} has set photos to On Request. Send a request to view.`}
+                </p>
+              </div>
+              {p.photoPrivacy === 'on_request' && (
+                <button
+                  type="button"
+                  disabled={
+                    photoRequestMutation.isPending ||
+                    p.photoRequestStatus === 'pending'
+                  }
+                  onClick={() => photoRequestMutation.mutate(p.id)}
+                  className="px-4 py-2 rounded-xl btn-primary text-xs font-bold disabled:opacity-75"
+                >
+                  {photoRequestMutation.isPending
+                    ? 'Sending...'
+                    : p.photoRequestStatus === 'pending'
+                      ? 'Photo Request Sent'
+                      : 'Request Photo Access'}
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Tinder-style top segmented story bars */}
           {gallery.length > 1 && (
@@ -438,9 +487,24 @@ export default function ProfileDetailPage({
               <dt style={{ color: 'var(--text-muted)' }}>Mother Tongue</dt>
               <dd className="font-semibold">{p.motherTongue}</dd>
             </div>
-            <div className="flex justify-between py-1.5">
+            <div
+              className="flex justify-between py-1.5 border-b"
+              style={{ borderColor: 'var(--border-soft)' }}
+            >
               <dt style={{ color: 'var(--text-muted)' }}>Manglik</dt>
               <dd className="font-semibold">{p.manglik}</dd>
+            </div>
+            <div className="flex justify-between py-1.5">
+              <dt className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                <Phone className="w-3.5 h-3.5 text-pink-600" /> Mobile Number
+              </dt>
+              <dd className="font-semibold">
+                {p.phoneVisible && p.phone
+                  ? p.phone
+                  : p.hidePhoneNumber
+                    ? 'Private (Hidden by member)'
+                    : 'Not added'}
+              </dd>
             </div>
           </dl>
         </div>

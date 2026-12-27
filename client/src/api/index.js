@@ -96,6 +96,14 @@ export const matchesApi = {
   unblock: (id) => apiRequest(`/matches/block/${id}`, { method: 'DELETE' }),
   report: (id, reason) =>
     apiRequest(`/matches/report/${id}`, { method: 'POST', body: { reason } }),
+  requestPhotoAccess: (id) =>
+    apiRequest(`/matches/${id}/photo-request`, { method: 'POST' }),
+  getPhotoRequests: () => apiRequest('/matches/photo-requests'),
+  respondPhotoAccess: (requesterUserId, action) =>
+    apiRequest('/matches/photo-request', {
+      method: 'PATCH',
+      body: { requesterUserId, action },
+    }),
   getById: (id) => apiRequest(`/matches/${id}`),
 };
 

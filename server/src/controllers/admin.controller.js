@@ -6,6 +6,7 @@ const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const User = require('../models/User.model');
 const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
+const Notification = require('../models/Notification.model');
 const Payment = require('../models/Payment.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const AdminConfig = require('../models/AdminConfig.model');
@@ -68,9 +69,9 @@ const mapAdminUserRow = (profile, userMap) => {
     plan: formatPlanLabel(user?.subscriptionTier),
     joined: formatShortDate(profile.createdAt),
     status: formatVerificationLabel(profile, user),
-    verificationStatus: profile.verificationStatus || 'pending',
+    verificationStatus: profile.verificationStatus || 'unverified',
     isSuspended: Boolean(user?.isSuspended),
-    photo: profile.photos?.[0]?.url || '',
+    photo: (typeof profile.photos?.[0] === 'string' ? profile.photos[0] : profile.photos?.[0]?.url) || '',
   };
 };
 
@@ -162,18 +163,18 @@ const getDashboard = asyncHandler(async (_req, res) => {
     recentProfiles,
     signupsAgg,
   ] = await Promise.all([
-    Profile.countDocuments(),
-    Profile.countDocuments({ createdAt: { $gte: todayStart } }),
+    Profile.countDocuments({ isDemoSeed: { $ne: true } }),
+    Profile.countDocuments({ isDemoSeed: { $ne: true }, createdAt: { $gte: todayStart } }),
     User.countDocuments({ subscriptionTier: { $ne: 'free' } }),
     Payment.aggregate([
       { $match: { status: 'succeeded', createdAt: { $gte: monthStart } } },
       { $group: { _id: null, total: { $sum: '$amountInr' } } },
     ]),
-    Profile.countDocuments({ verificationStatus: 'pending' }),
+    Profile.countDocuments({ isDemoSeed: { $ne: true }, verificationStatus: 'pending' }),
     SkipBlock.countDocuments({ action: 'report', status: { $ne: 'Resolved' } }),
-    Profile.find().sort({ createdAt: -1 }).limit(6).lean(),
+    Profile.find({ isDemoSeed: { $ne: true } }).sort({ createdAt: -1 }).limit(6).lean(),
     Profile.aggregate([
-      { $match: { createdAt: { $gte: sevenDaysAgo } } },
+      { $match: { isDemoSeed: { $ne: true }, createdAt: { $gte: sevenDaysAgo } } },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
@@ -227,7 +228,7 @@ const listUsers = asyncHandler(async (req, res) => {
   const filterTab = String(req.query.filter || 'All');
   const search = String(req.query.search || '').trim();
 
-  const profileQuery = {};
+  const profileQuery = { isDemoSeed: { $ne: true } };
   if (search) {
     const rx = new RegExp(escapeRegex(search), 'i');
     profileQuery.$or = [
@@ -360,10 +361,20 @@ const updateUserById = asyncHandler(async (req, res) => {
   if (city !== undefined) profile.city = String(city).trim();
   if (education !== undefined) profile.education = String(education).trim();
   if (profession !== undefined) profile.profession = String(profession).trim();
-  if (['pending', 'verified', 'rejected'].includes(verificationStatus)) {
+  if (['unverified', 'pending', 'verified', 'rejected'].includes(verificationStatus)) {
     profile.verificationStatus = verificationStatus;
   }
   await profile.save();
+
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('profile:updated', {
+      profileId: String(profile._id),
+      verificationStatus: profile.verificationStatus,
+      verified: profile.verificationStatus === 'verified',
+      updatedAt: new Date().toISOString(),
+    });
+  }
 
   let user = null;
   if (profile.userId) {
@@ -392,7 +403,7 @@ const updateUserById = asyncHandler(async (req, res) => {
 
 const getVerifications = asyncHandler(async (req, res) => {
   const search = String(req.query.search || '').trim();
-  const query = { verificationStatus: 'pending', onboardingCompleted: true };
+  const query = { verificationStatus: 'pending', isDemoSeed: { $ne: true } };
   if (search) {
     const rx = new RegExp(escapeRegex(search), 'i');
     query.$or = [{ fullName: rx }, { city: rx }, { phone: rx }];
@@ -403,20 +414,23 @@ const getVerifications = asyncHandler(async (req, res) => {
 
   const [pendingProfiles, approvedToday, rejectedToday] = await Promise.all([
     Profile.find(query).sort({ updatedAt: -1 }).limit(30).lean(),
-    Profile.countDocuments({ verificationStatus: 'verified', updatedAt: { $gte: todayStart } }),
-    Profile.countDocuments({ verificationStatus: 'rejected', updatedAt: { $gte: todayStart } }),
+    Profile.countDocuments({ isDemoSeed: { $ne: true }, verificationStatus: 'verified', updatedAt: { $gte: todayStart } }),
+    Profile.countDocuments({ isDemoSeed: { $ne: true }, verificationStatus: 'rejected', updatedAt: { $gte: todayStart } }),
   ]);
 
-  const queue = pendingProfiles.map((p) => ({
-    id: String(p._id),
-    userId: `LV-${String(p._id).slice(-5).toUpperCase()}`,
-    name: p.fullName || 'Member',
-    city: p.city || '',
-    photo: p.photos?.[0]?.url || '',
-    nameMatch: 'check',
-    dobMatch: p.dob ? 'check' : 'review',
-    faceMatch: p.photos?.length ? 'check' : 'review',
-  }));
+  const queue = pendingProfiles.map((p) => {
+    const firstPhoto = p.photos?.[0];
+    return {
+      id: String(p._id),
+      userId: `LV-${String(p._id).slice(-5).toUpperCase()}`,
+      name: p.fullName || 'Member',
+      city: p.city || '',
+      photo: (typeof firstPhoto === 'string' ? firstPhoto : firstPhoto?.url) || '',
+      nameMatch: 'check',
+      dobMatch: p.dob ? 'check' : 'review',
+      faceMatch: p.photos?.length ? 'check' : 'review',
+    };
+  });
 
   res.status(200).json({
     success: true,
@@ -444,6 +458,29 @@ const decideVerification = asyncHandler(async (req, res) => {
   }
   profile.verificationStatus = decision === 'approve' ? 'verified' : 'rejected';
   await profile.save();
+
+  if (profile.userId) {
+    await Notification.create({
+      userId: profile.userId,
+      type: 'verification_update',
+      title: decision === 'approve' ? 'Profile Verified!' : 'Verification Rejected',
+      body:
+        decision === 'approve'
+          ? 'Your profile has been approved and is now Verified by TheLaventra.'
+          : 'Your verification request was not approved. Please review your profile details and resubmit.',
+      read: false,
+    }).catch(() => {});
+  }
+
+  const io = req.app.get('io');
+  if (io) {
+    io.emit('profile:updated', {
+      profileId: String(profile._id),
+      verificationStatus: profile.verificationStatus,
+      verified: profile.verificationStatus === 'verified',
+      updatedAt: new Date().toISOString(),
+    });
+  }
 
   res.status(200).json({
     success: true,

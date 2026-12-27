@@ -3,6 +3,7 @@ const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const AdminConfig = require('../models/AdminConfig.model');
 const Notification = require('../models/Notification.model');
 const Payment = require('../models/Payment.model');
+const Profile = require('../models/Profile.model');
 const User = require('../models/User.model');
 const stripeService = require('../services/stripe.service');
 
@@ -457,15 +458,26 @@ const listNotifications = asyncHandler(async (req, res) => {
   const rows = await Notification.find({ userId: req.user._id }).sort({
     createdAt: -1,
   });
-  const items = rows.map((n) => ({
-    id: String(n._id),
-    type: n.type,
-    title: n.title,
-    body: n.body,
-    profileId: n.profileId ? String(n.profileId) : undefined,
-    read: n.read,
-    createdAt: n.createdAt.toISOString(),
-  }));
+  const profileIds = rows.map((r) => r.profileId).filter(Boolean);
+  const demoIds = profileIds.length
+    ? new Set(
+        (
+          await Profile.find({ _id: { $in: profileIds }, isDemoSeed: true }).select('_id').lean()
+        ).map((d) => String(d._id)),
+      )
+    : new Set();
+
+  const items = rows
+    .filter((n) => !n.profileId || !demoIds.has(String(n.profileId)))
+    .map((n) => ({
+      id: String(n._id),
+      type: n.type,
+      title: n.title,
+      body: n.body,
+      profileId: n.profileId ? String(n.profileId) : undefined,
+      read: n.read,
+      createdAt: n.createdAt.toISOString(),
+    }));
 
   res.status(200).json({
     success: true,

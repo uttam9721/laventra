@@ -88,6 +88,8 @@ export function AuthProvider({ children }) {
           fallbackLabel,
         email: d?.session?.email || userObj?.email || profileObj?.email || '',
         phone: d?.session?.phone || userObj?.phone || profileObj?.phone || '',
+        verificationStatus: profileObj?.verificationStatus || 'unverified',
+        verified: profileObj?.verificationStatus === 'verified',
         plan: d?.settings?.subscriptionTier || d?.subscription?.tier || userObj?.plan || profileObj?.plan || 'Free',
       };
       queryClient.setQueryData(['user'], normalizedUser);

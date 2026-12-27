@@ -1,33 +1,62 @@
 import { useState } from 'react';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { usePlansQuery } from '../hooks/useLaventraData';
 
-const REFUND_CONTENT = {
-  title: 'Refund Policy',
-  updated: 'Last updated: December 2026',
-  Icon: RefreshCw,
-  sections: [
+function buildRefundSections(plans = []) {
+  const paidPlans = plans.filter((p) => (p.monthly ?? 0) > 0);
+  const planSummary = paidPlans.length
+    ? paidPlans
+        .map((p) => `${p.name} (₹${p.monthly}/mo)`)
+        .join(', ')
+    : 'all active paid membership tiers listed on our Membership Plans page';
+
+  return [
     {
-      heading: '1. Digital Membership Plans',
-      body: 'Laventra offers Silver (₹49), Gold (₹99), and Premium (₹199) membership plans. Because digital matchmaking features and verified contact views are activated immediately upon purchase, plan fees are generally non-refundable.',
+      id: 'digital-plans',
+      title: '1. Digital Membership Plans',
+      paragraphs: [
+        `TheLaventra currently offers ${planSummary}. Paid membership benefits—including direct messaging, Super Likes, and priority profile visibility—are activated immediately upon successful payment.`,
+        'Because digital matchmaking privileges are provisioned instantaneously, completed subscription charges are generally non-refundable once the billing period begins.',
+      ],
     },
     {
-      heading: '2. Duplicate or Failed Transactions',
-      body: 'If your account was charged twice for the same plan or a payment succeeded on your card without activating your membership, you are eligible for a 100% refund within 5–7 business days.',
+      id: 'eligible-refunds',
+      title: '2. Duplicate, Failed, or Erroneous Charges',
+      intro: 'You are eligible for a 100% refund in the following verified cases:',
+      bullets: [
+        'Your account or payment method was debited twice for the exact same billing cycle',
+        'A transaction was debited from your bank or UPI account without activating your membership',
+        'A verified technical billing error occurred on our checkout gateway',
+      ],
+      paragraphs: [
+        'Approved refunds are processed back to your original payment method within 5–7 business days.',
+      ],
     },
     {
-      heading: '3. How to Request a Refund',
-      body: 'To report a billing issue or request an eligible refund, contact Laventra Support from your registered email with your payment reference ID within 7 days of the transaction.',
+      id: 'cancellation',
+      title: '3. Plan Cancellation',
+      paragraphs: [
+        'You may cancel an active paid membership at any time from your Membership page. Cancelling prevents future renewals and reverts your account status without charging additional cycles.',
+      ],
     },
-  ],
-};
+    {
+      id: 'request-refund',
+      title: '4. How to Request a Refund',
+      paragraphs: [
+        'To report a billing issue or request an eligible refund, email support@thelaventra.com from your registered email address within 7 days of the transaction along with your payment reference ID and registered mobile number.',
+        'Our billing support desk acknowledges refund requests within 24 hours and resolves verified claims within 5–7 business days.',
+      ],
+    },
+  ];
+}
 
 const PRIVACY_SECTIONS = [
   {
     id: 'who-we-are',
     title: '1. Who we are',
     paragraphs: [
-      'Laventra Matrimony is operated by [LEGAL COMPANY NAME], [REGISTERED ADDRESS]. This policy explains how we collect, use, share and protect personal data on our website and app. Laventra is a matrimonial service, meant only for people seeking marriage. It is not a dating service.',
+      'TheLaventra (https://www.thelaventra.com) is an Indian relationship and matrimonial platform dedicated to meaningful, family-respectful connections. This policy explains how we collect, use, share, and protect personal data on our website and mobile app.',
     ],
   },
   {
@@ -51,7 +80,7 @@ const PRIVACY_SECTIONS = [
       'Verification: government ID proof. Aadhaar is optional; if used, we ask for a masked copy and do not store the full number',
       'Activity: interests sent, matches, chats, reports and blocks',
       'Device: IP address, device type, app and browser logs, cookies',
-      'Payments: plan, amount and transaction ID. Card and UPI details are handled by our payment partner, [PAYMENT PARTNER]',
+      'Payments: plan, amount and transaction ID. Card and UPI details are handled securely by our PCI-DSS compliant payment partners',
     ],
   },
   {
@@ -81,7 +110,7 @@ const PRIVACY_SECTIONS = [
     id: 'retention',
     title: '6. How long we keep it',
     paragraphs: [
-      'We keep your data while your account is active. After you delete your account, your profile is hidden at once and data is erased within [NUMBER] days, except what the law requires us to keep. Registration records are kept for at least 180 days, and processing and access logs for at least one year. Records needed for fraud cases or disputes are kept until they are closed.',
+      'We keep your data while your account is active. After you delete your account, your profile is hidden immediately and personal data is erased within 30 days, except records required by applicable Indian law. Registration logs and dispute/fraud records are retained only as long as legally mandated or until open cases are resolved.',
     ],
   },
   {
@@ -122,10 +151,10 @@ const PRIVACY_SECTIONS = [
     id: 'grievance-officer',
     title: '11. Grievance Officer',
     paragraphs: [
-      'Name: [GRIEVANCE OFFICER NAME]',
-      'Email: support@laventra.com',
-      'Address: [OFFICE ADDRESS]',
-      'We acknowledge complaints within 24 hours and resolve them within 7 days. Complaints about intimate or morphed images of you, or a profile impersonating you, are acted on within 2 hours.',
+      'Grievance Desk: TheLaventra Trust & Safety Team',
+      'Email: support@thelaventra.com',
+      'Support Hours: Monday to Saturday, 10:00 AM – 6:00 PM IST (India)',
+      'We acknowledge complaints within 24 hours and resolve them within 7 days. Urgent complaints involving morphed images or impersonation are acted on within 2 hours.',
     ],
   },
   {
@@ -312,14 +341,15 @@ function StructuredLegalView({ badge, title, subtitle, updated, sections, onBack
 
 export default function LegalPage({ type = 'privacy' }) {
   const navigate = useNavigate();
+  const { data: plans = [] } = usePlansQuery();
 
   if (type === 'privacy') {
     return (
       <StructuredLegalView
         badge="Trust & Support"
         title="Privacy Policy"
-        subtitle="Your rishta search is personal. Here is what we collect, why, and the control you have."
-        updated="Last updated: 23 December 2026"
+        subtitle="Your search is personal. Here is what we collect, why, and the control you have."
+        updated="Last updated: December 2026"
         sections={PRIVACY_SECTIONS}
         onBack={() => navigate(-1)}
       />
@@ -331,53 +361,22 @@ export default function LegalPage({ type = 'privacy' }) {
       <StructuredLegalView
         badge="Trust & Support"
         title="Terms & Conditions"
-        subtitle="Clear guidelines for a respectful, genuine, and family-first matrimonial experience on Laventra."
-        updated="Last updated: 23 December 2026"
+        subtitle="Clear guidelines for a respectful, genuine, and family-first experience on TheLaventra."
+        updated="Last updated: December 2026"
         sections={TERMS_SECTIONS}
         onBack={() => navigate(-1)}
       />
     );
   }
 
-  const doc = REFUND_CONTENT;
-  const Icon = doc.Icon;
-
   return (
-    <div className="min-h-screen w-full py-10 px-4 sm:px-6 flex justify-center">
-      <div className="max-w-3xl w-full surface-card rounded-[32px] p-6 sm:p-10 space-y-6 animate-fade-up h-fit">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:text-pink-600 transition"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back
-        </button>
-
-        <div className="flex items-center gap-3.5 pb-4 border-b" style={{ borderColor: 'var(--border-soft)' }}>
-          <div className="w-12 h-12 rounded-2xl brand-gradient text-amber-300 flex items-center justify-center shadow-sm">
-            <Icon className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold">{doc.title}</h1>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {doc.updated}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-5">
-          {doc.sections.map((sec) => (
-            <div key={sec.heading} className="space-y-1.5">
-              <h2 className="text-base font-bold">{sec.heading}</h2>
-              <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                {sec.body}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <StructuredLegalView
+      badge="Billing & Support"
+      title="Refund Policy"
+      subtitle="Transparent billing, cancellation, and duplicate-charge protection for all TheLaventra memberships."
+      updated="Last updated: December 2026"
+      sections={buildRefundSections(plans)}
+      onBack={() => navigate(-1)}
+    />
   );
 }

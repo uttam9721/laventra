@@ -6,14 +6,7 @@ const FONT_FAMILIES = ['classic', 'modern', 'editorial'];
 const FontContext = createContext(null);
 
 export function FontProvider({ children }) {
-  const [fontFamily, setFontFamilyState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(FONT_KEY);
-      return FONT_FAMILIES.includes(saved) ? saved : 'modern';
-    } catch {
-      return 'modern';
-    }
-  });
+  const [fontFamily, setFontFamilyState] = useState('modern');
 
   useEffect(() => {
     document.documentElement.dataset.font = fontFamily;

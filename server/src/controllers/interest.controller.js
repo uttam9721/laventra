@@ -4,34 +4,31 @@ const Interest = require("../models/Interest.model");
 const Notification = require("../models/Notification.model");
 const Profile = require("../models/Profile.model");
 const Shortlist = require("../models/Shortlist.model");
+const User = require("../models/User.model");
+const {
+  loadPrivacyContext,
+  getCandidateSerializationOptions,
+  serializeCandidate,
+} = require("../services/match.service");
 
-function serializeInterestProfile(profile) {
+function serializeInterestProfile(profile, privacyCtx = null) {
   if (!profile) return null;
-  return {
-    id: String(profile._id),
-    name: profile.fullName,
-    age: profile.age,
-    city: profile.city,
-    state: profile.state || "",
-    profession: profile.profession,
-    education: profile.education,
-    religion: profile.religion,
-    community: profile.community,
-    height: profile.height,
-    photos: profile.photos || [],
-    verified: profile.verificationStatus === "verified",
-    online: Boolean(profile.online),
-  };
+  return serializeCandidate(profile, null, getCandidateSerializationOptions(profile, privacyCtx));
 }
 
 const listInterests = asyncHandler(async (req, res) => {
   const rows = await Interest.find({ userId: req.user._id })
     .populate("profileId")
     .sort({ isSuperLike: -1, updatedAt: -1 });
-  const items = rows.map((r) => ({
+  const validRows = rows.filter((r) => !r.profileId?.isDemoSeed);
+  const privacyCtx = await loadPrivacyContext(
+    validRows.map((r) => r.profileId).filter(Boolean),
+    req.user,
+  );
+  const items = validRows.map((r) => ({
     id: String(r._id),
     profileId: String(r.profileId?._id || r.profileId),
-    profile: serializeInterestProfile(r.profileId),
+    profile: serializeInterestProfile(r.profileId, privacyCtx),
     direction: r.direction,
     status: r.status,
     isSuperLike: Boolean(r.isSuperLike),
@@ -51,7 +48,7 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
   const { targetProfileId, note } = req.body;
   const isSuperLike = forceSuperLike || Boolean(req.body.isSuperLike);
   const profile = await Profile.findById(targetProfileId);
-  if (!profile) {
+  if (!profile || profile.isDemoSeed) {
     throw new ApiError(404, "PROFILE_NOT_FOUND", "Target profile not found");
   }
 
@@ -204,14 +201,16 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
       });
     }
 
-    await Notification.create({
-      userId: req.user._id,
-      type: "accepted_interest",
-      title: "It's a Match!",
-      body: `You and ${profile.fullName} liked each other. Start chatting in Matches or Inbox!`,
-      profileId: targetProfileId,
-      read: false,
-    });
+    if (req.user.notificationPrefs?.acceptedInterests !== false) {
+      await Notification.create({
+        userId: req.user._id,
+        type: "accepted_interest",
+        title: "It's a Match!",
+        body: `You and ${profile.fullName} liked each other. Start chatting in Matches or Inbox!`,
+        profileId: targetProfileId,
+        read: false,
+      });
+    }
 
     if (myProfile && profile.userId && !profile.isDemoSeed) {
       await ChatThread.findOneAndUpdate(
@@ -262,24 +261,33 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
       if (dirty) await existingReceived.save();
     }
 
-    await Notification.create({
-      userId: profile.userId,
-      type: isMutualMatch ? "accepted_interest" : "new_interest",
-      title: isMutualMatch
-        ? "It's a Match!"
-        : isSuperLike
-        ? "★ Super Like Received!"
-        : "New Interest Received",
-      body: `${myProfile.fullName || "A Laventra member"} ${
-        isMutualMatch
-          ? "matched with you!"
+    const recipientUser = await User.findById(profile.userId)
+      .select("notificationPrefs")
+      .lean();
+    const allowNotif = isMutualMatch
+      ? recipientUser?.notificationPrefs?.acceptedInterests !== false
+      : recipientUser?.notificationPrefs?.newInterests !== false;
+
+    if (allowNotif) {
+      await Notification.create({
+        userId: profile.userId,
+        type: isMutualMatch ? "accepted_interest" : "new_interest",
+        title: isMutualMatch
+          ? "It's a Match!"
           : isSuperLike
-          ? "Super Liked your profile!"
-          : "sent you an interest."
-      }`,
-      profileId: myProfile._id,
-      read: false,
-    });
+          ? "★ Super Like Received!"
+          : "New Interest Received",
+        body: `${myProfile.fullName || "A Laventra member"} ${
+          isMutualMatch
+            ? "matched with you!"
+            : isSuperLike
+            ? "Super Liked your profile!"
+            : "sent you an interest."
+        }`,
+        profileId: myProfile._id,
+        read: false,
+      });
+    }
 
     const io = req.app.get("io");
     if (io) {
@@ -375,14 +383,16 @@ const respondInterest = asyncHandler(async (req, res) => {
       );
     }
 
-    await Notification.create({
-      userId: req.user._id,
-      type: "accepted_interest",
-      title: "Interest Accepted",
-      body: "You accepted an interest! Your conversation thread is now open in Inbox.",
-      profileId: interest.profileId,
-      read: false,
-    });
+    if (req.user.notificationPrefs?.acceptedInterests !== false) {
+      await Notification.create({
+        userId: req.user._id,
+        type: "accepted_interest",
+        title: "Interest Accepted",
+        body: "You accepted an interest! Your conversation thread is now open in Inbox.",
+        profileId: interest.profileId,
+        read: false,
+      });
+    }
 
     const io = req.app.get('io');
     if (io) {
