@@ -38,6 +38,8 @@ const COMMUNITIES = ['All', 'Hindu', 'Sikh', 'Muslim'];
 
 export default function HomePage({
   profiles,
+  profilesLoading = false,
+  likedCount,
   hasMoreProfiles = false,
   isFetchingMore = false,
   onLoadMoreProfiles,
@@ -450,20 +452,38 @@ export default function HomePage({
                   </button>
                 </div>
               </div>
+            ) : profilesLoading && !profiles.length ? (
+              <div className="surface-card rounded-[28px] overflow-hidden animate-pulse">
+                <div className="h-[430px] bg-black/10" />
+              </div>
             ) : (
               <div className="surface-card rounded-3xl p-6 text-center space-y-3">
-                <div className="font-serif-brand text-xl font-bold">You&apos;re all caught up!</div>
+                <div className="font-serif-brand text-xl font-bold">
+                  {profiles.length === 0 ? 'No new profiles in Discover right now' : "You're all caught up!"}
+                </div>
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Try switching filters or bring back skipped profiles.
+                  {profiles.length === 0
+                    ? 'Profiles you already matched, sent interest to, or skipped are hidden here.'
+                    : 'Try switching filters or bring back skipped profiles.'}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCommunity('All')}
-                    className="px-4 py-2 rounded-xl btn-primary text-xs font-bold"
-                  >
-                    Show All
-                  </button>
+                  {profiles.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setCommunity('All')}
+                      className="px-4 py-2 rounded-xl btn-primary text-xs font-bold"
+                    >
+                      Show All
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('matches')}
+                      className="px-4 py-2 rounded-xl btn-primary text-xs font-bold"
+                    >
+                      View Matches
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onResetSkips?.()}
@@ -507,7 +527,7 @@ export default function HomePage({
                 className="rounded-2xl bg-white/12 hover:bg-white/20 border border-white/15 px-4 py-3 text-left transition"
               >
                 <div className="font-serif-brand text-2xl font-bold text-amber-300">
-                  {profiles.length}
+                  {interests?.mutual?.length ?? 0}
                 </div>
                 <div className="text-[11px] text-pink-100/85 mt-0.5">
                   {t('matches')}
@@ -519,7 +539,9 @@ export default function HomePage({
                 className="rounded-2xl bg-white/12 hover:bg-white/20 border border-white/15 px-4 py-3 text-left transition"
               >
                 <div className="font-serif-brand text-2xl font-bold text-amber-300">
-                  {profiles.filter((p) => p.liked).length}
+                  {typeof likedCount === 'number'
+                    ? likedCount
+                    : profiles.filter((p) => p.liked).length}
                 </div>
                 <div className="text-[11px] text-pink-100/85 mt-0.5">
                   {t('liked')}
@@ -619,21 +641,64 @@ export default function HomePage({
             </div>
 
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
-              {!filteredProfiles.length ? (
+              {profilesLoading && !profiles.length ? (
+                [1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="surface-card rounded-3xl overflow-hidden animate-pulse"
+                  >
+                    <div className="aspect-[4/3] bg-black/10" />
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 w-2/3 rounded bg-black/10" />
+                      <div className="h-3.5 w-1/2 rounded bg-black/10" />
+                      <div className="h-10 w-full rounded-xl bg-black/10" />
+                    </div>
+                  </div>
+                ))
+              ) : !filteredProfiles.length ? (
                 <div className="sm:col-span-2 xl:col-span-3 surface-card rounded-3xl p-10 text-center space-y-3">
                   <div className="font-serif-brand text-xl font-bold">
-                    No matching profiles found
+                    {profiles.length === 0
+                      ? 'No new profiles in Discover right now'
+                      : 'No matching profiles found'}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommunity('All');
-                      setSearch('');
-                    }}
-                    className="px-5 py-2 rounded-xl btn-primary text-xs font-bold"
-                  >
-                    Show All Profiles
-                  </button>
+                  <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
+                    {profiles.length === 0
+                      ? 'Profiles you already matched, sent interest to, or skipped are hidden here. Reset skipped profiles or check your Matches.'
+                      : 'Try clearing your community or search filter to see available profiles.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    {profiles.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCommunity('All');
+                          setSearch('');
+                        }}
+                        className="px-5 py-2 rounded-xl btn-primary text-xs font-bold"
+                      >
+                        Show All Profiles
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('matches')}
+                        className="px-5 py-2 rounded-xl btn-primary text-xs font-bold"
+                      >
+                        View Matches
+                      </button>
+                    )}
+                    {onResetSkips && (
+                      <button
+                        type="button"
+                        onClick={() => onResetSkips()}
+                        className="px-5 py-2 rounded-xl btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Reset Skipped Profiles
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 displayedProfiles.map((p) => {

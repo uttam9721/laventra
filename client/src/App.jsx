@@ -50,6 +50,7 @@ import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import HomePage from './components/HomePage';
 import SeoHead from './components/SeoHead';
+import LaventraLogoMark from './components/LaventraLogoMark';
 
 const ProfileDetailPage = lazy(() => import('./components/ProfileDetailPage'));
 const MatchesPage = lazy(() =>
@@ -203,6 +204,7 @@ export default function App() {
   const { data: profiles = [], isLoading: profilesLoading } = useProfilesQuery();
   const {
     data: infiniteProfilesData,
+    isLoading: infiniteProfilesLoading,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -215,7 +217,11 @@ export default function App() {
   const { data: whoLikedMe = [] } = useWhoLikedMeQuery();
   const { data: interests = { mutual: [], received: [], sent: [] } } =
     useInterestsQuery();
-  const { data: user = null } = useUserQuery();
+  const {
+    data: user = null,
+    isLoading: userLoading,
+    isError: userError,
+  } = useUserQuery();
   const userTier = String(user?.subscriptionTier || user?.plan || 'free')
     .toLowerCase()
     .replace(/\s+plan$/, '');
@@ -433,6 +439,7 @@ export default function App() {
     [user, goToPage, showToast]
   );
 
+  const isUserHydrating = isAuthenticated && userLoading && !user && !userError;
   const profileCompleted = isProfileComplete(user);
   const isAuthScreen =
     currentPage === 'login' ||
@@ -440,7 +447,19 @@ export default function App() {
     currentPage === 'terms' ||
     currentPage === 'refund' ||
     currentPage === 'privacy' ||
-    (isAuthenticated && !profileCompleted);
+    (isAuthenticated && !isUserHydrating && !profileCompleted);
+
+  const userHydrationLoader = (
+    <main className="flex-1 flex flex-col items-center justify-center min-h-[70vh] px-4">
+      <div className="surface-card rounded-3xl p-8 flex flex-col items-center gap-4 text-center max-w-sm w-full">
+        <LaventraLogoMark className="w-12 h-12 animate-pulse" />
+        <div className="w-6 h-6 rounded-full border-2 border-[#C2185B] border-t-transparent animate-spin" />
+        <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
+          Loading your Laventra profile...
+        </p>
+      </div>
+    </main>
+  );
 
   const matchCount = interests?.mutual?.length ?? 0;
   const likedCount = Array.isArray(shortlist) ? shortlist.length : profiles.filter((p) => p.liked).length;
@@ -756,12 +775,16 @@ export default function App() {
           <Route
             path="/"
             element={
-              isAuthenticated && !profileCompleted ? (
+              isAuthenticated && !isUserHydrating && !profileCompleted ? (
                 <Navigate to="/register" replace />
+              ) : isUserHydrating ? (
+                userHydrationLoader
               ) : (
               <main className="flex-1 flex flex-col min-w-0">
               <HomePage
                 profiles={homeProfiles}
+                profilesLoading={profilesLoading || infiniteProfilesLoading}
+                likedCount={likedCount}
                 hasMoreProfiles={Boolean(hasNextPage)}
                 isFetchingMore={isFetchingNextPage}
                 onLoadMoreProfiles={fetchNextPage}
@@ -875,6 +898,8 @@ export default function App() {
             element={
               !isAuthenticated ? (
                 <Navigate to="/login" replace />
+              ) : isUserHydrating ? (
+                userHydrationLoader
               ) : !profileCompleted ? (
                 <Navigate to="/register" replace />
               ) : (
@@ -1005,7 +1030,9 @@ export default function App() {
           <Route
             path="/login"
             element={
-              isAuthenticated ? (
+              isUserHydrating ? (
+                userHydrationLoader
+              ) : isAuthenticated ? (
                 <Navigate
                   to={profileCompleted ? '/' : '/register'}
                   replace
@@ -1022,7 +1049,9 @@ export default function App() {
           <Route
             path="/register"
             element={
-              isAuthenticated && profileCompleted ? (
+              isUserHydrating ? (
+                userHydrationLoader
+              ) : isAuthenticated && profileCompleted ? (
                 <Navigate to="/" replace />
               ) : (
                 <RegisterPage
