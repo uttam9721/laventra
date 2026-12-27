@@ -1980,7 +1980,7 @@ export default function HomePage({
                       ? plan.annual
                       : plan.monthly;
                 const isActive =
-                  normalizedUserPlan ===
+                  isAuthenticated && normalizedUserPlan ===
                   String(plan.id || '').toLowerCase();
                 const blockedByActivePlan = hasPaidPlan && !isActive && plan.id !== 'free';
                 const isPlanActionDisabled = isActive || blockedByActivePlan;

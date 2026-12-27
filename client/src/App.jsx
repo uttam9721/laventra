@@ -296,6 +296,12 @@ export default function App() {
   };
 
   const openPlanSelection = useCallback((planId, billing = 'monthly', couponCode) => {
+    if (!isAuthenticated) {
+      setModalState(null);
+      navigate('/login');
+      showToast('Log in to choose your membership plan.', 'info');
+      return;
+    }
     if (selectPlanMutation.isPending) {
       showToast('A plan purchase is already in progress. Please wait.', 'info');
       return;
@@ -305,7 +311,7 @@ export default function App() {
       return;
     }
     setModalState({ type: 'plan', planId, billing, couponCode });
-  }, [selectPlanMutation.isPending, showToast, userTier]);
+  }, [isAuthenticated, navigate, selectPlanMutation.isPending, showToast, userTier]);
 
   const handleSendInterest = (profileId) => {
     const limit = userTier === 'free' ? 5 : userTier === 'silver' ? 30 : Infinity;
