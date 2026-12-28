@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { authApi } from '../api';
 import { useRegistrationStepsQuery, useUserQuery } from '../hooks/useLaventraData';
 import heroCoupleBanner from '../assets/images/hero-couple-banner.jpg';
 import laventraLogo from '../assets/images/laventra-logo.png';
@@ -23,6 +24,13 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   // const [otpSent, setOtpSent] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false); // false | 'request' | 'reset'
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -59,6 +67,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
     setError('');
+    setInfo('');
     setLoading(true);
     try {
       const res = await loginWithEmail(identifier.trim(), password);
@@ -69,6 +78,56 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
       setLoading(false);
     }
   };
+
+  const handleRequestReset = async (e) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const email = (resetEmail || identifier).trim();
+      const res = await authApi.forgotPassword(email);
+      setResetEmail(email);
+      const devCode = res?.data?.devCode;
+      setInfo(
+        devCode
+          ? `Reset code sent (Dev code: ${devCode})`
+          : res?.message || 'If an account exists, a 6-digit reset code has been sent to your email.'
+      );
+      setForgotMode('reset');
+    } catch (err) {
+      setError(err.message || 'Unable to send reset code');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const res = await authApi.resetPassword({
+        email: resetEmail.trim(),
+        otp: resetOtp.trim(),
+        newPassword,
+      });
+      setIdentifier(resetEmail.trim());
+      setPassword('');
+      setResetOtp('');
+      setNewPassword('');
+      setForgotMode(false);
+      setInfo(res?.message || 'Password updated! Sign in with your new password.');
+    } catch (err) {
+      setError(err.message || 'Unable to reset password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const lightInputClass =
+    'w-full px-4 py-3 rounded-xl bg-slate-50/90 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm outline-none transition focus:bg-white focus:border-[#B41E5C] focus:ring-4 focus:ring-pink-500/10';
 
   return (
     <div
@@ -86,75 +145,213 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           <X className="w-5 h-5" />
         </button>
       )}
-      <div className="relative z-10 max-w-md w-full bg-white text-slate-900 rounded-3xl p-7 sm:p-8 space-y-5 shadow-2xl animate-fade-up">
+      <div className="relative z-10 max-w-md w-full bg-white text-slate-900 rounded-3xl p-7 sm:p-8 space-y-5 shadow-2xl border border-pink-100/80 animate-fade-up">
         <div className="text-center space-y-2">
           <img
             src={laventraLogo}
             alt="Laventra"
-            className="w-24 h-16 rounded-2xl mx-auto shadow-md object-contain bg-white p-1.5"
+            className="w-24 h-16 rounded-2xl mx-auto shadow-sm object-contain bg-white p-1.5"
           />
           <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900">
-            Welcome Back
+            {forgotMode ? 'Reset Password' : 'Welcome Back'}
           </h1>
           <p className="text-sm text-slate-500">
-            Sign in with your registered email and password
+            {forgotMode === 'request'
+              ? 'Enter your registered email to receive a 6-digit reset code'
+              : forgotMode === 'reset'
+                ? 'Enter the 6-digit code and choose a new password'
+                : 'Sign in with your registered email and password'}
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-medium">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 text-xs font-medium">
             {error}
           </div>
         )}
 
-        <form onSubmit={handlePasswordLogin} className="space-y-4">
-          <div>
-            <label className="text-xs font-semibold block mb-1.5">
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full px-4 py-3 rounded-xl input-surface text-sm"
-              required
-            />
+        {info && (
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 text-xs font-medium">
+            {info}
           </div>
-          <div>
-            <label className="text-xs font-semibold block mb-1.5">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-xl input-surface text-sm"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
-          >
-            {loading ? 'Signing in...' : 'Sign In with Email'}
-          </button>
-        </form>
+        )}
 
-        <div
-          className="pt-4 border-t text-center text-xs"
-          style={{ borderColor: 'var(--border-soft)', color: 'var(--text-muted)' }}
-        >
-          {/* New to Laventra?{' '} */}
+        {!forgotMode ? (
+          <form onSubmit={handlePasswordLogin} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="you@example.com"
+                className={lightInputClass}
+                required
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={`${lightInputClass} pr-11`}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <div className="flex justify-end mt-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setInfo('');
+                    setResetEmail(identifier);
+                    setForgotMode('request');
+                  }}
+                  className="text-xs font-semibold hover:underline"
+                  style={{ color: 'var(--brand-primary)' }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
+            >
+              {loading ? 'Signing in...' : 'Sign In with Email'}
+            </button>
+          </form>
+        ) : forgotMode === 'request' ? (
+          <form onSubmit={handleRequestReset} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Registered Email Address
+              </label>
+              <input
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="you@example.com"
+                className={lightInputClass}
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
+            >
+              {loading ? 'Sending code...' : 'Send Reset Code'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setInfo('');
+                setForgotMode(false);
+              }}
+              className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center justify-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Sign In</span>
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                6-Digit Reset Code
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={resetOtp}
+                onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+                className={`${lightInputClass} tracking-widest text-center font-bold`}
+                required
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className={`${lightInputClass} pr-11`}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading || resetOtp.length !== 6}
+              className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
+            >
+              {loading ? 'Updating password...' : 'Update Password'}
+            </button>
+            <div className="flex items-center justify-between text-xs pt-1">
+              <button
+                type="button"
+                onClick={() => setForgotMode('request')}
+                className="font-semibold text-slate-500 hover:text-slate-800"
+              >
+                Resend code
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setInfo('');
+                  setForgotMode(false);
+                }}
+                className="font-semibold text-slate-500 hover:text-slate-800"
+              >
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+          New to Laventra?{' '}
           <button
             type="button"
             onClick={onGoRegister}
-            className="font-bold underline"
+            className="font-bold hover:underline"
             style={{ color: 'var(--brand-primary)' }}
           >
-            Registration
+            Create account
           </button>
         </div>
       </div>

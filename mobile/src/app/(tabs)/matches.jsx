@@ -7,7 +7,6 @@ import { SaathButton } from '@/components/common/SaathButton';
 import { SaathImage } from '@/components/common/SaathImage';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
-import { DEMO_PROFILES } from '@/data/profiles';
 import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -28,8 +27,7 @@ export default function MatchesScreen() {
       .map((i) => {
         const profile =
           i.profile ||
-          matchService.getProfileById(i.profileId, remoteCandidates) ||
-          DEMO_PROFILES.find((p) => p.id === i.profileId);
+          matchService.getProfileById(i.profileId, remoteCandidates);
         return profile ? { interestId: i.id, isSuperLike: Boolean(i.isSuperLike), profile } : null;
       })
       .filter(Boolean)
@@ -46,11 +44,7 @@ export default function MatchesScreen() {
     );
 
     return acceptedIds
-      .map(
-        (id) =>
-          matchService.getProfileById(id, remoteCandidates) ||
-          DEMO_PROFILES.find((p) => p.id === id),
-      )
+      .map((id) => matchService.getProfileById(id, remoteCandidates))
       .filter(Boolean)
       .map((profile) => ({
         ...profile,

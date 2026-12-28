@@ -1,11 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { ENV } from '@/constants/env';
-import {
-  INITIAL_DEMO_CHATS,
-  INITIAL_DEMO_INTERESTS,
-  INITIAL_DEMO_NOTIFICATIONS,
-} from '@/data/mockInteractions';
 import { authService } from '@/services/auth.service';
 import { chatService } from '@/services/chat.service';
 import { matchService } from '@/services/match.service';
@@ -145,16 +140,16 @@ export const useAppStore = create((set, get) => ({
   remoteCandidates: [],
   userProfile: DEFAULT_USER_PROFILE,
   registrationStep: 0,
-  shortlistedIds: ['p1', 'p4'],
+  shortlistedIds: [],
   skippedIds: [],
   blockedIds: [],
   reportedIds: [],
-  interests: ENV.USE_MOCK_API ? INITIAL_DEMO_INTERESTS : [],
-  chatThreads: ENV.USE_MOCK_API ? INITIAL_DEMO_CHATS : [],
-  notifications: ENV.USE_MOCK_API ? INITIAL_DEMO_NOTIFICATIONS : [],
+  interests: [],
+  chatThreads: [],
+  notifications: [],
   subscription: {
     currentTier: 'free',
-    isDemoPlan: true,
+    isDemoPlan: false,
   },
   privacy: DEFAULT_PRIVACY,
   notificationPrefs: DEFAULT_NOTIF_PREFS,
@@ -172,14 +167,14 @@ export const useAppStore = create((set, get) => ({
           session,
           userProfile: { ...DEFAULT_USER_PROFILE, ...(parsed.userProfile ?? {}) },
           registrationStep: parsed.registrationStep ?? 0,
-          shortlistedIds: parsed.shortlistedIds ?? (ENV.USE_MOCK_API ? ['p1', 'p4'] : []),
+          shortlistedIds: parsed.shortlistedIds ?? [],
           skippedIds: parsed.skippedIds ?? [],
           blockedIds: parsed.blockedIds ?? [],
           reportedIds: parsed.reportedIds ?? [],
-          interests: parsed.interests ?? (ENV.USE_MOCK_API ? INITIAL_DEMO_INTERESTS : []),
-          chatThreads: parsed.chatThreads ?? (ENV.USE_MOCK_API ? INITIAL_DEMO_CHATS : []),
-          notifications: parsed.notifications ?? (ENV.USE_MOCK_API ? INITIAL_DEMO_NOTIFICATIONS : []),
-          subscription: parsed.subscription ?? { currentTier: 'free', isDemoPlan: true },
+          interests: parsed.interests ?? [],
+          chatThreads: parsed.chatThreads ?? [],
+          notifications: parsed.notifications ?? [],
+          subscription: parsed.subscription ?? { currentTier: 'free', isDemoPlan: false },
           privacy: { ...DEFAULT_PRIVACY, ...(parsed.privacy ?? {}) },
           notificationPrefs: {
             ...DEFAULT_NOTIF_PREFS,
@@ -945,14 +940,14 @@ export const useAppStore = create((set, get) => ({
       remoteCandidates: [],
       userProfile: DEFAULT_USER_PROFILE,
       registrationStep: 0,
-      shortlistedIds: ['p1', 'p4'],
+      shortlistedIds: [],
       skippedIds: [],
       blockedIds: [],
       reportedIds: [],
-      interests: INITIAL_DEMO_INTERESTS,
-      chatThreads: INITIAL_DEMO_CHATS,
-      notifications: INITIAL_DEMO_NOTIFICATIONS,
-      subscription: { currentTier: 'free', isDemoPlan: true },
+      interests: [],
+      chatThreads: [],
+      notifications: [],
+      subscription: { currentTier: 'free', isDemoPlan: false },
       privacy: DEFAULT_PRIVACY,
       notificationPrefs: DEFAULT_NOTIF_PREFS,
       searchFilters: DEFAULT_SEARCH_FILTERS,

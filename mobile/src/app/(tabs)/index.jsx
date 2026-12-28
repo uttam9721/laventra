@@ -57,12 +57,11 @@ export default function HomeDiscoverScreen() {
   );
 
   const matches = useMemo(() => {
-    const baseList =
-      !ENV.USE_MOCK_API && remoteCandidates.length > 0
-        ? remoteCandidates.filter(
-            (p) => !skippedIds.includes(p.id) && !blockedIds.includes(p.id),
-          )
-        : matchService.getDiscoverFeed(userProfile, skippedIds, blockedIds);
+    const baseList = !ENV.USE_MOCK_API
+      ? remoteCandidates.filter(
+          (p) => !skippedIds.includes(p.id) && !blockedIds.includes(p.id),
+        )
+      : [];
 
     return baseList.filter((p) => {
       if (shortlistedIds.includes(p.id) || sentIds.has(p.id)) {

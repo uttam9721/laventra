@@ -2943,7 +2943,7 @@ export function NotificationsPage({
   onOpenMatches,
   onOpenDetail,
 }) {
-  const combined =
+  const rawCombined =
     notifications.length > 0
       ? notifications
       : receivedInterests.map((item) => ({
@@ -2955,12 +2955,25 @@ export function NotificationsPage({
           createdAt: item.createdAt || new Date().toISOString(),
         }));
 
+  const seenNotifKeys = new Set();
+  const combined = rawCombined.filter((n) => {
+    const idKey = n?._id || n?.id ? `id:${String(n._id || n.id)}` : '';
+    const contentKey = `msg:${String(n?.title || '')}|${String(n?.body || n?.message || '')}|${String(n?.profileId || '')}`;
+    if ((idKey && seenNotifKeys.has(idKey)) || seenNotifKeys.has(contentKey)) {
+      return false;
+    }
+    if (idKey) seenNotifKeys.add(idKey);
+    seenNotifKeys.add(contentKey);
+    return true;
+  });
+
   const unread = combined.filter((n) => !n.read);
   const earlier = combined.filter((n) => n.read);
 
+  const [nowMs] = useState(() => Date.now());
   const formatTime = (iso) => {
     if (!iso) return '';
-    const diffMin = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    const diffMin = Math.floor((nowMs - new Date(iso).getTime()) / 60000);
     if (Number.isNaN(diffMin) || diffMin < 1) return 'Just now';
     if (diffMin < 60) return `${diffMin}m ago`;
     const diffHr = Math.floor(diffMin / 60);
@@ -2970,58 +2983,67 @@ export function NotificationsPage({
 
   const renderNotifRow = (n, isNew) => (
     <button
-      key={n._id || n.id}
+      key={n._id || n.id || `${n.title}-${n.createdAt}`}
       type="button"
       onClick={() => {
         if (n.profileId && onOpenDetail) onOpenDetail(n.profileId);
         else onOpenMatches?.();
       }}
-      className={`w-full text-left flex items-center gap-3.5 p-3.5 rounded-2xl transition ${
-        isNew ? 'surface-card border' : 'hover:surface-card'
+      className={`w-full text-left flex items-center gap-3.5 p-4 rounded-2xl transition ${
+        isNew
+          ? 'surface-card border hover:border-pink-500/35'
+          : 'surface-subtle hover:border-pink-500/25 border border-transparent'
       }`}
     >
       <div
-        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
         style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
       >
         {isNew ? <Sparkles className="w-4 h-4" /> : <Check className="w-4 h-4" />}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold">{n.title || 'Notification'}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold">{n.title || 'Notification'}</span>
+          {n.createdAt && (
+            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              · {formatTime(n.createdAt)}
+            </span>
+          )}
+        </div>
         <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
           {n.body || n.message || ''}
         </div>
-        {n.createdAt && (
-          <div className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-            {formatTime(n.createdAt)}
-          </div>
-        )}
       </div>
-      {isNew && <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0" />}
+      {isNew && <span className="w-2.5 h-2.5 rounded-full bg-pink-500 shrink-0" />}
     </button>
   );
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 animate-fade-up">
+    <div className="max-w-4xl mx-auto space-y-6 animate-fade-up">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-full surface-card border flex items-center justify-center"
+            className="w-9 h-9 rounded-xl surface-card border flex items-center justify-center hover:border-pink-500/40 transition"
             aria-label="Back"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-4 h-4" />
           </button>
-          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold">Notifications</h1>
+          <div>
+            <h1 className="md:hidden font-serif-brand text-2xl font-bold">Notifications</h1>
+            <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
+              Updates on profile views, matches, interests, and messages.
+            </p>
+          </div>
         </div>
         {unread.length > 0 && onMarkAllRead && (
           <button
             type="button"
             onClick={onMarkAllRead}
-            className="px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl btn-secondary text-xs font-bold flex items-center gap-1.5 shrink-0"
           >
-            <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+            <CheckCheck className="w-3.5 h-3.5 text-pink-500" /> Mark all read
           </button>
         )}
       </div>
@@ -3035,21 +3057,23 @@ export function NotificationsPage({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {unread.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }}>
-                New
+            <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--brand-primary)' }}>
+                  New ({unread.length})
+                </span>
               </div>
-              <div className="space-y-2">{unread.map((n) => renderNotifRow(n, true))}</div>
+              <div className="space-y-2.5">{unread.map((n) => renderNotifRow(n, true))}</div>
             </div>
           )}
           {earlier.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-semibold px-1" style={{ color: 'var(--text-muted)' }}>
+            <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                 Earlier
               </div>
-              <div className="space-y-1">{earlier.map((n) => renderNotifRow(n, false))}</div>
+              <div className="space-y-2">{earlier.map((n) => renderNotifRow(n, false))}</div>
             </div>
           )}
         </div>

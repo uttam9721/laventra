@@ -75,8 +75,8 @@ export default function SearchScreen() {
         return true;
       });
     }
-    return matchService.searchProfiles(filters, userProfile, blockedIds);
-  }, [serverResults, remoteCandidates, filters, userProfile, blockedIds]);
+    return [];
+  }, [serverResults, remoteCandidates, filters, blockedIds]);
 
   const sentIds = useMemo(
     () =>

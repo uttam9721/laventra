@@ -446,17 +446,63 @@ export default function App() {
     currentPage === 'register' ||
     currentPage === 'terms' ||
     currentPage === 'refund' ||
-    currentPage === 'privacy' ||
-    (isAuthenticated && !isUserHydrating && !profileCompleted);
+    currentPage === 'privacy';
 
   const userHydrationLoader = (
-    <main className="flex-1 flex flex-col items-center justify-center min-h-[70vh] px-4">
-      <div className="surface-card rounded-3xl p-8 flex flex-col items-center gap-4 text-center max-w-sm w-full">
-        <LaventraLogoMark className="w-12 h-12 animate-pulse" />
-        <div className="w-6 h-6 rounded-full border-2 border-[#C2185B] border-t-transparent animate-spin" />
-        <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
-          Loading your Laventra profile...
-        </p>
+    <main className="flex-1 flex flex-col items-center justify-center min-h-[82vh] px-4">
+      <div className="relative surface-card rounded-[32px] px-8 py-10 flex flex-col items-center gap-5 text-center max-w-sm w-full overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="absolute -top-16 -right-16 w-44 h-44 rounded-full blur-3xl opacity-25 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #E12F77 0%, transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-16 -left-16 w-44 h-44 rounded-full blur-3xl opacity-20 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #E5A910 0%, transparent 70%)' }}
+        />
+
+        {/* Orbital Ring + Laventra Emblem */}
+        <div className="relative w-20 h-20 flex items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full border-2 border-transparent animate-spin"
+            style={{
+              borderTopColor: '#C2185B',
+              borderRightColor: 'rgba(229, 169, 16, 0.75)',
+              animationDuration: '1.15s',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-1.5 rounded-full border border-dashed opacity-45 animate-spin"
+            style={{
+              borderColor: '#C2185B',
+              animationDirection: 'reverse',
+              animationDuration: '3.2s',
+            }}
+          />
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm"
+            style={{ background: 'var(--brand-soft)' }}
+          >
+            <LaventraLogoMark className="w-9 h-9" />
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="font-serif-brand text-xl font-bold tracking-tight">
+            thelaventra
+          </div>
+          <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+            Preparing your matches &amp; profile...
+          </p>
+        </div>
+
+        {/* Sleek Shimmer Bar */}
+        <div className="w-40 h-1.5 rounded-full overflow-hidden surface-subtle">
+          <div className="h-full w-1/2 rounded-full brand-gradient animate-pulse mx-auto" />
+        </div>
       </div>
     </main>
   );

@@ -8,7 +8,6 @@ import { SaathImage } from '@/components/common/SaathImage';
 import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ENV } from '@/constants/env';
-import { DEMO_PROFILES } from '@/data/profiles';
 import { matchService } from '@/services/match.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -60,7 +59,7 @@ export default function ShortlistScreen() {
   const shortlistedProfiles = useMemo(() => {
     return shortlistedIds
       .filter((id) => !blockedIds.includes(id))
-      .map((id) => matchService.getProfileById(id, remoteCandidates) || DEMO_PROFILES.find((p) => p.id === id))
+      .map((id) => matchService.getProfileById(id, remoteCandidates))
       .filter(Boolean)
       .map((profile) => ({
         ...profile,
@@ -84,7 +83,7 @@ export default function ShortlistScreen() {
       .map((i) => i.profileId);
     return Array.from(new Set(receivedIds))
       .filter((id) => !blockedIds.includes(id))
-      .map((id) => matchService.getProfileById(id, remoteCandidates) || DEMO_PROFILES.find((p) => p.id === id))
+      .map((id) => matchService.getProfileById(id, remoteCandidates))
       .filter(Boolean)
       .map((profile) => ({
         ...profile,

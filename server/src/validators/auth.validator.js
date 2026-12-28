@@ -47,10 +47,28 @@ const refreshTokenSchema = z.object({
   refreshToken: z.string().min(10, 'Refresh token is required'),
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit reset code'),
+  newPassword: z
+    .string()
+    .min(6, 'Password must be at least 6 characters')
+    .max(100),
+});
+
 module.exports = {
   sendOtpSchema,
   verifyOtpSchema,
   registerEmailSchema,
   loginEmailSchema,
   refreshTokenSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 };

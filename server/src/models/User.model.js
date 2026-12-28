@@ -14,6 +14,9 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     isSuspended: { type: Boolean, default: false },
     refreshTokenHash: { type: String, select: false },
+    resetPasswordOtpHash: { type: String, select: false },
+    resetPasswordExpiresAt: { type: Date, select: false },
+    resetPasswordAttempts: { type: Number, default: 0, select: false },
     lastLoginAt: { type: Date },
     subscriptionTier: {
       type: String,

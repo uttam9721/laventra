@@ -4,9 +4,11 @@ const { requireAuth } = require('../middlewares/auth.middleware');
 const { authLimiter, otpLimiter } = require('../middlewares/rateLimit.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 const {
+  forgotPasswordSchema,
   loginEmailSchema,
   refreshTokenSchema,
   registerEmailSchema,
+  resetPasswordSchema,
   sendOtpSchema,
   verifyOtpSchema,
 } = require('../validators/auth.validator');
@@ -15,6 +17,8 @@ const router = express.Router();
 
 router.post('/register', authLimiter, validate(registerEmailSchema), authController.registerUser);
 router.post('/login', authLimiter, validate(loginEmailSchema), authController.loginUser);
+router.post('/forgot-password', otpLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
+router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authController.resetPassword);
 
 router.post('/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendOtp);
 router.post('/verify-otp', otpLimiter, validate(verifyOtpSchema), authController.verifyOtp);

@@ -1,6 +1,6 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? 'https://laventra.onrender.com/api/v1' : '/api/v1');
+  (import.meta.env.PROD ? 'http://localhost:5000/api/v1' : '/api/v1');
 const REQUEST_TIMEOUT_MS = 15000;
 
 export const ADMIN_TOKEN_KEY = 'thelaventra_admin_token';

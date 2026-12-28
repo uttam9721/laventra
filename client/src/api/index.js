@@ -17,6 +17,18 @@ export const authApi = {
       auth: false,
       body: { email, password },
     }),
+  forgotPassword: (email) =>
+    apiRequest('/auth/forgot-password', {
+      method: 'POST',
+      auth: false,
+      body: { email },
+    }),
+  resetPassword: ({ email, otp, newPassword }) =>
+    apiRequest('/auth/reset-password', {
+      method: 'POST',
+      auth: false,
+      body: { email, otp, newPassword },
+    }),
   sendOtp: (phone, dialCode = '+91') =>
     apiRequest('/auth/send-otp', {
       method: 'POST',

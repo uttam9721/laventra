@@ -17,84 +17,6 @@ const {
 } = require('../services/token.service');
 const twilioService = require('../services/twilio.service');
 
-async function seedUserStarterExperience(userId) {
-  const existingInterests = await Interest.countDocuments({ userId });
-  if (existingInterests > 0) return;
-
-  const seeded = await Profile.find({ isDemoSeed: true }).limit(4);
-  if (seeded.length < 3) return;
-
-  const [p1, p2, p3] = seeded;
-  await Interest.insertMany([
-    {
-      userId,
-      profileId: p2._id,
-      direction: 'received',
-      status: 'pending',
-      note: 'Namaste! Our family loved your profile and educational background.',
-    },
-    {
-      userId,
-      profileId: p1._id,
-      direction: 'sent',
-      status: 'accepted',
-      note: 'Namaste! Felt a wonderful alignment in values.',
-    },
-  ]);
-
-  await Shortlist.create({ userId, profileId: p1._id }).catch(() => {});
-
-  const thread = await ChatThread.create({
-    userId,
-    profileId: p1._id,
-    unreadCount: 1,
-    lastMessage: 'Would love to speak over a call this weekend.',
-    lastMessageAt: new Date(),
-  });
-
-  await Message.insertMany([
-    {
-      threadId: thread._id,
-      sender: 'them',
-      text: 'Namaste! Thank you for sending the interest. My parents also really liked your profile.',
-      read: true,
-    },
-    {
-      threadId: thread._id,
-      sender: 'them',
-      text: 'Would love to speak over a call this weekend.',
-      read: false,
-    },
-  ]);
-
-  await Notification.insertMany([
-    {
-      userId,
-      type: 'new_interest',
-      title: 'New Interest Received',
-      body: `${p2.fullName} (${p2.profession}, ${p2.city}) expressed interest in your profile.`,
-      profileId: p2._id,
-      read: false,
-    },
-    {
-      userId,
-      type: 'accepted_interest',
-      title: 'Interest Accepted!',
-      body: `${p1.fullName} accepted your interest. Start a conversation now.`,
-      profileId: p1._id,
-      read: false,
-    },
-    {
-      userId,
-      type: 'profile_view',
-      title: 'Profile View',
-      body: `${p3.fullName} from ${p3.city} viewed your profile.`,
-      profileId: p3._id,
-      read: true,
-    },
-  ]);
-}
-
 const sendOtp = asyncHandler(async (req, res) => {
   const { dialCode, phone } = req.body;
   const result = await twilioService.sendOtp({ dialCode, phone });
@@ -143,7 +65,6 @@ const verifyOtp = asyncHandler(async (req, res) => {
   let profile = await Profile.findOne({ userId: user._id });
   if (!profile) {
     profile = await Profile.create({ userId: user._id });
-    await seedUserStarterExperience(user._id);
   }
 
   const accessToken = signAccessToken(user);
@@ -281,8 +202,6 @@ const registerUser = asyncHandler(async (req, res) => {
     onboardingCompleted: false,
   });
 
-  await seedUserStarterExperience(user._id);
-
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
   user.refreshTokenHash = hashToken(refreshToken);
@@ -418,6 +337,95 @@ const deletebyId = asyncHandler(async (req, res) => {
   });
 });
 
+const forgotPassword = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const user = await User.findOne({ email });
+
+  let devCode;
+  if (user && !user.isSuspended) {
+    const code = String(crypto.randomInt(100000, 1000000));
+    user.resetPasswordOtpHash = hashToken(code);
+    user.resetPasswordExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    user.resetPasswordAttempts = 0;
+    await user.save();
+
+    const resendKey = process.env.RESEND_API_KEY;
+    const resendFrom = process.env.RESEND_FROM || process.env.EMAIL_FROM;
+    if (resendKey && resendFrom) {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: resendFrom,
+          to: [email],
+          subject: 'Your TheLaventra password reset code',
+          html: `<p>Your 6-digit password reset code is <strong>${code}</strong>. It expires in 10 minutes.</p>`,
+        }),
+        signal: AbortSignal.timeout(10000),
+      }).catch(() => {});
+    } else if (process.env.NODE_ENV !== 'production') {
+      devCode = code;
+    }
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'If an account exists with this email, a 6-digit reset code has been sent.',
+    data: {
+      expiresInMinutes: 10,
+      ...(devCode ? { devCode } : {}),
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const otp = String(req.body.otp || '').trim();
+  const newPassword = String(req.body.newPassword || '');
+
+  const user = await User.findOne({ email }).select(
+    '+resetPasswordOtpHash +resetPasswordExpiresAt +resetPasswordAttempts',
+  );
+
+  if (
+    !user ||
+    !user.resetPasswordOtpHash ||
+    !user.resetPasswordExpiresAt ||
+    user.resetPasswordExpiresAt.getTime() < Date.now()
+  ) {
+    throw new ApiError(400, 'RESET_CODE_EXPIRED', 'Reset code is invalid or has expired.');
+  }
+
+  if ((user.resetPasswordAttempts || 0) >= 5) {
+    throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Request a new reset code.');
+  }
+
+  if (hashToken(otp) !== user.resetPasswordOtpHash) {
+    user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
+    await user.save();
+    throw new ApiError(400, 'INVALID_RESET_CODE', 'Incorrect 6-digit reset code.');
+  }
+
+  const hashed = await bcrypt.hash(newPassword, 10);
+  user.password = hashed;
+  user.passwordHash = hashed;
+  user.resetPasswordOtpHash = undefined;
+  user.resetPasswordExpiresAt = undefined;
+  user.resetPasswordAttempts = 0;
+  user.refreshTokenHash = undefined;
+  await user.save();
+
+  res.status(200).json({
+    success: true,
+    message: 'Password reset successfully. You can now sign in with your new password.',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   sendOtp,
   verifyOtp,
@@ -425,6 +433,8 @@ module.exports = {
   loginUser,
   registerWithEmail: registerUser,
   loginWithEmail: loginUser,
+  forgotPassword,
+  resetPassword,
   updatebyID,
   getAllUsers,
   deletebyId,
