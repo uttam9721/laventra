@@ -80,15 +80,11 @@ const RegisterPage = lazy(() =>
 const LegalPage = lazy(() => import('./components/LegalPages'));
 const MembershipPage = lazy(() => import('./components/MembershipPage'));
 const SettingsPage = lazy(() => import('./components/SettingsPage'));
-const SeoTopicPage = lazy(() =>
-  import('./components/SeoLandingPages').then((m) => ({ default: m.SeoTopicPage })),
-);
-const BlogIndexPage = lazy(() =>
-  import('./components/SeoLandingPages').then((m) => ({ default: m.BlogIndexPage })),
-);
-const BlogArticlePage = lazy(() =>
-  import('./components/SeoLandingPages').then((m) => ({ default: m.BlogArticlePage })),
-);
+import {
+  SeoTopicPage,
+  BlogIndexPage,
+  BlogArticlePage,
+} from './components/SeoLandingPages';
 import Modal, {
   OtpLoginModal,
   PlanModal,
@@ -816,7 +812,7 @@ export default function App() {
           />
           ))}
 
-        <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <Suspense fallback={userHydrationLoader}>
         <Routes>
           <Route
             path="/"
@@ -1034,7 +1030,7 @@ export default function App() {
                     onLogoutClick={handleLogoutClick}
                     onShowToast={showToast}
                     onAccountDeleted={async () => {
-                      await logout();
+                      await logout({ skipApi: true });
                       goToPage('home');
                       showToast('Your account has been permanently deleted.', 'check-circle-2');
                     }}

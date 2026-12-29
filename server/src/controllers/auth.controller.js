@@ -194,13 +194,28 @@ const registerUser = asyncHandler(async (req, res) => {
     lastLoginAt: new Date(),
   });
 
-  const profile = await Profile.create({
-    userId: user._id,
-    fullName: resolvedName,
-    email,
-    ...(phone ? { phone } : {}),
-    onboardingCompleted: false,
-  });
+  // Remove any orphan profile with the same email (e.g. from a previously deleted user)
+  const orphanProfile = await Profile.findOne({ email }).select('userId');
+  if (orphanProfile) {
+    const ownerExists = await User.exists({ _id: orphanProfile.userId });
+    if (!ownerExists) {
+      await Profile.deleteOne({ _id: orphanProfile._id });
+    }
+  }
+
+  let profile;
+  try {
+    profile = await Profile.create({
+      userId: user._id,
+      fullName: resolvedName,
+      email,
+      ...(phone ? { phone } : {}),
+      onboardingCompleted: false,
+    });
+  } catch (err) {
+    await User.findByIdAndDelete(user._id).catch(() => {});
+    throw err;
+  }
 
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);

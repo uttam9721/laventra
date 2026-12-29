@@ -178,7 +178,12 @@ const deleteMyAccount = asyncHandler(async (req, res) => {
     Notification.deleteMany({ $or: [{ userId }, ...(profileId ? [{ profileId }] : [])] }),
     ProfileView.deleteMany({ $or: [{ viewerUserId: userId }, ...(profileId ? [{ targetProfileId: profileId }] : [])] }),
     Payment.deleteMany({ userId }),
-    Profile.deleteMany({ userId }),
+    Profile.deleteMany({
+      $or: [
+        { userId },
+        ...(req.user.email ? [{ email: String(req.user.email).toLowerCase() }] : []),
+      ],
+    }),
     User.findByIdAndDelete(userId),
   ]);
 

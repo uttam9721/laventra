@@ -579,7 +579,7 @@ export function SeoTopicPage({ path, isAuthenticated = false }) {
   ]);
 
   return (
-    <div className="flex-1 flex flex-col animate-fade-up">
+    <div className="flex-1 flex flex-col">
       <SeoHead
         pathname={path}
         override={{
@@ -800,7 +800,7 @@ export function BlogIndexPage() {
   const rest = visiblePosts.slice(1);
 
   return (
-    <div className="flex-1 flex flex-col animate-fade-up">
+    <div className="flex-1 flex flex-col">
       <SeoHead pathname="/blog" />
 
       {/* Editorial Journal Hero */}

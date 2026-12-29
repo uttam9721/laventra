@@ -831,10 +831,7 @@ export function LikedPage({
   onOpenChat,
   onNavigate,
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab);
-  useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+  const activeTab = initialTab;
   const rawLiked = Array.isArray(shortlist) ? shortlist : profiles.filter((p) => p.liked);
   const activeSource = activeTab === 'who-liked-me' ? whoLikedMe : rawLiked;
   const q = searchQuery.trim().toLowerCase();
@@ -848,46 +845,6 @@ export function LikedPage({
 
   return (
     <div className="space-y-6 animate-fade-up">
-      {/* Segmented Tab Switcher: Liked by You vs Who Liked You */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => setActiveTab('liked')}
-          className={`px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition ${
-            activeTab === 'liked' ? 'btn-primary shadow-sm' : 'surface-card border'
-          }`}
-        >
-          <Heart className={`w-3.5 h-3.5 ${activeTab === 'liked' ? 'fill-white' : ''}`} />
-          <span>Liked by You</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-              activeTab === 'liked' ? 'bg-white/20 text-white' : 'surface-subtle'
-            }`}
-          >
-            {rawLiked.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('who-liked-me')}
-          className={`px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition ${
-            activeTab === 'who-liked-me' ? 'btn-primary shadow-sm' : 'surface-card border'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Who Liked You</span>
-          <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-              activeTab === 'who-liked-me'
-                ? 'bg-white/20 text-white'
-                : 'bg-pink-600 text-white'
-            }`}
-          >
-            {whoLikedMe.length}
-          </span>
-        </button>
-      </div>
 
       {likedList.length ? (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">

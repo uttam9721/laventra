@@ -145,9 +145,9 @@ export function AuthProvider({ children }) {
     [applyAuthResponse]
   );
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async ({ skipApi = false } = {}) => {
     try {
-      if (getAccessToken()) {
+      if (!skipApi && getAccessToken()) {
         await authApi.logout();
       }
     } catch {
@@ -155,6 +155,11 @@ export function AuthProvider({ children }) {
     } finally {
       disconnectSocket();
       clearTokens();
+      try {
+        localStorage.removeItem('laventra_registration_draft');
+      } catch {
+        // ignore
+      }
       setAccessToken(null);
       queryClient.clear();
     }
