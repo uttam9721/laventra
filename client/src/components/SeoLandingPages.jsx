@@ -6,6 +6,7 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock,
   Heart,
@@ -56,6 +57,48 @@ const PAGE_DATA = {
       {
         q: 'Who can join TheLaventra?',
         a: 'Eligible adults seeking serious relationships or marriage can register for free, complete their bio-data, and connect with compatible profiles.',
+      },
+    ],
+  },
+  '/faq': {
+    eyebrow: 'Frequently Asked Questions',
+    h1: 'TheLaventra FAQ – Verification, Privacy, Chat & Membership',
+    intro:
+      'Clear answers on how TheLaventra works for Indian dating and family-first matrimony.',
+    highlights: [
+      {
+        title: 'OTP & Optional ID Verification',
+        body: 'Accounts start with mobile OTP or email verification, with optional government ID and live selfie review by our moderation team.',
+      },
+      {
+        title: 'Private Contact & Photo Controls',
+        body: 'Phone numbers and emails are never shown publicly. You control who views your photos (Everyone, Matches Only, or On Request).',
+      },
+      {
+        title: 'Zero-Spam Mutual Chat',
+        body: 'Direct messaging opens only after mutual interest acceptance, keeping conversations respectful and spam-free.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How does TheLaventra verify profiles?',
+        a: 'Every member signs up using OTP verification, completes structured personal, education, and family details, and can submit optional government ID and live selfie verification reviewed by our team.',
+      },
+      {
+        q: 'Is my phone number visible to everyone?',
+        a: 'No. Your phone number stays hidden until mutual interest or until you choose to share it.',
+      },
+      {
+        q: 'Can parents manage a profile for their son or daughter?',
+        a: 'Yes! Profiles clearly display Created For (Self / Daughter / Son) and Liked profiles make family review effortless.',
+      },
+      {
+        q: 'Who can message me on TheLaventra Chat?',
+        a: 'Only mutual matches can start a conversation in TheLaventra Chat—zero spam or unsolicited messages.',
+      },
+      {
+        q: 'Is TheLaventra free to join?',
+        a: 'Yes. Registration, profile creation, and browsing matches are free, with optional Silver (₹49), Gold (₹99), and Premium (₹199) plans for expanded messaging and priority features.',
       },
     ],
   },
@@ -524,6 +567,8 @@ function Breadcrumbs({ items, light = false }) {
 }
 
 export function SeoTopicPage({ path, isAuthenticated = false }) {
+  const [faqState, setFaqState] = useState({ path, idx: 0 });
+  const openFaq = faqState.path === path ? faqState.idx : 0;
   const page = PAGE_DATA[path];
   if (!page) return null;
 
@@ -670,15 +715,41 @@ export function SeoTopicPage({ path, isAuthenticated = false }) {
                 </p>
               </div>
             </div>
-            <div className="grid md:grid-cols-2 gap-4">
-              {page.faqs.map((faq) => (
-                <div key={faq.q} className="surface-subtle rounded-2xl p-5 space-y-2">
-                  <h3 className="font-bold text-sm sm:text-base">{faq.q}</h3>
-                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    {faq.a}
-                  </p>
-                </div>
-              ))}
+            <div className="space-y-3">
+              {page.faqs.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={faq.q}
+                    className="surface-subtle rounded-2xl overflow-hidden border border-transparent hover:border-pink-500/25 transition"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setFaqState({ path, idx: isOpen ? -1 : idx })}
+                      aria-expanded={isOpen}
+                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-sm sm:text-base"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform ${
+                          isOpen ? 'rotate-180 text-pink-500' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div
+                        className="px-5 pb-4 pt-3 text-xs sm:text-sm leading-relaxed border-t"
+                        style={{
+                          color: 'var(--text-muted)',
+                          borderColor: 'var(--border-soft)',
+                        }}
+                      >
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}

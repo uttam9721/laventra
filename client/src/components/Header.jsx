@@ -113,6 +113,7 @@ export default function Header({
               { to: '/matrimony', label: 'Matrimony' },
               { to: '/membership', label: 'Pricing' },
               { to: '/safety-guidelines', label: 'Safety' },
+              { to: '/faq', label: 'FAQ' },
               { to: '/blog', label: 'Blog' },
             ].map((item) => {
               const active =

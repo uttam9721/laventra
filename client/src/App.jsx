@@ -1149,6 +1149,7 @@ export default function App() {
             }
           />
           <Route path="/about-us" element={<SeoTopicPage path="/about-us" isAuthenticated={isAuthenticated} />} />
+          <Route path="/faq" element={<SeoTopicPage path="/faq" isAuthenticated={isAuthenticated} />} />
           <Route path="/dating" element={<SeoTopicPage path="/dating" isAuthenticated={isAuthenticated} />} />
           <Route path="/dating-in-chandigarh" element={<SeoTopicPage path="/dating-in-chandigarh" isAuthenticated={isAuthenticated} />} />
           <Route path="/dating-in-bangalore" element={<SeoTopicPage path="/dating-in-bangalore" isAuthenticated={isAuthenticated} />} />

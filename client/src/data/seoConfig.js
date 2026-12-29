@@ -51,6 +51,19 @@ export const PUBLIC_SEO_ROUTES = {
       { name: 'About Us', path: '/about-us' },
     ],
   },
+  '/faq': {
+    title: 'Frequently Asked Questions (FAQ) | TheLaventra',
+    description:
+      'Answers to common questions about TheLaventra: how OTP and ID verification, zero-spam mutual chat, privacy controls, and membership plans work.',
+    canonical: `${SITE_URL}/faq`,
+    robots: 'index, follow',
+    changefreq: 'monthly',
+    priority: '0.8',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'FAQ', path: '/faq' },
+    ],
+  },
   '/dating': {
     title: 'Dating Website in India – Genuine Singles Platform | TheLaventra',
     description:

@@ -2488,6 +2488,7 @@ export default function HomePage({
               <h3 className="text-xs font-bold uppercase tracking-wider">Explore</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
                 <li><Link to="/about-us" className="hover:text-pink-600">About Us</Link></li>
+                <li><Link to="/faq" className="hover:text-pink-600">FAQ</Link></li>
                 <li><Link to="/dating" className="hover:text-pink-600">Dating in India</Link></li>
                 <li><Link to="/matrimony" className="hover:text-pink-600">Matrimony</Link></li>
                 <li><Link to="/membership" className="hover:text-pink-600">Membership Plans</Link></li>
