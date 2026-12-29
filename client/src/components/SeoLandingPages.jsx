@@ -10,10 +10,12 @@ import {
   Clock,
   Heart,
   HelpCircle,
+  
   Lock,
   Mail,
   MessageCircle,
   ShieldCheck,
+
   Sparkles,
 } from 'lucide-react';
 import SeoHead from './SeoHead';
