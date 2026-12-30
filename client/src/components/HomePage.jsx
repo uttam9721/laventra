@@ -204,7 +204,7 @@ export default function HomePage({
   if (isAuthenticated) {
     return (
       <div className="flex-1 flex flex-col">
-        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-20 md:py-8 space-y-4 md:space-y-8 animate-fade-up">
+        <div className="max-w-[100%] w-full mx-auto px-3 sm:px-6 pt-3 pb-20 md:py-8 space-y-4 md:space-y-8 animate-fade-up">
           {/* MOBILE APP-STYLE SWIPE VIEW (< md) */}
           <div className="md:hidden space-y-3">
             {/* Discover + Bell Header */}
