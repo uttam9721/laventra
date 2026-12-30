@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Crown, Tag, X } from 'lucide-react';
+import { Check, Crown, ShieldCheck, Sparkles, Tag, X } from 'lucide-react';
 import { subscriptionsApi } from '../api';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -20,14 +20,29 @@ export default function MembershipPage({
   const [couponError, setCouponError] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
+  const normalizedPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
+  const activePlanObj = plans.find(
+    (p) => String(p.id || p.name || '').toLowerCase() === normalizedPlan
+  );
+  const hasPaidPlan = normalizedPlan !== 'free';
+  const defaultPaidTier =
+    plans.find((p) => Number(p.monthly ?? p.priceMonthlyInr ?? 0) > 0)?.id || 'gold';
+
   const handleApplyCoupon = async (e) => {
     e.preventDefault();
     const code = couponInput.trim().toUpperCase();
-    if (!code) return;
+    if (!code) {
+      setCouponError('Please enter a coupon code first.');
+      return;
+    }
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+      setCouponError('Coupon code must be 3–30 letters or numbers.');
+      return;
+    }
     setApplyingCoupon(true);
     setCouponError('');
     try {
-      const res = await subscriptionsApi.validateCoupon(code, 'gold', billing);
+      const res = await subscriptionsApi.validateCoupon(code, defaultPaidTier, billing);
       const data = res?.data || res;
       setAppliedCoupon(data);
       setCouponInput(data.code || code);
@@ -47,12 +62,8 @@ export default function MembershipPage({
     }
     return Math.max(1, basePrice - Math.round(appliedCoupon.discountValue || 0));
   };
-  const normalizedPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
-  const activePlanObj = plans.find(
-    (p) =>
-      String(p.id || p.name || '').toLowerCase() ===
-      normalizedPlan
-  );
+
+  const activeMonthlyPrice = Number(activePlanObj?.monthly ?? activePlanObj?.priceMonthlyInr ?? 0);
 
   return (
     <div className="w-full px-4 sm:px-8 py-6 space-y-6 animate-fade-up">
@@ -65,35 +76,27 @@ export default function MembershipPage({
           <h1 className="font-serif-brand text-3xl sm:text-4xl font-bold mt-2">
             {t('choosePlan')}
           </h1>
+          <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+            Simple, transparent pricing with instant activation and zero hidden fees.
+          </p>
         </div>
-        <div className="inline-flex items-center p-1 rounded-2xl surface-subtle self-start">
-          <button
-            type="button"
-            onClick={() => setBilling('weekly')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold ${
-              billing === 'weekly' ? 'btn-primary' : ''
-            }`}
-          >
-            Weekly
-          </button>
-          <button
-            type="button"
-            onClick={() => setBilling('monthly')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold ${
-              billing === 'monthly' ? 'btn-primary' : ''
-            }`}
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            onClick={() => setBilling('annual')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold ${
-              billing === 'annual' ? 'btn-primary' : ''
-            }`}
-          >
-            Annual (Save 20%)
-          </button>
+        <div className="inline-flex items-center p-1 rounded-2xl surface-subtle self-start border" style={{ borderColor: 'var(--border-soft)' }}>
+          {[
+            { id: 'weekly', label: 'Weekly' },
+            { id: 'monthly', label: 'Monthly' },
+            { id: 'annual', label: 'Annual · Save 20%' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setBilling(opt.id)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                billing === opt.id ? 'btn-primary shadow-xs' : 'hover:opacity-80'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -102,14 +105,14 @@ export default function MembershipPage({
         onSubmit={handleApplyCoupon}
         className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl surface-subtle flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl surface-subtle flex items-center justify-center shrink-0">
             <Tag className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
           </div>
           <div>
-            <div className="text-xs font-bold">Have a promo / coupon code?</div>
+            <div className="text-xs font-bold">Have a promo or coupon code?</div>
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Apply an admin coupon before upgrading to get instant discount.
+              Apply a valid coupon before upgrading to unlock an instant discount.
             </div>
           </div>
         </div>
@@ -117,9 +120,12 @@ export default function MembershipPage({
           <input
             type="text"
             value={couponInput}
-            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              setCouponInput(e.target.value.toUpperCase());
+              if (couponError) setCouponError('');
+            }}
             placeholder="e.g. LAVENTRA20"
-            className="px-3 py-2 rounded-xl input-surface text-xs uppercase w-40 sm:w-44"
+            className="px-3.5 py-2 rounded-xl input-surface text-xs font-semibold uppercase tracking-wide w-44 sm:w-48"
           />
           {appliedCoupon ? (
             <button
@@ -129,14 +135,14 @@ export default function MembershipPage({
                 setCouponInput('');
                 setCouponError('');
               }}
-              className="px-3 py-2 rounded-xl surface-subtle text-xs font-bold inline-flex items-center gap-1"
+              className="px-3.5 py-2 rounded-xl surface-subtle text-xs font-bold inline-flex items-center gap-1"
             >
               <X className="w-3.5 h-3.5" /> Remove
             </button>
           ) : (
             <button
               type="submit"
-              disabled={applyingCoupon || !couponInput.trim()}
+              disabled={applyingCoupon}
               className="px-4 py-2 rounded-xl btn-primary text-xs font-bold disabled:opacity-60"
             >
               {applyingCoupon ? 'Checking...' : 'Apply'}
@@ -145,8 +151,9 @@ export default function MembershipPage({
         </div>
       </form>
       {appliedCoupon && (
-        <div className="text-xs font-semibold text-emerald-600 px-1">
-          ✓ Coupon {appliedCoupon.code} applied ({appliedCoupon.discount}) — discounted prices shown below.
+        <div className="text-xs font-semibold text-emerald-600 px-1 flex items-center gap-1.5">
+          <Check className="w-3.5 h-3.5" />
+          <span>Coupon {appliedCoupon.code} applied ({appliedCoupon.discount}) — discounted prices shown below.</span>
         </div>
       )}
       {couponError && (
@@ -175,71 +182,126 @@ export default function MembershipPage({
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {plans.map((plan) => {
-            const PLAN_RANK = { free: 0, silver: 1, gold: 2, premium: 3 };
-            const planId = String(plan.id || '').toLowerCase();
-            const currentRank = PLAN_RANK[normalizedPlan] ?? 0;
-            const planRank = PLAN_RANK[planId] ?? 0;
+            const planId = String(plan.id || plan.name || '').toLowerCase();
+            const planMonthly = Number(plan.monthly ?? plan.priceMonthlyInr ?? 0);
+            const isWeeklyNamed =
+              planId.includes('week') ||
+              String(plan.name || '').toLowerCase().includes('week') ||
+              String(plan.durationLabel || '').toLowerCase().includes('week');
+
             const basePrice =
-              billing === 'weekly'
-                ? (plan.weekly ?? Math.max(1, Math.round((plan.monthly || 0) * 0.35)))
-                : billing === 'annual'
-                  ? plan.annual
-                  : plan.monthly;
+              planMonthly <= 0
+                ? 0
+                : isWeeklyNamed
+                  ? (plan.weekly ?? planMonthly)
+                  : billing === 'weekly'
+                    ? (plan.weekly ?? Math.max(1, Math.round(planMonthly * 0.35)))
+                    : billing === 'annual'
+                      ? Math.round(planMonthly * 0.8)
+                      : planMonthly;
             const price = applyCouponToPrice(basePrice);
+            const hasDiscount = appliedCoupon && basePrice > 0 && price < basePrice;
+
             const isActive = normalizedPlan === planId;
             const isPaidActive = isActive && normalizedPlan !== 'free';
-            const isLowerTier = planRank < currentRank;
-            const isDisabled = (isActive && normalizedPlan === 'free') || isLowerTier || (isPaidActive && isCancellingPlan);
+            const isFreePlan = planMonthly <= 0 || planId === 'free';
+            const isLowerPaidTier =
+              hasPaidPlan && !isActive && !isFreePlan && planMonthly < activeMonthlyPrice;
+            const isBlockedByActivePaid =
+              hasPaidPlan && !isActive && (isFreePlan || !isLowerPaidTier);
+
+            const isDisabled =
+              (isActive && isFreePlan) ||
+              isLowerPaidTier ||
+              isBlockedByActivePaid ||
+              (isPaidActive && isCancellingPlan);
+
+            const unitLabel =
+              price === 0
+                ? 'Forever'
+                : isWeeklyNamed || billing === 'weekly'
+                  ? '/wk'
+                  : billing === 'annual'
+                    ? `/mo · ₹${price * 12}/yr`
+                    : '/mo';
+
+            const ctaLabel = isPaidActive
+              ? isCancellingPlan
+                ? 'Cancelling...'
+                : `Cancel ${plan.name} Plan`
+              : isActive
+                ? '✓ Current Plan'
+                : hasPaidPlan && isFreePlan
+                  ? `Active: ${activePlanObj?.name || userPlan}`
+                  : isLowerPaidTier
+                    ? `Included in ${activePlanObj?.name || 'Active Plan'}`
+                    : hasPaidPlan
+                      ? `Cancel ${activePlanObj?.name || 'Active Plan'} first`
+                      : `Upgrade to ${plan.name}`;
+
             return (
-              <div
+              <article
                 key={plan.id}
-                className={`surface-card rounded-3xl p-5 flex flex-col relative ${
+                className={`surface-card rounded-3xl p-5 sm:p-6 flex flex-col relative transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
                   isActive
-                    ? 'ring-2 ring-emerald-500'
+                    ? 'ring-2 ring-emerald-500 shadow-md'
                     : plan.highlight
-                    ? 'ring-2 ring-amber-500'
-                    : ''
+                      ? 'ring-2 ring-amber-400 shadow-md'
+                      : ''
                 }`}
               >
-                {isActive ? (
-                  <span className="self-start mb-3 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-500">
-                    ✓ Active Plan
-                  </span>
-                ) : plan.badge ? (
-                  <span
-                    className={`self-start mb-3 px-3 py-1 rounded-full text-[11px] font-bold ${
-                      plan.highlight ? 'btn-gold' : 'badge-verified'
-                    }`}
-                  >
-                    {plan.badge}
-                  </span>
-                ) : (
-                  <div className="h-6 mb-3" />
-                )}
-                <div className="flex items-baseline justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif-brand text-xl font-bold">{plan.name}</h3>
-                    <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <div className="min-h-7 mb-3 flex items-center justify-between gap-2">
+                  {isActive ? (
+                    <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 inline-flex items-center gap-1">
+                      <Check className="w-3 h-3" /> Active Plan
+                    </span>
+                  ) : plan.badge ? (
+                    <span
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 ${
+                        plan.highlight ? 'btn-gold' : 'badge-verified'
+                      }`}
+                    >
+                      {plan.highlight && <Sparkles className="w-3 h-3" />}
+                      {plan.badge}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold surface-subtle" style={{ color: 'var(--text-muted)' }}>
+                      {isFreePlan ? 'Starter' : isWeeklyNamed ? 'Short Trial' : 'Standard'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-start justify-between gap-2 pb-4 border-b" style={{ borderColor: 'var(--border-soft)' }}>
+                  <div className="min-w-0">
+                    <h3 className="font-serif-brand text-xl font-bold truncate">{plan.name}</h3>
+                    <p className="text-[11px] mt-0.5 line-clamp-2" style={{ color: 'var(--text-muted)' }}>
                       {plan.subtitle}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold" style={{ color: 'var(--brand-primary)' }}>
-                      ₹{price}
+                  <div className="text-right shrink-0">
+                    <div className="flex items-baseline justify-end gap-1.5">
+                      {hasDiscount && (
+                        <span className="text-xs line-through opacity-60">₹{basePrice}</span>
+                      )}
+                      <span className="text-2xl font-bold" style={{ color: 'var(--brand-primary)' }}>
+                        ₹{price}
+                      </span>
                     </div>
-                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {price === 0 ? 'Forever' : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
+                    <div className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {unitLabel}
                     </div>
                   </div>
                 </div>
-                <ul className="mt-4 space-y-2 text-xs flex-1">
+
+                <ul className="mt-4 space-y-2.5 text-xs flex-1">
                   {(plan.features || []).map((f) => (
                     <li key={f} className="flex items-start gap-2">
                       <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>{f}</span>
+                      <span className="leading-snug">{f}</span>
                     </li>
                   ))}
                 </ul>
+
                 <button
                   type="button"
                   disabled={isDisabled}
@@ -247,99 +309,69 @@ export default function MembershipPage({
                     if (isPaidActive) {
                       onCancelPlan?.();
                     } else if (!isDisabled) {
-                      onOpenPlanModal(plan.id, billing, appliedCoupon?.code);
+                      onOpenPlanModal(plan.id, isWeeklyNamed ? 'weekly' : billing, appliedCoupon?.code);
                     }
                   }}
-                  className={`mt-5 w-full py-2.5 rounded-xl ${
+                  className={`mt-5 w-full py-2.5 px-3 rounded-xl text-xs font-bold transition ${
                     isPaidActive
                       ? 'btn-secondary text-rose-600 border border-rose-500/30 hover:bg-rose-500/10'
                       : isDisabled
-                      ? 'surface-subtle opacity-70 cursor-default'
-                      : plan.highlight
-                      ? 'btn-gold'
-                      : 'btn-primary'
-                  } text-xs font-bold`}
+                        ? 'surface-subtle opacity-65 cursor-not-allowed'
+                        : plan.highlight
+                          ? 'btn-gold'
+                          : 'btn-primary'
+                  }`}
                 >
-                  {isPaidActive
-                    ? isCancellingPlan
-                      ? 'Cancelling...'
-                      : `Cancel ${plan.name} Plan`
-                    : isActive
-                    ? '✓ Active Plan'
-                    : isLowerTier
-                    ? `Included in ${activePlanObj?.name || 'Active Plan'}`
-                    : `Upgrade to ${plan.name}`}
+                  {ctaLabel}
                 </button>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
       {/* Current Membership Summary */}
-      <div className="grid gap-5">
-        <div className="surface-card rounded-3xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
+      <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-0.5">
             <h2 className="text-base font-bold flex items-center gap-2">
               <Crown className="w-4 h-4 text-amber-500" />
               Current Membership: {activePlanObj?.name || userPlan || 'Free'}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full badge-verified text-[11px] font-semibold">
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {activePlanObj?.subtitle || 'Upgrade anytime for priority matching & unlimited contacts.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1 rounded-full badge-verified text-[11px] font-semibold">
               Active
             </span>
+            <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+              Secured by Cashfree
+            </span>
           </div>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {activePlanObj?.subtitle || 'Upgrade anytime for priority matching & unlimited contacts.'}
-          </p>
-          {activePlanObj?.limits && (
-            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-              <div className="surface-subtle rounded-xl p-2.5">
-                <div style={{ color: 'var(--text-muted)' }}>Daily Interests</div>
-                <div className="font-bold mt-0.5">{activePlanObj.limits.dailyInterests}</div>
-              </div>
-              <div className="surface-subtle rounded-xl p-2.5">
-                <div style={{ color: 'var(--text-muted)' }}>Profile Boost</div>
-                <div className="font-bold mt-0.5">{activePlanObj.limits.profileBoost}</div>
-              </div>
-            </div>
-          )}
         </div>
-
-        {/* Recent Upgrade & Billing History hidden as redundant
-        <div className="surface-card rounded-3xl p-5 space-y-3">
-          <h2 className="text-base font-bold flex items-center gap-2">
-            <Receipt className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
-            Recent Upgrade &amp; Billing History
-          </h2>
-          {paymentHistory.length === 0 ? (
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              No paid upgrades recorded yet. Select Silver, Gold, or Premium above to upgrade.
-            </p>
-          ) : (
-            <div className="space-y-2 max-h-36 overflow-y-auto">
-              {paymentHistory.slice(0, 5).map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between text-xs surface-subtle rounded-xl px-3 py-2"
-                >
-                  <div>
-                    <span className="font-bold capitalize">{item.tier} Plan</span>
-                    <span className="ml-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      {new Date(item.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">₹{item.amountInr}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600">
-                      {item.status === 'succeeded' ? 'Paid' : item.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
+        {activePlanObj?.limits && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
+            <div className="surface-subtle rounded-xl p-3">
+              <div style={{ color: 'var(--text-muted)' }}>Daily Interests</div>
+              <div className="font-bold mt-0.5">{activePlanObj.limits.dailyInterests}</div>
             </div>
-          )}
-        </div>
-        */}
+            <div className="surface-subtle rounded-xl p-3">
+              <div style={{ color: 'var(--text-muted)' }}>Profile Boost</div>
+              <div className="font-bold mt-0.5">{activePlanObj.limits.profileBoost}</div>
+            </div>
+            <div className="surface-subtle rounded-xl p-3">
+              <div style={{ color: 'var(--text-muted)' }}>Direct Chat</div>
+              <div className="font-bold mt-0.5">{activePlanObj.limits.directChat ? 'Unlocked' : 'Locked'}</div>
+            </div>
+            <div className="surface-subtle rounded-xl p-3">
+              <div style={{ color: 'var(--text-muted)' }}>View Contacts</div>
+              <div className="font-bold mt-0.5">{activePlanObj.limits.viewContacts ? 'Included' : 'Upgrade'}</div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

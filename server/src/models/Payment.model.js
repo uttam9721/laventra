@@ -1,13 +1,12 @@
 const mongoose = require('mongoose');
-const { MEMBERSHIP_TIERS } = require('../constants/enums');
 
 const paymentSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    tier: { type: String, enum: MEMBERSHIP_TIERS, required: true },
+    tier: { type: String, required: true, trim: true, lowercase: true },
     amountInr: { type: Number, required: true, min: 0 },
     currency: { type: String, default: 'INR' },
-    orderId: { type: String, required: true, unique: true, index: true },
+    orderId: { type: String, required: true, unique: true, sparse: true, index: true },
     cfOrderId: { type: String },
     paymentSessionId: { type: String },
     status: {

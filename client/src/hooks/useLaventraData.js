@@ -627,6 +627,34 @@ export function usePaymentHistoryQuery() {
   });
 }
 
+let cashfreeSdkPromise = null;
+function loadCashfreeSdk() {
+  if (typeof window !== 'undefined' && typeof window.Cashfree === 'function') {
+    return Promise.resolve(window.Cashfree);
+  }
+  if (!cashfreeSdkPromise) {
+    cashfreeSdkPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+      script.async = true;
+      script.onload = () => {
+        if (typeof window.Cashfree === 'function') {
+          resolve(window.Cashfree);
+        } else {
+          cashfreeSdkPromise = null;
+          reject(new Error('Cashfree SDK failed to initialize.'));
+        }
+      };
+      script.onerror = () => {
+        cashfreeSdkPromise = null;
+        reject(new Error('Unable to load Cashfree Checkout SDK.'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return cashfreeSdkPromise;
+}
+
 export function useSelectPlanMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -640,15 +668,27 @@ export function useSelectPlanMutation(onSuccessToast) {
       if (tier === 'free') {
         return subscriptionsApi.selectPlan('free', billing);
       }
-      try {
-        const intentRes = await subscriptionsApi.createPaymentIntent(tier, billing, couponCode);
-        const intentData = intentRes?.data || intentRes || {};
-        const paymentIntentId = intentData.paymentIntentId || intentData.id;
-        if (paymentIntentId && intentData.mode !== 'cashfree_live') {
-          return await subscriptionsApi.confirmPayment(tier, paymentIntentId);
+      const intentRes = await subscriptionsApi.createPaymentIntent(tier, billing, couponCode);
+      const intentData = intentRes?.data || intentRes || {};
+      const paymentIntentId = intentData.paymentIntentId || intentData.orderId || intentData.id;
+
+      if (intentData.mode === 'cashfree_live' && intentData.paymentSessionId) {
+        const Cashfree = await loadCashfreeSdk();
+        const cashfree = Cashfree({
+          mode: intentData.cashfreeEnv === 'production' ? 'production' : 'sandbox',
+        });
+        const checkoutResult = await cashfree.checkout({
+          paymentSessionId: intentData.paymentSessionId,
+          redirectTarget: '_modal',
+        });
+        if (checkoutResult?.error) {
+          throw new Error(checkoutResult.error.message || 'Payment canceled or failed.');
         }
-      } catch {
-        // Fallback to direct plan selection with recorded billing entry
+        return await subscriptionsApi.confirmPayment(tier, paymentIntentId);
+      }
+
+      if (paymentIntentId) {
+        return await subscriptionsApi.confirmPayment(tier, paymentIntentId);
       }
       return subscriptionsApi.selectPlan(tier, billing);
     },

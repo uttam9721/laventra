@@ -4,10 +4,13 @@ const { createApp } = require('./app');
 const { connectDB, disconnectDB } = require('./config/db');
 const { env } = require('./config/env');
 const { logger } = require('./config/logger');
+const Payment = require('./models/Payment.model');
 const { registerChatSocket } = require('./sockets/chat.socket');
 
 async function bootstrap() {
   await connectDB();
+  await Payment.collection.dropIndex('stripePaymentIntentId_1').catch(() => {});
+  await Payment.syncIndexes().catch(() => {});
 
   const app = createApp();
   const server = http.createServer(app);

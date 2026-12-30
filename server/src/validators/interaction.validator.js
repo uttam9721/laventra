@@ -37,7 +37,7 @@ const validateCouponSchema = z.object({
 
 const confirmPaymentSchema = z
   .object({
-    tier: z.enum(['free', 'silver', 'gold', 'premium']),
+    tier: z.string().trim().min(1).max(60),
     paymentIntentId: z.string().min(1).optional(),
     orderId: z.string().min(1).optional(),
   })

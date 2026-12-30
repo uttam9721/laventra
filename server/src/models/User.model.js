@@ -20,7 +20,8 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: { type: Date },
     subscriptionTier: {
       type: String,
-      enum: MEMBERSHIP_TIERS,
+      trim: true,
+      lowercase: true,
       default: 'free',
     },
     subscriptionActivatedAt: { type: Date },
