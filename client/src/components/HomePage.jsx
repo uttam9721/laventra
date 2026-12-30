@@ -877,7 +877,7 @@ export default function HomePage({
             >
               Meaningful matches based on values, interests and what you want next.
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() =>
@@ -886,6 +886,13 @@ export default function HomePage({
                 className="px-7 py-3.5 rounded-full bg-[#B5145B] hover:bg-[#9D174D] text-white font-bold text-sm shadow-md transition"
               >
                 {isAuthenticated ? t('profile') : 'Create free profile'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('biodata')}
+                className="px-6 py-3.5 rounded-full btn-secondary font-bold text-sm shadow-xs transition"
+              >
+                Create Marriage Biodata
               </button>
             </div>
           </div>

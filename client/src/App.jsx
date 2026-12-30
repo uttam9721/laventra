@@ -81,6 +81,7 @@ const RegisterPage = lazy(() =>
 const LegalPage = lazy(() => import('./components/LegalPages'));
 const MembershipPage = lazy(() => import('./components/MembershipPage'));
 const SettingsPage = lazy(() => import('./components/SettingsPage'));
+const MarriageBiodataPage = lazy(() => import('./components/MarriageBiodataPage'));
 import {
   SeoTopicPage,
   BlogIndexPage,
@@ -103,6 +104,7 @@ const ROUTE_TO_PAGE = {
   '/chat': 'chat',
   '/profile': 'profile',
   '/settings': 'settings',
+  '/marriage-biodata': 'biodata',
   '/notifications': 'notifications',
   '/membership': 'membership',
   '/login': 'login',
@@ -121,6 +123,7 @@ const PAGE_TO_ROUTE = {
   chat: '/chat',
   profile: '/profile',
   settings: '/settings',
+  biodata: '/marriage-biodata',
   notifications: '/notifications',
   membership: '/membership',
   login: '/login',
@@ -423,6 +426,18 @@ export default function App() {
   const handleAuthSuccess = useCallback(
     (result) => {
       const targetUser = result?.normalizedUser || user;
+      let pendingRedirect = '';
+      try {
+        pendingRedirect = sessionStorage.getItem('laventra_post_auth_redirect') || '';
+        if (pendingRedirect) sessionStorage.removeItem('laventra_post_auth_redirect');
+      } catch {
+        // ignore
+      }
+      if (pendingRedirect) {
+        navigate(pendingRedirect);
+        showToast('Signed in! Your biodata is ready to download.', 'check-circle-2');
+        return;
+      }
       if (isProfileComplete(targetUser)) {
         goToPage('home');
         showToast('Welcome back to thelaventra!', 'check-circle-2');
@@ -434,7 +449,7 @@ export default function App() {
         );
       }
     },
-    [user, goToPage, showToast]
+    [user, goToPage, navigate, showToast]
   );
 
   const isUserHydrating = isAuthenticated && userLoading && !user && !userError;
@@ -1146,6 +1161,23 @@ export default function App() {
                 onOpenPlanModal={isAuthenticated ? openPlanSelection : () => goToPage('login')}
                 onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
                 isCancellingPlan={cancelSubscriptionMutation.isPending}
+              />
+            }
+          />
+          <Route
+            path="/marriage-biodata"
+            element={
+              <MarriageBiodataPage
+                isAuthenticated={isAuthenticated}
+                onShowToast={showToast}
+                onRequireAuth={(mode) => {
+                  try {
+                    sessionStorage.setItem('laventra_post_auth_redirect', '/marriage-biodata');
+                  } catch {
+                    // ignore
+                  }
+                  goToPage(mode === 'register' ? 'register' : 'login');
+                }}
               />
             }
           />

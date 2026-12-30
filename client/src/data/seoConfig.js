@@ -38,6 +38,12 @@ export const PUBLIC_SEO_ROUTES = {
     changefreq: 'daily',
     priority: '1.0',
   },
+  '/marriage-biodata': {
+    title: 'Free Marriage Biodata Maker Online | TheLaventra',
+    description:
+      'Create a beautiful Indian marriage biodata with 5 elegant A4 templates, real-time preview, photo upload, and instant PDF & PNG download.',
+    keywords: 'marriage biodata maker, free marriage biodata format, indian shaadi biodata pdf',
+  },
   '/about-us': {
     title: 'About TheLaventra – Indian Dating & Matrimonial Platform',
     description:

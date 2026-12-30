@@ -10,6 +10,7 @@ const PAGE_TITLES = {
   liked: 'Liked Profiles',
   chat: 'thelaventra Chat',
   profile: 'My Profile',
+  biodata: 'Biodata Maker',
   loggedout: 'Logged Out',
 };
 
@@ -92,6 +93,14 @@ export default function Header({
               </button>
               <button
                 type="button"
+                onClick={() => onNavigate('biodata')}
+                className={`hover:text-pink-600 transition ${currentPage === 'biodata' ? 'text-pink-600 font-semibold' : ''
+                  }`}
+              >
+                Biodata
+              </button>
+              <button
+                type="button"
                 onClick={() => onJump('#membership')}
                 className="hover:text-pink-600 transition"
               >
@@ -111,6 +120,7 @@ export default function Header({
               { to: '/about-us', label: 'About' },
               { to: '/dating', label: 'Dating' },
               { to: '/matrimony', label: 'Matrimony' },
+              { to: '/marriage-biodata', label: 'Biodata' },
               { to: '/membership', label: 'Pricing' },
               { to: '/safety-guidelines', label: 'Safety' },
               { to: '/faq', label: 'FAQ' },
