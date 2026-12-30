@@ -172,8 +172,8 @@ export function AuthProvider({ children }) {
         isAuthenticated,
         sendOtp,
         registerWithEmail,
-      loginWithEmail,
-      verifyOtp,
+        loginWithEmail,
+        verifyOtp,
         logout,
       }}
     >

@@ -1065,6 +1065,7 @@ export function ChatPage({
   onSendMessage,
   onEditMessage,
   onDeleteMessage,
+  onClearChat,
   onOpenDetail,
   canChat = true,
   onRequestUpgrade,
@@ -1077,6 +1078,7 @@ export function ChatPage({
   const [editingMsg, setEditingMsg] = useState(null);
   const [menuMsgId, setMenuMsgId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [confirmClearChat, setConfirmClearChat] = useState(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -1408,14 +1410,27 @@ export function ChatPage({
                       </div>
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenDetail(activeProfile.id)}
-                    className="px-3 sm:px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold shrink-0"
-                  >
-                    <span className="hidden sm:inline">{t('viewProfile')}</span>
-                    <Info className="w-4 h-4 sm:hidden" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {onClearChat && msgs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearChat(true)}
+                        title="Clear chat"
+                        aria-label="Clear chat"
+                        className="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center text-rose-500 hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenDetail(activeProfile.id)}
+                      className="px-3 sm:px-3.5 py-2 rounded-xl btn-secondary text-xs font-semibold shrink-0"
+                    >
+                      <span className="hidden sm:inline">{t('viewProfile')}</span>
+                      <Info className="w-4 h-4 sm:hidden" />
+                    </button>
+                  </div>
                 </div>
 
                 <div
@@ -1543,7 +1558,7 @@ export function ChatPage({
                               {isDeleted ? (
                                 <span className="inline-flex items-center gap-1.5 italic opacity-80 text-xs">
                                   <Ban className="w-3.5 h-3.5 shrink-0" />
-                                  <span>This message was deleted</span>
+                                  <span>{isMe ? 'You deleted this message' : 'This message was deleted'}</span>
                                 </span>
                               ) : (
                                 m.text
@@ -1671,6 +1686,44 @@ export function ChatPage({
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(null)}
+                          className="w-full py-2 px-4 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {confirmClearChat && (
+                  <div
+                    onClick={() => setConfirmClearChat(false)}
+                    className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-full max-w-xs surface-card rounded-2xl p-5 space-y-4 shadow-xl"
+                    >
+                      <div className="space-y-1">
+                        <h3 className="font-bold text-base">Clear this chat?</h3>
+                        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                          All messages in this conversation will be deleted for you.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClearChat?.(activeProfile.id);
+                            setConfirmClearChat(false);
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition"
+                        >
+                          Clear chat for me
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearChat(false)}
                           className="w-full py-2 px-4 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100"
                         >
                           Cancel

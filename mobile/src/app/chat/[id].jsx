@@ -38,6 +38,7 @@ export default function ChatThreadScreen() {
   const sendMessage = useAppStore((s) => s.sendMessage);
   const editMessage = useAppStore((s) => s.editMessage);
   const deleteMessage = useAppStore((s) => s.deleteMessage);
+  const clearChat = useAppStore((s) => s.clearChat);
 
   const [draft, setDraft] = useState('');
   const [editingMsg, setEditingMsg] = useState(null);
@@ -209,6 +210,36 @@ export default function ChatThreadScreen() {
             </SaathText>
           </View>
         </Pressable>
+
+        {messages.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              Alert.alert(
+                'Clear this chat?',
+                'All messages in this conversation will be deleted for you.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Clear chat',
+                    style: 'destructive',
+                    onPress: () => clearChat(profile.id),
+                  },
+                ],
+              );
+            }}
+            accessibilityLabel="Clear chat"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 11,
+              backgroundColor: colors.soft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Trash2 size={17} color={colors.rose} />
+          </Pressable>
+        ) : null}
       </View>
 
       <KeyboardAvoidingView
@@ -259,7 +290,7 @@ export default function ChatThreadScreen() {
                       color={isMe ? 'rgba(255,255,255,0.85)' : colors.muted}
                       style={{ fontSize: 13.5, fontStyle: 'italic' }}
                     >
-                      This message was deleted
+                      {isMe ? 'You deleted this message' : 'This message was deleted'}
                     </SaathText>
                   </View>
                 ) : (

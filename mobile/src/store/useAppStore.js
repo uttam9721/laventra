@@ -767,6 +767,29 @@ export const useAppStore = create((set, get) => ({
     }
   },
 
+  clearChat: async (profileId) => {
+    const prevThreads = get().chatThreads;
+    set({
+      chatThreads: prevThreads.map((t) =>
+        t.profileId === profileId ? { ...t, messages: [], unreadCount: 0 } : t,
+      ),
+    });
+    persistState(get());
+    try {
+      const res = await chatService.clearThread(profileId);
+      if (!res?.success) {
+        set({ chatThreads: prevThreads });
+        persistState(get());
+        return false;
+      }
+      return true;
+    } catch {
+      set({ chatThreads: prevThreads });
+      persistState(get());
+      return false;
+    }
+  },
+
   deleteMessage: async (profileId, messageId, scope = 'everyone') => {
     const prevThreads = get().chatThreads;
     const now = new Date().toISOString();

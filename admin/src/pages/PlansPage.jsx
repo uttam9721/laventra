@@ -5,6 +5,15 @@ import PageLoader from '../components/PageLoader';
 import { adminApi } from '../api/adminApi';
 import { useAdmin } from '../context/AdminContext';
 
+const DURATION_OPTIONS = [
+  { label: '7 days (per week)', value: 'per week', days: 7 },
+  { label: '1 month (per month)', value: 'per month', days: 30 },
+  { label: '3 months (per 3 months)', value: 'per 3 months', days: 90 },
+  { label: '6 months (per 6 months)', value: 'per 6 months', days: 180 },
+  { label: '1 year (per year)', value: 'per year', days: 365 },
+  { label: 'Forever', value: 'Forever', days: 0 },
+];
+
 export default function PlansPage() {
   const { showToast } = useAdmin();
   const [plans, setPlans] = useState([]);
@@ -317,46 +326,81 @@ export default function PlansPage() {
             <h2 className="text-[18px] font-bold text-[#2a0f1e]">
               {editing.id ? `Edit ${editing.name || 'plan'}` : 'Create new plan'}
             </h2>
-            <input
-              type="text"
-              placeholder="Plan name (e.g. Platinum)"
-              value={editing.name}
-              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-              className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
-              required
-            />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[#6b5963] block">Plan Name</label>
               <input
                 type="text"
-                placeholder="Monthly Price (e.g. ₹299)"
-                value={editing.price}
-                onChange={(e) => setEditing({ ...editing, price: e.target.value })}
+                placeholder="Plan name (e.g. Platinum)"
+                value={editing.name}
+                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                 className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
                 required
               />
-              <input
-                type="text"
-                placeholder="Weekly Price (e.g. ₹99)"
-                value={editing.weeklyPrice || ''}
-                onChange={(e) => setEditing({ ...editing, weeklyPrice: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
-              />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <input
-                type="text"
-                placeholder="Duration (e.g. per month)"
-                value={editing.durationLabel || ''}
-                onChange={(e) => setEditing({ ...editing, durationLabel: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
-              />
-              <input
-                type="text"
-                placeholder="Badge (e.g. Most Popular)"
-                value={editing.badge || ''}
-                onChange={(e) => setEditing({ ...editing, badge: e.target.value })}
-                className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
-              />
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Price</label>
+                <input
+                  type="text"
+                  placeholder="Price (e.g. ₹299)"
+                  value={editing.price}
+                  onChange={(e) => setEditing({ ...editing, price: e.target.value })}
+                  className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Weekly Price</label>
+                <input
+                  type="text"
+                  placeholder="Weekly Price (e.g. ₹99)"
+                  value={editing.weeklyPrice || ''}
+                  onChange={(e) => setEditing({ ...editing, weeklyPrice: e.target.value })}
+                  className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Duration</label>
+                <select
+                  value={
+                    DURATION_OPTIONS.some((d) => d.value === editing.durationLabel)
+                      ? editing.durationLabel
+                      : 'custom'
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'custom') return;
+                    const opt = DURATION_OPTIONS.find((d) => d.value === val);
+                    setEditing({
+                      ...editing,
+                      durationLabel: val,
+                      durationDays: opt?.days ?? 30,
+                    });
+                  }}
+                  className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px] bg-white"
+                >
+                  {DURATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                  {!DURATION_OPTIONS.some((d) => d.value === editing.durationLabel) && (
+                    <option value="custom">{editing.durationLabel || 'Custom'}</option>
+                  )}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Badge</label>
+                <input
+                  type="text"
+                  placeholder="Badge (e.g. Most Popular)"
+                  value={editing.badge || ''}
+                  onChange={(e) => setEditing({ ...editing, badge: e.target.value })}
+                  className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
+                />
+              </div>
             </div>
             <input
               type="text"

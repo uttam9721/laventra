@@ -784,6 +784,34 @@ export function useEditMessageMutation() {
   });
 }
 
+export function useClearThreadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ profileId }) => chatsApi.clearThread(profileId),
+    onMutate: async ({ profileId }) => {
+      await queryClient.cancelQueries({ queryKey: ['conversations'] });
+      const previous = queryClient.getQueryData(['conversations']);
+      queryClient.setQueryData(['conversations'], (old) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((thread) => {
+          const pid = String(thread.profile?.id || thread.profile?._id || thread.profileId || thread.id || '');
+          if (pid !== String(profileId)) return thread;
+          return { ...thread, messages: [], lastMessage: '', unreadCount: 0 };
+        });
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) {
+        queryClient.setQueryData(['conversations'], ctx.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
 export function useDeleteMessageMutation() {
   const queryClient = useQueryClient();
   return useMutation({

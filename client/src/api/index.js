@@ -161,6 +161,10 @@ export const chatsApi = {
     apiRequest(`/chats/${profileId}/messages/${messageId}?scope=${encodeURIComponent(scope)}`, {
       method: 'DELETE',
     }),
+  clearThread: (profileId) =>
+    apiRequest(`/chats/${profileId}`, {
+      method: 'DELETE',
+    }),
 };
 
 export const subscriptionsApi = {

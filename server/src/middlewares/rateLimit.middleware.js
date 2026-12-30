@@ -51,7 +51,7 @@ const apiLimiter = buildLimiter({
   max: 300,
   code: 'RATE_LIMITED',
   message: 'Too many requests, please try again shortly.',
-  skip: (req) => req.path === '/health' || req.path.startsWith('/docs'),
+  skip: (req) => req.path === '/health' || req.path.startsWith('/docs') || req.path.startsWith('/chats'),
 });
 
 // Strict Auth brute-force protection: 15 failed attempts / 15 min per IP

@@ -39,6 +39,7 @@ import {
   useSendMessageMutation,
   useEditMessageMutation,
   useDeleteMessageMutation,
+  useClearThreadMutation,
   useRespondInterestMutation,
   useMarkChatReadMutation,
   useUploadPhotoMutation,
@@ -278,6 +279,7 @@ export default function App() {
   const sendMessageMutation = useSendMessageMutation();
   const editMessageMutation = useEditMessageMutation();
   const deleteMessageMutation = useDeleteMessageMutation();
+  const clearThreadMutation = useClearThreadMutation();
   const respondInterestMutation = useRespondInterestMutation(showToast);
   const markChatReadMutation = useMarkChatReadMutation();
   const uploadPhotoMutation = useUploadPhotoMutation(showToast);
@@ -986,6 +988,9 @@ export default function App() {
                     }
                     onDeleteMessage={(profileId, messageId, scope) =>
                       deleteMessageMutation.mutate({ profileId, messageId, scope }, { onError: handleAccessError })
+                    }
+                    onClearChat={(profileId) =>
+                      clearThreadMutation.mutate({ profileId }, { onError: handleAccessError })
                     }
                     onOpenDetail={openProfileDetailPage}
                     canChat={userTier !== 'free'}

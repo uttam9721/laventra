@@ -66,6 +66,13 @@ export const chatService = {
     };
   },
 
+  async clearThread(profileId) {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request(`/chats/${profileId}`, { method: 'DELETE' });
+    }
+    return { success: true, data: { profileId, cleared: true } };
+  },
+
   createDemoAutoReply(threadId, messageIndex) {
     const text = DEMO_CHAT_REPLIES[messageIndex % DEMO_CHAT_REPLIES.length];
     return {

@@ -484,4 +484,33 @@ const deleteMessage = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listThreads, markThreadRead, sendMessage, editMessage, deleteMessage };
+const clearThread = asyncHandler(async (req, res) => {
+  assertChatPlan(req.user);
+  const { profileId } = req.params;
+  const thread = await ChatThread.findOne({ userId: req.user._id, profileId });
+  if (!thread) {
+    return res.status(200).json({
+      success: true,
+      data: { profileId, cleared: true },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  await Message.deleteMany({ threadId: thread._id });
+  thread.lastMessage = '';
+  thread.unreadCount = 0;
+  await thread.save();
+
+  const io = req.app.get('io');
+  if (io) {
+    io.to(`user:${String(req.user._id)}`).emit('chat:thread:cleared', { profileId });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: { profileId, cleared: true },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+module.exports = { listThreads, markThreadRead, sendMessage, editMessage, deleteMessage, clearThread };
