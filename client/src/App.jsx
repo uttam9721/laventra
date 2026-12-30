@@ -537,7 +537,7 @@ export default function App() {
         {!isAuthScreen &&
           (isAuthenticated ? (
             <header className="hidden md:block sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+              <div className="max-w-[100%] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   {/* Mobile sidebar button commented out — mobile uses Bottom Tab Bar
                   <button
