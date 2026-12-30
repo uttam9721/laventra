@@ -17,29 +17,34 @@ export const authApi = {
       auth: false,
       body: { email, password },
     }),
-  forgotPassword: (email) =>
+  forgotPassword: (payload) =>
     apiRequest('/auth/forgot-password', {
       method: 'POST',
       auth: false,
-      body: { email },
+      body:
+        typeof payload === 'string'
+          ? payload.includes('@')
+            ? { email: payload }
+            : { phone: payload.replace(/\D/g, '').slice(-10), dialCode: '+91' }
+          : payload,
     }),
-  resetPassword: ({ email, otp, newPassword }) =>
+  resetPassword: (payload) =>
     apiRequest('/auth/reset-password', {
       method: 'POST',
       auth: false,
-      body: { email, otp, newPassword },
+      body: payload,
     }),
-  sendOtp: (phone, dialCode = '+91') =>
+  sendOtp: (phone, dialCode = '+91', extra = {}) =>
     apiRequest('/auth/send-otp', {
       method: 'POST',
       auth: false,
-      body: { dialCode, phone },
+      body: { dialCode, phone, ...extra },
     }),
-  verifyOtp: (phone, otp, dialCode = '+91') =>
+  verifyOtp: (phone, otp, dialCode = '+91', extra = {}) =>
     apiRequest('/auth/verify-otp', {
       method: 'POST',
       auth: false,
-      body: { dialCode, phone, otp },
+      body: { dialCode, phone, otp, ...extra },
     }),
   refresh: (refreshToken) =>
     apiRequest('/auth/refresh', {

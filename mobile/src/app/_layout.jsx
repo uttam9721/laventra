@@ -29,7 +29,6 @@ import { ToastBanner } from '@/components/common/ToastBanner';
 import { ENV } from '@/constants/env';
 import { ApiProvider } from '@/context/ApiContext';
 import { notificationService } from '@/services/notification.service';
-import { SafeStripeProvider } from '@/services/stripeBridge';
 import { useAppStore } from '@/store/useAppStore';
 import { ThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 
@@ -200,11 +199,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <SafeStripeProvider>
-            <ApiProvider>
-              <RootNavigator />
-            </ApiProvider>
-          </SafeStripeProvider>
+          <ApiProvider>
+            <RootNavigator />
+          </ApiProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

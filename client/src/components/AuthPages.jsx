@@ -16,17 +16,16 @@ import {
 } from '../data/registrationSteps';
 
 export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
-  const { loginWithEmail } = useAuth();
-  // const { sendOtp, verifyOtp } = useAuth();
-  // const [mode, setMode] = useState('otp');
-  // const [phone, setPhone] = useState('');
-  // const [otp, setOtp] = useState('');
-  // const [otpSent, setOtpSent] = useState(false);
+  const { loginWithEmail, sendOtp, verifyOtp } = useAuth();
+  const [loginTab, setLoginTab] = useState('password'); // 'password' | 'otp'
+  const [otpPhone, setOtpPhone] = useState('');
+  const [loginOtp, setLoginOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [forgotMode, setForgotMode] = useState(false); // false | 'request' | 'reset'
-  const [resetEmail, setResetEmail] = useState('');
+  const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetOtp, setResetOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -34,14 +33,25 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  /* Twilio Mobile OTP handlers commented out for now
-  const handleSendOtp = async (e) => {
+  const handleSendLoginOtp = async (e) => {
     e.preventDefault();
     setError('');
+    setInfo('');
+    const cleanPhone = otpPhone.replace(/\D/g, '').slice(-10);
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setError('Enter a valid 10-digit registered mobile number');
+      return;
+    }
     setLoading(true);
     try {
-      await sendOtp(phone.trim(), '+91');
+      const res = await sendOtp(cleanPhone, '+91', { intent: 'login' });
+      const demoHint = res?.data?.demoHint;
       setOtpSent(true);
+      setInfo(
+        demoHint
+          ? `${res?.message || 'OTP sent'} (${demoHint})`
+          : res?.message || 'OTP sent to your mobile number'
+      );
     } catch (err) {
       setError(err.message || 'Failed to send OTP');
     } finally {
@@ -49,12 +59,13 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
     }
   };
 
-  const handleVerifyOtp = async (e) => {
+  const handleVerifyLoginOtp = async (e) => {
     e.preventDefault();
     setError('');
+    const cleanPhone = otpPhone.replace(/\D/g, '').slice(-10);
     setLoading(true);
     try {
-      const res = await verifyOtp(phone.trim(), otp.trim(), '+91');
+      const res = await verifyOtp(cleanPhone, loginOtp.trim(), '+91', { intent: 'login' });
       onLoginSuccess?.(res);
     } catch (err) {
       setError(err.message || 'Invalid OTP');
@@ -62,7 +73,6 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
       setLoading(false);
     }
   };
-  */
 
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
@@ -85,18 +95,18 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
     setInfo('');
     setLoading(true);
     try {
-      const email = (resetEmail || identifier).trim();
-      const res = await authApi.forgotPassword(email);
-      setResetEmail(email);
-      const devCode = res?.data?.devCode;
+      const target = (resetIdentifier || otpPhone || identifier).trim();
+      const res = await authApi.forgotPassword({ identifier: target });
+      setResetIdentifier(target);
+      const devCode = res?.data?.devCode || res?.data?.demoHint;
       setInfo(
         devCode
-          ? `Reset code sent (Dev code: ${devCode})`
-          : res?.message || 'If an account exists, a 6-digit reset code has been sent to your email.'
+          ? `${res?.message || 'Reset OTP sent'} (${devCode})`
+          : res?.message || 'Reset OTP sent to your registered mobile number.'
       );
       setForgotMode('reset');
     } catch (err) {
-      setError(err.message || 'Unable to send reset code');
+      setError(err.message || 'Unable to send reset OTP');
     } finally {
       setLoading(false);
     }
@@ -109,11 +119,15 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
     setLoading(true);
     try {
       const res = await authApi.resetPassword({
-        email: resetEmail.trim(),
+        identifier: resetIdentifier.trim(),
         otp: resetOtp.trim(),
         newPassword,
       });
-      setIdentifier(resetEmail.trim());
+      if (resetIdentifier.includes('@')) {
+        setIdentifier(resetIdentifier.trim());
+      } else {
+        setOtpPhone(resetIdentifier.replace(/\D/g, '').slice(-10));
+      }
       setPassword('');
       setResetOtp('');
       setNewPassword('');
@@ -157,12 +171,49 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           </h1>
           <p className="text-sm text-slate-500">
             {forgotMode === 'request'
-              ? 'Enter your registered email to receive a 6-digit reset code'
+              ? 'Enter your registered mobile number or email to receive a reset OTP'
               : forgotMode === 'reset'
-                ? 'Enter the 6-digit code and choose a new password'
-                : 'Sign in with your registered email and password'}
+                ? 'Enter the OTP sent to your number and choose a new password'
+                : loginTab === 'otp'
+                  ? 'Sign in quickly with a one-time password on your mobile'
+                  : 'Sign in with your registered email and password'}
           </p>
         </div>
+
+        {!forgotMode && (
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginTab('password');
+                setError('');
+                setInfo('');
+              }}
+              className={`py-2 rounded-lg text-xs font-bold transition ${
+                loginTab === 'password'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Email & Password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginTab('otp');
+                setError('');
+                setInfo('');
+              }}
+              className={`py-2 rounded-lg text-xs font-bold transition ${
+                loginTab === 'otp'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Mobile OTP
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 text-xs font-medium">
@@ -176,7 +227,102 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           </div>
         )}
 
-        {!forgotMode ? (
+        {!forgotMode && loginTab === 'otp' ? (
+          !otpSent ? (
+            <form onSubmit={handleSendLoginOtp} className="space-y-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Registered Mobile Number
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={otpPhone}
+                    onChange={(e) => setOtpPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="9876543210"
+                    className={lightInputClass}
+                    required
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
+              >
+                {loading ? 'Sending OTP...' : 'Send Login OTP'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyLoginOtp} className="space-y-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Enter OTP sent to +91 {otpPhone}
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={loginOtp}
+                  onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="1234"
+                  className={`${lightInputClass} tracking-widest text-center font-bold`}
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading || loginOtp.length < 4}
+                className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
+              >
+                {loading ? 'Verifying...' : 'Verify & Sign In'}
+              </button>
+              <div className="flex items-center justify-between text-xs pt-1">
+                <button
+                  type="button"
+                  onClick={handleSendLoginOtp}
+                  disabled={loading}
+                  className="font-semibold hover:underline"
+                  style={{ color: 'var(--brand-primary)' }}
+                >
+                  Resend OTP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setLoginOtp('');
+                    setError('');
+                    setInfo('');
+                  }}
+                  className="font-semibold text-slate-500 hover:text-slate-800"
+                >
+                  Change number
+                </button>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setInfo('');
+                    setResetIdentifier(otpPhone || identifier);
+                    setForgotMode('request');
+                  }}
+                  className="text-xs font-semibold hover:underline"
+                  style={{ color: 'var(--brand-primary)' }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+            </form>
+          )
+        ) : !forgotMode ? (
           <form onSubmit={handlePasswordLogin} className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
@@ -219,7 +365,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
                   onClick={() => {
                     setError('');
                     setInfo('');
-                    setResetEmail(identifier);
+                    setResetIdentifier(identifier || otpPhone);
                     setForgotMode('request');
                   }}
                   className="text-xs font-semibold hover:underline"
@@ -241,13 +387,13 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           <form onSubmit={handleRequestReset} className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Registered Email Address
+                Registered Mobile Number or Email
               </label>
               <input
-                type="email"
-                value={resetEmail}
-                onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="you@example.com"
+                type="text"
+                value={resetIdentifier}
+                onChange={(e) => setResetIdentifier(e.target.value)}
+                placeholder="9876543210 or you@example.com"
                 className={lightInputClass}
                 required
               />
@@ -257,7 +403,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
               disabled={loading}
               className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
             >
-              {loading ? 'Sending code...' : 'Send Reset Code'}
+              {loading ? 'Sending OTP...' : 'Send Reset OTP'}
             </button>
             <button
               type="button"
@@ -276,7 +422,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                6-Digit Reset Code
+                Reset OTP (4-6 digits)
               </label>
               <input
                 type="text"
@@ -284,7 +430,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
                 maxLength={6}
                 value={resetOtp}
                 onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="123456"
+                placeholder="1234"
                 className={`${lightInputClass} tracking-widest text-center font-bold`}
                 required
               />
@@ -315,7 +461,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
             </div>
             <button
               type="submit"
-              disabled={loading || resetOtp.length !== 6}
+              disabled={loading || resetOtp.length < 4}
               className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
             >
               {loading ? 'Updating password...' : 'Update Password'}
@@ -323,10 +469,12 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
             <div className="flex items-center justify-between text-xs pt-1">
               <button
                 type="button"
-                onClick={() => setForgotMode('request')}
-                className="font-semibold text-slate-500 hover:text-slate-800"
+                onClick={handleRequestReset}
+                disabled={loading}
+                className="font-semibold hover:underline"
+                style={{ color: 'var(--brand-primary)' }}
               >
-                Resend code
+                Resend OTP
               </button>
               <button
                 type="button"
@@ -416,6 +564,9 @@ export function RegisterPage({
   const [err, setErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [regOtpSent, setRegOtpSent] = useState(false);
+  const [regOtp, setRegOtp] = useState('');
+  const [regInfo, setRegInfo] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [completedSummary, setCompletedSummary] = useState(null);
   const [locating, setLocating] = useState(false);
@@ -697,26 +848,71 @@ export function RegisterPage({
   };
 
   const handleNext = async () => {
-    if (!isValid() || submitting) return;
+    if (submitting) return;
+    if (s.type === 'email_auth') {
+      if (String(data.fullName || '').trim().length < 2) {
+        setErr('Please enter your full name.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email || '').trim())) {
+        setErr('Please enter a valid email address.');
+        return;
+      }
+      if (!/^\d{10}$/.test(String(data.phone || '').trim())) {
+        setErr('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+      if (String(data.password || '').length < 6) {
+        setErr('Please enter a password (minimum 6 characters).');
+        return;
+      }
+      if (!agreedTerms) {
+        setErr('Please agree to the Terms of Service, Refund Policy and Privacy Policy.');
+        return;
+      }
+    } else if (!isValid()) {
+      return;
+    }
     setErr('');
 
     if (s.type === 'email_auth') {
+      const cleanPhone = String(data.phone || '').replace(/\D/g, '').slice(-10);
       setSubmitting(true);
       try {
+        if (!regOtpSent) {
+          const res = await sendOtp(cleanPhone, '+91', {
+            intent: 'register',
+            email: String(data.email || '').trim(),
+          });
+          const demoHint = res?.data?.demoHint;
+          setRegOtpSent(true);
+          setRegInfo(
+            demoHint
+              ? `OTP sent to +91 ${cleanPhone} (${demoHint})`
+              : `OTP sent to +91 ${cleanPhone}`
+          );
+          onToast?.('OTP sent to your mobile number!', 'check-circle-2');
+          return;
+        }
+        if (regOtp.trim().length < 4) {
+          setErr('Enter the 4-6 digit OTP sent to your mobile number.');
+          return;
+        }
         await registerWithEmail({
           name: String(data.fullName || '').trim(),
           fullName: String(data.fullName || '').trim(),
           email: String(data.email || '').trim(),
-          phone: String(data.phone || '').trim(),
+          phone: cleanPhone,
           password: data.password,
+          otp: regOtp.trim(),
         });
-        onToast?.('Account created! Now complete your profile.', 'check-circle-2');
+        onToast?.('Mobile verified & account created! Now complete your profile.', 'check-circle-2');
         setDir('next');
         setIdx((i) => i + 1);
       } catch (e) {
         const msg =
           e?.status === 409
-            ? 'Account already exists! Please go to Login.'
+            ? e?.message || 'Account already exists! Please go to Login.'
             : e?.message || 'Registration failed. Please try again.';
         setErr(msg);
         onToast?.(msg, 'alert-circle');
@@ -927,6 +1123,73 @@ export function RegisterPage({
             </span>
           </label>
 
+          {regInfo && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+              {regInfo}
+            </div>
+          )}
+
+          {regOtpSent && (
+            <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-700">
+                  Mobile Verification OTP (+91 {data.phone})
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegOtpSent(false);
+                    setRegOtp('');
+                    setRegInfo('');
+                    setErr('');
+                  }}
+                  className="text-[11px] font-semibold text-pink-700 hover:underline"
+                >
+                  Change details
+                </button>
+              </div>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={regOtp}
+                onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter 4-6 digit OTP"
+                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 text-sm text-center font-bold tracking-widest outline-none focus:border-[#B41E5C]"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={async () => {
+                    const cleanPhone = String(data.phone || '').replace(/\D/g, '').slice(-10);
+                    setErr('');
+                    setSubmitting(true);
+                    try {
+                      const res = await sendOtp(cleanPhone, '+91', {
+                        intent: 'register',
+                        email: String(data.email || '').trim(),
+                      });
+                      const demoHint = res?.data?.demoHint;
+                      setRegInfo(
+                        demoHint
+                          ? `OTP resent to +91 ${cleanPhone} (${demoHint})`
+                          : `OTP resent to +91 ${cleanPhone}`
+                      );
+                    } catch (e) {
+                      setErr(e?.message || 'Unable to resend OTP');
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  className="text-[11px] font-semibold text-pink-700 hover:underline disabled:opacity-50"
+                >
+                  Resend OTP
+                </button>
+              </div>
+            </div>
+          )}
+
           {err && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium">
               {err}
@@ -935,11 +1198,17 @@ export function RegisterPage({
 
           <button
             type="submit"
-            disabled={!isValid() || submitting}
+            disabled={submitting}
             className="w-full py-3 rounded-xl text-sm font-bold text-white transition disabled:opacity-50"
             style={{ backgroundColor: '#C2185B' }}
           >
-            {submitting ? 'Creating Account...' : 'Sign Up'}
+            {submitting
+              ? regOtpSent
+                ? 'Verifying & Creating Account...'
+                : 'Sending OTP...'
+              : regOtpSent
+                ? 'Verify OTP & Create Account'
+                : 'Send OTP & Continue'}
           </button>
 
           <div className="text-center text-xs text-slate-500 pt-1">

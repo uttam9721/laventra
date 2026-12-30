@@ -40,6 +40,20 @@ export const authService = {
     return res;
   },
 
+  async forgotPassword(payload) {
+    return apiClient.request('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async resetPassword(payload) {
+    return apiClient.request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   /* Twilio OTP methods kept for future use
   */
   async sendOtp(payload) {

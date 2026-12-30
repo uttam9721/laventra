@@ -36,6 +36,13 @@ async function bootstrap() {
     if (env.twilioConfigError) {
       logger.error('Twilio configuration issue', { issue: env.twilioConfigError });
     }
+    logger.info(
+      `Payment mode: ${
+        env.hasCashfree
+          ? `Cashfree (${env.CASHFREE_ENV})`
+          : 'Local Test Fallback'
+      }`,
+    );
   });
 
   const shutdown = async (signal) => {

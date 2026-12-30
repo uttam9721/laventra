@@ -16,7 +16,6 @@ import { SaathText } from '@/components/common/SaathText';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { MEMBERSHIP_PLANS } from '@/data/plans';
-import { presentNativeStripeSheet } from '@/services/stripeBridge';
 import { subscriptionService } from '@/services/subscription.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -31,7 +30,7 @@ export default function MembershipScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [plans, setPlans] = useState(MEMBERSHIP_PLANS);
-  const [stripeConfigured, setStripeConfigured] = useState(false);
+  const [cashfreeConfigured, setCashfreeConfigured] = useState(false);
   const [history, setHistory] = useState([]);
   const [processingTier, setProcessingTier] = useState(null);
   const [checkoutSheet, setCheckoutSheet] = useState(null);
@@ -106,7 +105,7 @@ export default function MembershipScreen() {
     ]);
     if (plansRes?.success && Array.isArray(plansRes.data)) {
       setPlans(plansRes.data);
-      setStripeConfigured(Boolean(plansRes.meta?.stripeConfigured));
+      setCashfreeConfigured(Boolean(plansRes.meta?.cashfreeConfigured));
     }
     if (histRes?.success && Array.isArray(histRes.data)) {
       setHistory(histRes.data);
@@ -122,7 +121,7 @@ export default function MembershipScreen() {
       if (!active) return;
       if (plansRes?.success && Array.isArray(plansRes.data)) {
         setPlans(plansRes.data);
-        setStripeConfigured(Boolean(plansRes.meta?.stripeConfigured));
+        setCashfreeConfigured(Boolean(plansRes.meta?.cashfreeConfigured));
       }
       if (histRes?.success && Array.isArray(histRes.data)) {
         setHistory(histRes.data);
@@ -150,40 +149,13 @@ export default function MembershipScreen() {
         appliedCoupon?.code,
       );
       if (!intentRes?.success || !intentRes.data) {
-        showToast(intentRes?.error?.message || 'Unable to start Stripe checkout');
+        showToast(intentRes?.error?.message || 'Unable to start Cashfree checkout');
         return;
       }
 
       const intent = intentRes.data;
 
-      if (intent.mode === 'stripe_live' && intent.clientSecret) {
-        const sheet = await presentNativeStripeSheet({
-          clientSecret: intent.clientSecret,
-          customerId: intent.customerId,
-          ephemeralKey: intent.ephemeralKey,
-        });
-
-        if (sheet.paid) {
-          const confirmRes = await subscriptionService.confirmPayment(
-            plan.id,
-            intent.paymentIntentId,
-          );
-          if (confirmRes?.success) {
-            selectMembershipPlan(plan.id);
-            showToast(`${plan.name} activated via Stripe!`);
-            loadBilling();
-            return;
-          }
-        } else if (sheet.canceled) {
-          showToast('Stripe checkout canceled');
-          return;
-        } else if (sheet.error) {
-          showToast(sheet.error);
-          return;
-        }
-      }
-
-      // Open interactive Stripe Checkout modal for test fallback / preview
+      // Open interactive Cashfree Checkout modal for test fallback / preview
       setCheckoutSheet({ plan, intent });
     } finally {
       setProcessingTier(null);
@@ -205,7 +177,7 @@ export default function MembershipScreen() {
       }
       selectMembershipPlan(plan.id);
       setCheckoutSheet(null);
-      showToast(`${plan.name} membership activated (Stripe Test)!`);
+      showToast(`${plan.name} membership activated (Cashfree Test)!`);
       loadBilling();
     } finally {
       setConfirming(false);
@@ -276,9 +248,9 @@ export default function MembershipScreen() {
       >
         <Lock size={16} color={colors.purple} />
         <SaathText variant="caption" color={colors.purple} style={{ flex: 1 }}>
-          {stripeConfigured
-            ? 'Powered by Stripe PaymentSheet (Live/Test keys active on server).'
-            : 'Stripe Gateway integrated — currently in Test Fallback mode until STRIPE_SECRET_KEY is added in server/.env.'}
+          {cashfreeConfigured
+            ? 'Powered by Cashfree Payment Gateway (Live/Sandbox keys active on server).'
+            : 'Cashfree Gateway integrated — currently in Test Fallback mode until CASHFREE_APP_ID & CASHFREE_SECRET_KEY are added in server/.env.'}
         </SaathText>
       </View>
 
@@ -491,7 +463,7 @@ export default function MembershipScreen() {
                     : hasPaidPlan && plan.id === 'free'
                       ? 'Cancel current plan'
                       : plan.priceMonthlyInr > 0
-                        ? `Pay ${displayPriceLabel} via Stripe`
+                        ? `Pay ${displayPriceLabel} via Cashfree`
                         : 'Switch to Free'
               }
               variant={planActionDisabled ? 'muted' : plan.id === 'gold' ? 'gold' : 'primary'}
@@ -606,7 +578,7 @@ export default function MembershipScreen() {
           }}
         >
           <SaathText variant="h3" style={{ marginBottom: 10 }}>
-            Stripe Payment History
+            Cashfree Payment History
           </SaathText>
           {history.map((item) => (
             <View
@@ -625,7 +597,7 @@ export default function MembershipScreen() {
                   {item.tier.toUpperCase()} · ₹{item.amountInr}
                 </SaathText>
                 <SaathText variant="caption" numberOfLines={1}>
-                  {item.stripePaymentIntentId}
+                  {item.orderId || item.paymentIntentId}
                 </SaathText>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
@@ -644,7 +616,7 @@ export default function MembershipScreen() {
       <BottomSheetModal
         visible={checkoutSheet !== null}
         onClose={() => setCheckoutSheet(null)}
-        title="Stripe Checkout (Test Mode)"
+        title="Cashfree Checkout (Test Mode)"
       >
         {checkoutSheet ? (
           <View style={{ gap: 12 }}>
@@ -681,7 +653,7 @@ export default function MembershipScreen() {
               <CreditCard size={18} color={colors.purple} />
               <View style={{ flex: 1 }}>
                 <SaathText variant="bodySemibold" style={{ fontSize: 14 }}>
-                  Stripe Test Card •••• 4242
+                  Cashfree Test Checkout
                 </SaathText>
                 <SaathText variant="caption">
                   Exp 12/30 · Simulated test confirmation (no real charge)

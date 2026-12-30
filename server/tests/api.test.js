@@ -129,7 +129,7 @@ describe('SAATH Backend Integration Suite', () => {
     const plansRes = await reqJson('/subscriptions/plans');
     assert.equal(plansRes.status, 200);
     assert.equal(plansRes.body.data.length, 4);
-    assert.equal(plansRes.body.meta.gateway, 'stripe');
+    assert.equal(plansRes.body.meta.gateway, 'cashfree');
 
     const piRes = await reqJson('/subscriptions/create-payment-intent', {
       method: 'POST',

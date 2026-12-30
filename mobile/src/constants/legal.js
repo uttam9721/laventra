@@ -7,11 +7,11 @@ export const PRIVACY_POLICY_SECTIONS = [
   },
   {
     title: '2. Information We Collect',
-    body: '• Account & Verification Data: Your mobile phone number and country dial code verified via one-time password (OTP).\n• Profile & Matrimonial Details: Name, gender, date of birth (18+ verification), height, city, marital status, religion, community, mother tongue, education, occupation, annual income bracket, family background, lifestyle habits, hobbies, and partner preferences.\n• Photos & Live Selfie: Camera selfies captured during registration and optional gallery photos uploaded by you to help verify profile authenticity.\n• Activity & Communications: Shortlists, sent/received interests, chat messages exchanged with matched members, and in-app notifications.\n• Payment Metadata: When upgrading membership via Stripe, we store your subscription tier and Stripe PaymentIntent reference. We never store raw credit/debit card numbers or CVVs on Laventra servers.',
+    body: '• Account & Verification Data: Your mobile phone number and country dial code verified via one-time password (OTP).\n• Profile & Matrimonial Details: Name, gender, date of birth (18+ verification), height, city, marital status, religion, community, mother tongue, education, occupation, annual income bracket, family background, lifestyle habits, hobbies, and partner preferences.\n• Photos & Live Selfie: Camera selfies captured during registration and optional gallery photos uploaded by you to help verify profile authenticity.\n• Activity & Communications: Shortlists, sent/received interests, chat messages exchanged with matched members, and in-app notifications.\n• Payment Metadata: When upgrading membership via Cashfree, we store your subscription tier and Cashfree Order reference. We never store raw credit/debit card numbers or CVVs on Laventra servers.',
   },
   {
     title: '3. How We Use Your Information',
-    body: 'We use your data strictly to:\n• Authenticate your account securely using JWT tokens and Twilio OTP.\n• Compute partner compatibility percentages and display relevant matrimonial matches.\n• Verify real human presence through live selfie capture and keep fake or spam accounts off the platform.\n• Enable private, interest-gated conversations and deliver match alerts.\n• Process membership upgrades securely through Stripe and prevent fraud.',
+    body: 'We use your data strictly to:\n• Authenticate your account securely using JWT tokens and Twilio OTP.\n• Compute partner compatibility percentages and display relevant matrimonial matches.\n• Verify real human presence through live selfie capture and keep fake or spam accounts off the platform.\n• Enable private, interest-gated conversations and deliver match alerts.\n• Process membership upgrades securely through Cashfree and prevent fraud.',
   },
   {
     title: '4. Your Privacy & Visibility Controls',
@@ -19,7 +19,7 @@ export const PRIVACY_POLICY_SECTIONS = [
   },
   {
     title: '5. Data Sharing & Third-Party Service Providers',
-    body: 'We never sell, rent, or trade your personal or family contact data to third-party advertisers or data brokers. Limited data is shared strictly with trusted infrastructure providers needed to operate Laventra:\n• Twilio (OTP SMS delivery & verification)\n• Stripe (PCI-DSS compliant membership payment processing)\n• Cloud/Database hosting (MongoDB storage with access controls)\nWe may also disclose information if required by applicable Indian law or lawful court order.',
+    body: 'We never sell, rent, or trade your personal or family contact data to third-party advertisers or data brokers. Limited data is shared strictly with trusted infrastructure providers needed to operate Laventra:\n• Twilio (OTP SMS delivery & verification)\n• Cashfree (PCI-DSS compliant membership payment processing)\n• Cloud/Database hosting (MongoDB storage with access controls)\nWe may also disclose information if required by applicable Indian law or lawful court order.',
   },
   {
     title: '6. Data Security, Retention & Deletion',
@@ -42,7 +42,7 @@ export const TERMS_OF_SERVICE_SECTIONS = [
   },
   {
     title: '3. Memberships & Payments',
-    body: 'Paid tiers (Silver ₹49, Gold ₹99, Premium ₹199) are processed via Stripe. Plan benefits apply to your active account immediately upon payment confirmation.',
+    body: 'Paid tiers (Silver ₹49, Gold ₹99, Premium ₹199) are processed via Cashfree. Plan benefits apply to your active account immediately upon payment confirmation.',
   },
   {
     title: '4. Safety & User Responsibility',
@@ -51,4 +51,4 @@ export const TERMS_OF_SERVICE_SECTIONS = [
 ];
 
 export const HELP_SUPPORT_TEXT =
-  'Need help with OTP verification, Live Selfie filters, Stripe membership billing, or profile privacy? Email support@laventra.app or use Block & Report directly on any profile for safety concerns.';
+  'Need help with OTP verification, Live Selfie filters, Cashfree membership billing, or profile privacy? Email support@laventra.app or use Block & Report directly on any profile for safety concerns.';

@@ -48,12 +48,22 @@ export default function LoginScreen() {
   const { colors, isDark } = useAppTheme();
   const params = useLocalSearchParams();
   const routeMode = params?.mode === 'register' ? 'register' : 'login';
-  const { loginWithEmail, registerWithEmail } = useApi();
+  const { loginWithEmail, registerWithEmail, sendOtp, verifyOtp, forgotPassword, resetPassword } = useApi();
   const applyAuthLoginPayload = useAppStore((s) => s.applyAuthLoginPayload);
   const showToast = useAppStore((s) => s.showToast);
 
   const [overrideMode, setOverrideMode] = useState(null);
   const mode = overrideMode ?? routeMode; // 'login' | 'register'
+  const [loginTab, setLoginTab] = useState('password'); // 'password' | 'otp'
+  const [otpPhone, setOtpPhone] = useState('');
+  const [loginOtp, setLoginOtp] = useState('');
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [regOtpSent, setRegOtpSent] = useState(false);
+  const [regOtp, setRegOtp] = useState('');
+  const [forgotSheet, setForgotSheet] = useState(null); // null | 'request' | 'reset'
+  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [simNumbers, setSimNumbers] = useState([]);
@@ -152,19 +162,143 @@ export default function LoginScreen() {
 
   const switchMode = (nextMode) => {
     setOverrideMode(nextMode);
+    setRegOtpSent(false);
+    setRegOtp('');
+    setLoginOtpSent(false);
+    setLoginOtp('');
     reset({ fullName: '', email: '', password: '', phone: '', acceptedPrivacy: false });
+  };
+
+  const handleSendLoginOtp = async () => {
+    const cleanPhone = otpPhone.replace(/\D/g, '').slice(-10);
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      showToast('Enter a valid 10-digit registered mobile number');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await sendOtp({ dialCode: '+91', phone: cleanPhone, intent: 'login' });
+      if (!res?.success) {
+        showToast(res?.error?.message || 'Unable to send OTP');
+        return;
+      }
+      setLoginOtpSent(true);
+      showToast(res?.data?.demoHint ? `OTP sent (${res.data.demoHint})` : 'OTP sent to your mobile');
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || err?.message || 'Unable to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async () => {
+    const cleanPhone = otpPhone.replace(/\D/g, '').slice(-10);
+    if (loginOtp.trim().length < 4) {
+      showToast('Enter the 4-6 digit OTP');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await verifyOtp({ dialCode: '+91', phone: cleanPhone, otp: loginOtp.trim(), intent: 'login' });
+      if (!res?.success || !res?.data?.session) {
+        showToast(res?.error?.message || 'Invalid OTP');
+        return;
+      }
+      await applyAuthLoginPayload(res.data);
+      const completed = Boolean(res.data.hasCompletedProfile || res.data.session.onboardingCompleted);
+      showToast('Welcome back to Laventra!');
+      router.replace(completed ? '/(tabs)' : '/(onboarding)/register');
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || err?.message || 'Invalid OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRequestResetOtp = async () => {
+    const target = resetIdentifier.trim();
+    if (!target) {
+      showToast('Enter your registered mobile number or email');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await forgotPassword({ identifier: target });
+      if (!res?.success) {
+        showToast(res?.error?.message || 'Unable to send reset OTP');
+        return;
+      }
+      setForgotSheet('reset');
+      const hint = res?.data?.demoHint || res?.data?.devCode;
+      showToast(hint ? `Reset OTP sent (${hint})` : res?.message || 'Reset OTP sent');
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || err?.message || 'Unable to send reset OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmResetPassword = async () => {
+    if (resetOtp.trim().length < 4 || resetNewPassword.length < 6) {
+      showToast('Enter OTP and a new password (min 6 chars)');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await resetPassword({
+        identifier: resetIdentifier.trim(),
+        otp: resetOtp.trim(),
+        newPassword: resetNewPassword,
+      });
+      if (!res?.success) {
+        showToast(res?.error?.message || 'Unable to reset password');
+        return;
+      }
+      setForgotSheet(null);
+      setResetOtp('');
+      setResetNewPassword('');
+      showToast(res?.message || 'Password updated! Sign in now.');
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || err?.message || 'Unable to reset password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const onSubmit = async (values) => {
     setLoading(true);
     try {
+      if (mode === 'register') {
+        const cleanPhone = String(values.phone || '').replace(/\D/g, '').slice(-10);
+        if (!regOtpSent) {
+          const otpRes = await sendOtp({
+            dialCode: '+91',
+            phone: cleanPhone,
+            intent: 'register',
+            email: values.email.trim(),
+          });
+          if (!otpRes?.success) {
+            showToast(otpRes?.error?.message || 'Unable to send verification OTP');
+            return;
+          }
+          setRegOtpSent(true);
+          showToast(otpRes?.data?.demoHint ? `OTP sent (${otpRes.data.demoHint})` : 'OTP sent to your mobile');
+          return;
+        }
+        if (regOtp.trim().length < 4) {
+          showToast('Enter the 4-6 digit OTP sent to your mobile');
+          return;
+        }
+      }
+
       const res =
         mode === 'register'
           ? await registerWithEmail({
               fullName: values.fullName.trim(),
               email: values.email.trim(),
               password: values.password,
-              ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
+              phone: String(values.phone || '').replace(/\D/g, '').slice(-10),
+              otp: regOtp.trim(),
             })
           : await loginWithEmail({
               email: values.email.trim(),
@@ -314,71 +448,223 @@ export default function LoginScreen() {
               paddingTop: 24,
             }}
           >
-            {mode === 'register' ? (
-              <Controller
-                control={control}
-                name="fullName"
-                render={({ field: { value, onChange, onBlur } }) => (
-                  <TextInputField
-                    label="Full Name"
-                    required
-                    placeholder="e.g. Rahul Sharma"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={errors.fullName?.message}
-                  />
-                )}
-              />
+            {mode === 'login' ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  backgroundColor: isDark ? colors.bg : colors.soft,
+                  borderRadius: 12,
+                  padding: 4,
+                  marginBottom: 14,
+                  gap: 4,
+                }}
+              >
+                {[
+                  { id: 'password', label: 'Email & Password' },
+                  { id: 'otp', label: 'Mobile OTP' },
+                ].map((tab) => {
+                  const active = loginTab === tab.id;
+                  return (
+                    <Pressable
+                      key={tab.id}
+                      onPress={() => setLoginTab(tab.id)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 8,
+                        borderRadius: 9,
+                        alignItems: 'center',
+                        backgroundColor: active ? colors.surface : 'transparent',
+                      }}
+                    >
+                      <SaathText
+                        variant="caption"
+                        color={active ? colors.text : colors.muted}
+                        style={{ fontWeight: active ? '700' : '600', fontSize: 12.5 }}
+                      >
+                        {tab.label}
+                      </SaathText>
+                    </Pressable>
+                  );
+                })}
+              </View>
             ) : null}
 
-            <Controller
-              control={control}
-              name="email"
-              render={({ field: { value, onChange, onBlur } }) => (
+            {mode === 'login' && loginTab === 'otp' ? (
+              <View>
                 <TextInputField
-                  label="Email Address"
+                  label="Registered Mobile Number"
                   required
-                  placeholder="you@example.com"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.email?.message}
+                  placeholder="9876543210"
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  value={otpPhone}
+                  onChangeText={(txt) => setOtpPhone(txt.replace(/\D/g, '').slice(0, 10))}
+                  editable={!loginOtpSent}
                 />
-              )}
-            />
+                {loginOtpSent ? (
+                  <View>
+                    <TextInputField
+                      label="Enter OTP (4-6 digits)"
+                      required
+                      placeholder="1234"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      value={loginOtp}
+                      onChangeText={(txt) => setLoginOtp(txt.replace(/\D/g, '').slice(0, 6))}
+                    />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+                      <Pressable onPress={handleSendLoginOtp}>
+                        <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
+                          Resend OTP
+                        </SaathText>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          setLoginOtpSent(false);
+                          setLoginOtp('');
+                        }}
+                      >
+                        <SaathText variant="caption" color={colors.muted} style={{ fontWeight: '600' }}>
+                          Change number
+                        </SaathText>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : null}
+                <SaathButton
+                  label={loginOtpSent ? 'Verify & Sign In' : 'Send Login OTP'}
+                  loading={loading}
+                  onPress={loginOtpSent ? handleVerifyLoginOtp : handleSendLoginOtp}
+                />
+              </View>
+            ) : (
+              <>
+                {mode === 'register' ? (
+                  <Controller
+                    control={control}
+                    name="fullName"
+                    render={({ field: { value, onChange, onBlur } }) => (
+                      <TextInputField
+                        label="Full Name"
+                        required
+                        placeholder="e.g. Rahul Sharma"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        error={errors.fullName?.message}
+                      />
+                    )}
+                  />
+                ) : null}
 
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { value, onChange, onBlur } }) => (
-                <TextInputField
-                  label="Password"
-                  required
-                  placeholder="••••••••"
-                  secureTextEntry={!showPassword}
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.password?.message}
-                  rightSlot={
-                    <Pressable
-                      onPress={() => setShowPassword((prev) => !prev)}
-                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                      style={{ padding: 4 }}
-                    >
-                      {showPassword ? (
-                        <EyeOff size={18} color={colors.muted} />
-                      ) : (
-                        <Eye size={18} color={colors.muted} />
-                      )}
-                    </Pressable>
-                  }
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { value, onChange, onBlur } }) => (
+                    <TextInputField
+                      label="Email Address"
+                      required
+                      placeholder="you@example.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={errors.email?.message}
+                    />
+                  )}
                 />
-              )}
-            />
+
+                {mode === 'register' ? (
+                  <Controller
+                    control={control}
+                    name="phone"
+                    render={({ field: { value, onChange, onBlur } }) => (
+                      <TextInputField
+                        label="Mobile Number (+91)"
+                        required
+                        placeholder="10-digit mobile number"
+                        keyboardType="phone-pad"
+                        maxLength={10}
+                        value={value}
+                        onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, 10))}
+                        onBlur={onBlur}
+                        editable={!regOtpSent}
+                        error={errors.phone?.message}
+                      />
+                    )}
+                  />
+                ) : null}
+
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { value, onChange, onBlur } }) => (
+                    <TextInputField
+                      label="Password"
+                      required
+                      placeholder="••••••••"
+                      secureTextEntry={!showPassword}
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={errors.password?.message}
+                      rightSlot={
+                        <Pressable
+                          onPress={() => setShowPassword((prev) => !prev)}
+                          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                          style={{ padding: 4 }}
+                        >
+                          {showPassword ? (
+                            <EyeOff size={18} color={colors.muted} />
+                          ) : (
+                            <Eye size={18} color={colors.muted} />
+                          )}
+                        </Pressable>
+                      }
+                    />
+                  )}
+                />
+
+                {mode === 'login' ? (
+                  <View style={{ alignItems: 'flex-end', marginTop: -6, marginBottom: 12 }}>
+                    <Pressable
+                      onPress={() => {
+                        setResetIdentifier(otpPhone || '');
+                        setForgotSheet('request');
+                      }}
+                    >
+                      <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
+                        Forgot password?
+                      </SaathText>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {mode === 'register' && regOtpSent ? (
+                  <View>
+                    <TextInputField
+                      label="Mobile Verification OTP"
+                      required
+                      placeholder="Enter 4-6 digit OTP"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      value={regOtp}
+                      onChangeText={(txt) => setRegOtp(txt.replace(/\D/g, '').slice(0, 6))}
+                    />
+                    <Pressable
+                      onPress={() => {
+                        setRegOtpSent(false);
+                        setRegOtp('');
+                      }}
+                      style={{ alignSelf: 'flex-end', marginTop: -8, marginBottom: 10 }}
+                    >
+                      <SaathText variant="caption" color={colors.muted} style={{ fontWeight: '600' }}>
+                        Edit details
+                      </SaathText>
+                    </Pressable>
+                  </View>
+                ) : null}
 
             {/* SIM Detect & Use Other Number card commented out for now:
             <View style={{ marginBottom: 14 }}>
@@ -556,13 +842,24 @@ export default function LoginScreen() {
               </View>
             ) : null}
 
-            <View style={{ marginTop: 6 }}>
-              <SaathButton
-                label={mode === 'register' ? 'Register Free' : 'Sign In'}
-                loading={loading}
-                onPress={handleSubmit(onSubmit)}
-              />
-            </View>
+              </>
+            )}
+
+            {mode === 'register' || loginTab === 'password' ? (
+              <View style={{ marginTop: 6 }}>
+                <SaathButton
+                  label={
+                    mode === 'register'
+                      ? regOtpSent
+                        ? 'Verify OTP & Register'
+                        : 'Send OTP & Register'
+                      : 'Sign In'
+                  }
+                  loading={loading}
+                  onPress={handleSubmit(onSubmit)}
+                />
+              </View>
+            ) : null}
 
             {/* Shaadi-style Trust Strip + Mode Switch Footer */}
             <View
@@ -605,6 +902,54 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <BottomSheetModal
+        visible={Boolean(forgotSheet)}
+        onClose={() => setForgotSheet(null)}
+        title="Reset Password"
+      >
+        {forgotSheet === 'request' ? (
+          <View style={{ gap: 10 }}>
+            <TextInputField
+              label="Registered Mobile Number or Email"
+              required
+              placeholder="9876543210 or you@example.com"
+              value={resetIdentifier}
+              onChangeText={setResetIdentifier}
+            />
+            <SaathButton
+              label="Send Reset OTP"
+              loading={loading}
+              onPress={handleRequestResetOtp}
+            />
+          </View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            <TextInputField
+              label="Reset OTP (4-6 digits)"
+              required
+              placeholder="1234"
+              keyboardType="number-pad"
+              maxLength={6}
+              value={resetOtp}
+              onChangeText={(txt) => setResetOtp(txt.replace(/\D/g, '').slice(0, 6))}
+            />
+            <TextInputField
+              label="New Password"
+              required
+              placeholder="At least 6 characters"
+              secureTextEntry
+              value={resetNewPassword}
+              onChangeText={setResetNewPassword}
+            />
+            <SaathButton
+              label="Update Password"
+              loading={loading}
+              onPress={handleConfirmResetPassword}
+            />
+          </View>
+        )}
+      </BottomSheetModal>
 
       <BottomSheetModal
         visible={Boolean(legalSheet)}

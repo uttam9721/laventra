@@ -18,7 +18,30 @@ const {
 const twilioService = require('../services/twilio.service');
 
 const sendOtp = asyncHandler(async (req, res) => {
-  const { dialCode, phone } = req.body;
+  const { dialCode = '+91', phone, intent, email } = req.body;
+  const e164Phone = twilioService.formatE164(dialCode, phone);
+
+  if (intent === 'register') {
+    if (email) {
+      const existingEmail = await User.findOne({ email: String(email).trim().toLowerCase() }).select('_id');
+      if (existingEmail) {
+        throw new ApiError(409, 'EMAIL_EXISTS', 'An account with this email already exists. Please login.');
+      }
+    }
+    const existingPhone = await User.findOne({ $or: [{ e164Phone }, { phone }] }).select('_id');
+    if (existingPhone) {
+      throw new ApiError(409, 'PHONE_EXISTS', 'An account with this mobile number already exists. Please login.');
+    }
+  } else if (intent === 'login' || intent === 'reset') {
+    const existingUser = await User.findOne({ $or: [{ e164Phone }, { phone }] }).select('_id isSuspended');
+    if (!existingUser) {
+      throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with this mobile number. Please register first.');
+    }
+    if (existingUser.isSuspended) {
+      throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
+    }
+  }
+
   const result = await twilioService.sendOtp({ dialCode, phone });
   const maskedPhone =
     phone.length >= 4 ? `${dialCode} ******${phone.slice(-4)}` : `${dialCode} ${phone}`;
@@ -41,14 +64,26 @@ const sendOtp = asyncHandler(async (req, res) => {
 });
 
 const verifyOtp = asyncHandler(async (req, res) => {
-  const { dialCode, phone, otp } = req.body;
+  const { dialCode = '+91', phone, otp, intent } = req.body;
+  const e164Check = twilioService.formatE164(dialCode, phone);
+
+  if (intent === 'login') {
+    const existingUser = await User.findOne({ $or: [{ e164Phone: e164Check }, { phone }] }).select('_id isSuspended');
+    if (!existingUser) {
+      throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with this mobile number. Please register first.');
+    }
+    if (existingUser.isSuspended) {
+      throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
+    }
+  }
+
   const { e164Phone, verifiedVia } = await twilioService.verifyOtp({
     dialCode,
     phone,
     otp,
   });
 
-  let user = await User.findOne({ e164Phone });
+  let user = await User.findOne({ $or: [{ e164Phone }, { phone }] });
   if (!user) {
     user = await User.create({
       dialCode,
@@ -169,9 +204,9 @@ async function verifyPassword(password, storedHash) {
 }
 
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, fullName, email, password, phone, dialCode = '+91' } = req.body;
+  const { name, fullName, email, password, phone, dialCode = '+91', otp } = req.body;
   const resolvedName = (name || fullName || '').trim();
-  const e164Phone = phone ? `${dialCode}${phone}` : undefined;
+  const e164Phone = phone ? twilioService.formatE164(dialCode, phone) : undefined;
 
   const existingEmail = await User.findOne({ email });
   if (existingEmail) {
@@ -184,18 +219,29 @@ const registerUser = asyncHandler(async (req, res) => {
     }
   }
 
+  let isPhoneVerified = false;
+  if (otp) {
+    if (!phone) {
+      throw new ApiError(400, 'PHONE_REQUIRED', 'Mobile number is required for OTP verification');
+    }
+    await twilioService.verifyOtp({ dialCode, phone, otp });
+    isPhoneVerified = true;
+  }
+
   const hashedPassword = await bcrypt.hash(password, 10);
   const user = await User.create({
     name: resolvedName,
     email,
     password: hashedPassword,
     passwordHash: hashedPassword,
-    ...(phone ? { phone, dialCode, e164Phone } : {}),
+    ...(phone ? { phone, dialCode, e164Phone, isPhoneVerified } : {}),
     lastLoginAt: new Date(),
   });
 
-  // Remove any orphan profile with the same email (e.g. from a previously deleted user)
-  const orphanProfile = await Profile.findOne({ email }).select('userId');
+  // Remove any orphan profile with the same email or phone (e.g. from a previously deleted user)
+  const orphanProfile = await Profile.findOne({
+    $or: [{ email }, ...(phone ? [{ phone }] : [])],
+  }).select('userId');
   if (orphanProfile) {
     const ownerExists = await User.exists({ _id: orphanProfile.userId });
     if (!ownerExists) {
@@ -352,44 +398,95 @@ const deletebyId = asyncHandler(async (req, res) => {
   });
 });
 
+async function findUserByResetInput({ email, phone, dialCode = '+91', identifier }) {
+  const rawIdentifier = String(identifier || '').trim();
+  const cleanEmail = String(email || (rawIdentifier.includes('@') ? rawIdentifier : '')).trim().toLowerCase();
+  const cleanPhone = String(phone || (!rawIdentifier.includes('@') ? rawIdentifier.replace(/\D/g, '').slice(-10) : '')).trim();
+
+  if (cleanPhone && /^\d{8,12}$/.test(cleanPhone)) {
+    const e164Phone = twilioService.formatE164(dialCode, cleanPhone);
+    return User.findOne({ $or: [{ e164Phone }, { phone: cleanPhone }] });
+  }
+  if (cleanEmail) {
+    return User.findOne({ email: cleanEmail });
+  }
+  return null;
+}
+
 const forgotPassword = asyncHandler(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase();
-  const user = await User.findOne({ email });
+  const { email, phone, dialCode = '+91', identifier } = req.body;
+  const user = await findUserByResetInput({ email, phone, dialCode, identifier });
+
+  if (!user) {
+    throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with that mobile number or email.');
+  }
+  if (user.isSuspended) {
+    throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
+  }
+
+  if (user.phone) {
+    if (user.resetPasswordOtpHash || user.resetPasswordExpiresAt) {
+      user.resetPasswordOtpHash = undefined;
+      user.resetPasswordExpiresAt = undefined;
+      user.resetPasswordAttempts = 0;
+      await user.save();
+    }
+    const userDial = user.dialCode || dialCode || '+91';
+    const result = await twilioService.sendOtp({ dialCode: userDial, phone: user.phone });
+    const maskedPhone =
+      user.phone.length >= 4
+        ? `${userDial} ******${user.phone.slice(-4)}`
+        : `${userDial} ${user.phone}`;
+    return res.status(200).json({
+      success: true,
+      message:
+        result.channel === 'dev_fallback'
+          ? `Reset OTP ready for ${maskedPhone}`
+          : `Reset OTP sent to ${maskedPhone}`,
+      data: {
+        via: 'sms',
+        maskedPhone,
+        channel: result.channel,
+        expiresInSeconds: result.expiresInSeconds,
+        ...(result.demoHint ? { demoHint: result.demoHint } : {}),
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
 
   let devCode;
-  if (user && !user.isSuspended) {
-    const code = String(crypto.randomInt(100000, 1000000));
-    user.resetPasswordOtpHash = hashToken(code);
-    user.resetPasswordExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
-    user.resetPasswordAttempts = 0;
-    await user.save();
+  const code = String(crypto.randomInt(100000, 1000000));
+  user.resetPasswordOtpHash = hashToken(code);
+  user.resetPasswordExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  user.resetPasswordAttempts = 0;
+  await user.save();
 
-    const resendKey = process.env.RESEND_API_KEY;
-    const resendFrom = process.env.RESEND_FROM || process.env.EMAIL_FROM;
-    if (resendKey && resendFrom) {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: resendFrom,
-          to: [email],
-          subject: 'Your TheLaventra password reset code',
-          html: `<p>Your 6-digit password reset code is <strong>${code}</strong>. It expires in 10 minutes.</p>`,
-        }),
-        signal: AbortSignal.timeout(10000),
-      }).catch(() => {});
-    } else if (process.env.NODE_ENV !== 'production') {
-      devCode = code;
-    }
+  const resendKey = process.env.RESEND_API_KEY;
+  const resendFrom = process.env.RESEND_FROM || process.env.EMAIL_FROM;
+  if (resendKey && resendFrom && user.email) {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: resendFrom,
+        to: [user.email],
+        subject: 'Your TheLaventra password reset code',
+        html: `<p>Your 6-digit password reset code is <strong>${code}</strong>. It expires in 10 minutes.</p>`,
+      }),
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => {});
+  } else if (process.env.NODE_ENV !== 'production') {
+    devCode = code;
   }
 
   res.status(200).json({
     success: true,
-    message: 'If an account exists with this email, a 6-digit reset code has been sent.',
+    message: 'A 6-digit reset code has been sent to your registered email.',
     data: {
+      via: 'email',
       expiresInMinutes: 10,
       ...(devCode ? { devCode } : {}),
     },
@@ -398,31 +495,54 @@ const forgotPassword = asyncHandler(async (req, res) => {
 });
 
 const resetPassword = asyncHandler(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase();
+  const { email, phone, dialCode = '+91', identifier } = req.body;
   const otp = String(req.body.otp || '').trim();
   const newPassword = String(req.body.newPassword || '');
 
-  const user = await User.findOne({ email }).select(
-    '+resetPasswordOtpHash +resetPasswordExpiresAt +resetPasswordAttempts',
-  );
+  const rawIdentifier = String(identifier || '').trim();
+  const cleanEmail = String(email || (rawIdentifier.includes('@') ? rawIdentifier : '')).trim().toLowerCase();
+  const cleanPhone = String(phone || (!rawIdentifier.includes('@') ? rawIdentifier.replace(/\D/g, '').slice(-10) : '')).trim();
 
-  if (
-    !user ||
-    !user.resetPasswordOtpHash ||
-    !user.resetPasswordExpiresAt ||
-    user.resetPasswordExpiresAt.getTime() < Date.now()
-  ) {
-    throw new ApiError(400, 'RESET_CODE_EXPIRED', 'Reset code is invalid or has expired.');
+  let user = null;
+  if (cleanPhone && /^\d{8,12}$/.test(cleanPhone)) {
+    const e164Phone = twilioService.formatE164(dialCode, cleanPhone);
+    user = await User.findOne({ $or: [{ e164Phone }, { phone: cleanPhone }] }).select(
+      '+resetPasswordOtpHash +resetPasswordExpiresAt +resetPasswordAttempts',
+    );
+  } else if (cleanEmail) {
+    user = await User.findOne({ email: cleanEmail }).select(
+      '+resetPasswordOtpHash +resetPasswordExpiresAt +resetPasswordAttempts',
+    );
   }
 
-  if ((user.resetPasswordAttempts || 0) >= 5) {
-    throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Request a new reset code.');
+  if (!user) {
+    throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with that mobile number or email.');
   }
 
-  if (hashToken(otp) !== user.resetPasswordOtpHash) {
-    user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
-    await user.save();
-    throw new ApiError(400, 'INVALID_RESET_CODE', 'Incorrect 6-digit reset code.');
+  if (user.phone && !user.resetPasswordOtpHash) {
+    await twilioService.verifyOtp({
+      dialCode: user.dialCode || dialCode || '+91',
+      phone: user.phone,
+      otp,
+    });
+  } else {
+    if (
+      !user.resetPasswordOtpHash ||
+      !user.resetPasswordExpiresAt ||
+      user.resetPasswordExpiresAt.getTime() < Date.now()
+    ) {
+      throw new ApiError(400, 'RESET_CODE_EXPIRED', 'Reset code is invalid or has expired.');
+    }
+
+    if ((user.resetPasswordAttempts || 0) >= 5) {
+      throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Request a new reset code.');
+    }
+
+    if (hashToken(otp) !== user.resetPasswordOtpHash) {
+      user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
+      await user.save();
+      throw new ApiError(400, 'INVALID_RESET_CODE', 'Incorrect reset code.');
+    }
   }
 
   const hashed = await bcrypt.hash(newPassword, 10);

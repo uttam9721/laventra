@@ -10,7 +10,7 @@ export const subscriptionService = {
     return {
       success: true,
       data: MEMBERSHIP_PLANS,
-      meta: { gateway: 'stripe', stripeConfigured: false },
+      meta: { gateway: 'cashfree', cashfreeConfigured: false },
       timestamp: new Date().toISOString(),
     };
   },
@@ -50,14 +50,14 @@ export const subscriptionService = {
     return {
       success: true,
       data: {
-        mode: 'stripe_test_fallback',
+        mode: 'cashfree_test_fallback',
         tier,
         billing,
         amountInr,
         currency: 'inr',
         paymentIntentId: id,
         clientSecret: `${id}_secret_mock`,
-        demoHint: 'Local offline Stripe test preview',
+        demoHint: 'Local offline Cashfree test preview',
       },
       timestamp: new Date().toISOString(),
     };

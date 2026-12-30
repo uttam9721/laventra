@@ -1,6 +1,6 @@
 # Laventra Server API
 
-Node.js + Express + MongoDB + Twilio OTP + Socket.io + JWT backend for the Laventra matrimonial mobile app.
+Node.js + Express + MongoDB + Twilio OTP + Cashfree PG + Socket.io + JWT backend for the Laventra matrimonial mobile app.
 
 ## Endpoints (`/api/v1`)
 

@@ -644,7 +644,7 @@ export function useSelectPlanMutation(onSuccessToast) {
         const intentRes = await subscriptionsApi.createPaymentIntent(tier, billing, couponCode);
         const intentData = intentRes?.data || intentRes || {};
         const paymentIntentId = intentData.paymentIntentId || intentData.id;
-        if (paymentIntentId && intentData.mode !== 'stripe_live') {
+        if (paymentIntentId && intentData.mode !== 'cashfree_live') {
           return await subscriptionsApi.confirmPayment(tier, paymentIntentId);
         }
       } catch {

@@ -5,7 +5,7 @@ const Notification = require('../models/Notification.model');
 const Payment = require('../models/Payment.model');
 const Profile = require('../models/Profile.model');
 const User = require('../models/User.model');
-const stripeService = require('../services/stripe.service');
+const cashfreeService = require('../services/cashfree.service');
 
 const MEMBERSHIP_PLANS = [
   {
@@ -167,9 +167,10 @@ const getPlans = asyncHandler(async (_req, res) => {
     success: true,
     data: plans,
     meta: {
-      gateway: 'stripe',
-      stripeConfigured: env.hasStripe,
-      publishableKey: env.STRIPE_PUBLISHABLE_KEY || null,
+      gateway: 'cashfree',
+      cashfreeConfigured: env.hasCashfree,
+      cashfreeEnv: env.CASHFREE_ENV,
+      appId: env.CASHFREE_APP_ID || null,
     },
     timestamp: new Date().toISOString(),
   });
@@ -245,7 +246,7 @@ const validateCoupon = asyncHandler(async (req, res) => {
   });
 });
 
-const createStripePaymentIntent = asyncHandler(async (req, res) => {
+const createCashfreeOrder = asyncHandler(async (req, res) => {
   const { tier, billing = 'monthly', couponCode } = req.body;
   rejectSecondActivePlan(req.user);
   const allPlans = await getDynamicPlans({ includeHidden: true });
@@ -262,7 +263,7 @@ const createStripePaymentIntent = asyncHandler(async (req, res) => {
     amountOverrideInr = appliedCoupon.finalInr;
   }
 
-  const intentData = await stripeService.createPaymentIntent({
+  const intentData = await cashfreeService.createPaymentIntent({
     user: req.user,
     plan,
     billing,
@@ -279,8 +280,9 @@ const createStripePaymentIntent = asyncHandler(async (req, res) => {
   });
 });
 
-const confirmStripePayment = asyncHandler(async (req, res) => {
-  const { tier, paymentIntentId } = req.body;
+const confirmCashfreePayment = asyncHandler(async (req, res) => {
+  const { tier, paymentIntentId, orderId } = req.body;
+  const resolvedOrderId = orderId || paymentIntentId;
   if (tier === 'free' && String(req.user.subscriptionTier || 'free').toLowerCase() !== 'free') {
     throw new ApiError(409, 'USE_CANCELLATION_FLOW', 'Confirm membership cancellation before switching to Free.');
   }
@@ -289,21 +291,21 @@ const confirmStripePayment = asyncHandler(async (req, res) => {
     const confirmedPayment = await Payment.findOne({
       userId: req.user._id,
       tier,
-      stripePaymentIntentId: paymentIntentId,
+      orderId: resolvedOrderId,
       status: { $in: ['succeeded', 'processing'] },
     }).select('_id');
     if (!(activeTier === tier && confirmedPayment)) rejectSecondActivePlan(req.user);
   }
-  const result = await stripeService.confirmPaymentAndActivate({
+  const result = await cashfreeService.confirmPaymentAndActivate({
     userId: req.user._id,
     tier,
-    paymentIntentId,
+    orderId: resolvedOrderId,
   });
 
   res.status(200).json({
     success: true,
     data: result,
-    message: `${tier.toUpperCase()} membership activated via Stripe`,
+    message: `${tier.toUpperCase()} membership activated via Cashfree`,
     timestamp: new Date().toISOString(),
   });
 });
@@ -319,7 +321,8 @@ const getPaymentHistory = asyncHandler(async (req, res) => {
       tier: p.tier,
       amountInr: p.amountInr,
       currency: p.currency,
-      stripePaymentIntentId: p.stripePaymentIntentId,
+      orderId: p.orderId,
+      paymentIntentId: p.orderId,
       status: p.status,
       mode: p.mode,
       createdAt: p.createdAt.toISOString(),
@@ -328,9 +331,10 @@ const getPaymentHistory = asyncHandler(async (req, res) => {
   });
 });
 
-const stripeWebhook = asyncHandler(async (req, res) => {
-  const sig = req.headers['stripe-signature'];
-  const result = await stripeService.handleStripeWebhook(req.body, sig);
+const cashfreeWebhook = asyncHandler(async (req, res) => {
+  const sig = req.headers['x-webhook-signature'];
+  const timestamp = req.headers['x-webhook-timestamp'];
+  const result = await cashfreeService.handleCashfreeWebhook(req.body, sig, timestamp);
   res.status(200).json(result);
 });
 
@@ -404,10 +408,10 @@ const selectPlan = asyncHandler(async (req, res) => {
       userId: req.user._id,
       tier,
       amountInr,
-      currency: 'inr',
-      stripePaymentIntentId: `plan_${req.user._id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      currency: 'INR',
+      orderId: `plan_${req.user._id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       status: 'succeeded',
-      mode: 'stripe_test_fallback',
+      mode: 'cashfree_test_fallback',
     });
   }
 
@@ -520,10 +524,10 @@ module.exports = {
   MEMBERSHIP_PLANS,
   getPlans,
   validateCoupon,
-  createStripePaymentIntent,
-  confirmStripePayment,
+  createCashfreeOrder,
+  confirmCashfreePayment,
   getPaymentHistory,
-  stripeWebhook,
+  cashfreeWebhook,
   selectPlan,
   cancelSubscription,
   listNotifications,

@@ -35,10 +35,15 @@ const validateCouponSchema = z.object({
   billing: z.enum(['weekly', 'monthly', 'annual']).optional(),
 });
 
-const confirmPaymentSchema = z.object({
-  tier: z.enum(['free', 'silver', 'gold', 'premium']),
-  paymentIntentId: z.string().min(1),
-});
+const confirmPaymentSchema = z
+  .object({
+    tier: z.enum(['free', 'silver', 'gold', 'premium']),
+    paymentIntentId: z.string().min(1).optional(),
+    orderId: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.orderId || data.paymentIntentId), {
+    message: 'orderId or paymentIntentId is required',
+  });
 
 module.exports = {
   sendInterestSchema,

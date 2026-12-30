@@ -25,14 +25,14 @@ router.post(
   requireAuth,
   paymentLimiter,
   validate(createPaymentIntentSchema),
-  subNotifController.createStripePaymentIntent,
+  subNotifController.createCashfreeOrder,
 );
 router.post(
   '/subscriptions/confirm-payment',
   requireAuth,
   paymentLimiter,
   validate(confirmPaymentSchema),
-  subNotifController.confirmStripePayment,
+  subNotifController.confirmCashfreePayment,
 );
 router.get('/subscriptions/history', requireAuth, subNotifController.getPaymentHistory);
 router.post('/subscriptions/cancel', requireAuth, paymentLimiter, subNotifController.cancelSubscription);

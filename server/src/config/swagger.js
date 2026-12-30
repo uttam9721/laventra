@@ -4,7 +4,7 @@ const swaggerSpec = {
     title: 'Laventra Matrimonial API',
     version: '1.0.0',
     description:
-      'Complete REST API documentation for Laventra Matrimonial (Auth, Profiles, Matches, Interests, Chat, Stripe Subscriptions, and Notifications).',
+      'Complete REST API documentation for Laventra Matrimonial (Auth, Profiles, Matches, Interests, Chat, Cashfree Subscriptions, and Notifications).',
   },
   servers: [
     { url: '/api/v1', description: 'Current Server (Same-Origin)' },
@@ -347,7 +347,7 @@ const swaggerSpec = {
     '/subscriptions/create-payment-intent': {
       post: {
         tags: ['Subscriptions'],
-        summary: 'Create Stripe PaymentIntent',
+        summary: 'Create Cashfree Payment Order',
         security: [{ bearerAuth: [] }],
         responses: { 201: { description: 'PaymentIntent created' } },
       },
@@ -355,7 +355,7 @@ const swaggerSpec = {
     '/subscriptions/confirm-payment': {
       post: {
         tags: ['Subscriptions'],
-        summary: 'Confirm Stripe payment and activate plan',
+        summary: 'Confirm Cashfree payment and activate plan',
         security: [{ bearerAuth: [] }],
         responses: { 200: { description: 'Subscription activated' } },
       },

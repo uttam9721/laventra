@@ -29,10 +29,11 @@ const envSchema = z.object({
     .transform((v) => v !== 'false'),
   DEV_OTP_CODE: z.string().trim().regex(/^\d{4,6}$/).default('1234'),
   OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
-  STRIPE_SECRET_KEY: trimmedStr,
-  STRIPE_PUBLISHABLE_KEY: trimmedStr,
-  STRIPE_WEBHOOK_SECRET: trimmedStr,
-  STRIPE_TEST_FALLBACK: z
+  CASHFREE_APP_ID: trimmedStr,
+  CASHFREE_SECRET_KEY: trimmedStr,
+  CASHFREE_WEBHOOK_SECRET: trimmedStr,
+  CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  CASHFREE_TEST_FALLBACK: z
     .string()
     .trim()
     .optional()
@@ -97,6 +98,6 @@ if (
 }
 
 env.twilioConfigError = twilioIssues.length > 0 ? twilioIssues.join(' ') : null;
-env.hasStripe = Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_SECRET_KEY.startsWith('sk_'));
+env.hasCashfree = Boolean(env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY);
 
 module.exports = { env };

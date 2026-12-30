@@ -636,7 +636,7 @@ const getPayments = asyncHandler(async (req, res) => {
     user: p.userId?.name || p.userId?.email || 'Member',
     plan: formatPlanLabel(p.tier),
     amount: `₹${p.amountInr}`,
-    method: p.mode === 'stripe_live' ? 'Card' : 'UPI / Test',
+    method: p.mode === 'cashfree_live' ? 'Cashfree' : 'UPI / Test',
     status: p.status === 'succeeded' ? 'Success' : p.status === 'failed' ? 'Failed' : p.status,
   }));
 

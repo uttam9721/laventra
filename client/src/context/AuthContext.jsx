@@ -38,8 +38,8 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('laventra:auth-cleared', handleCleared);
   }, [queryClient]);
 
-  const sendOtp = useCallback(async (phone, dialCode = '+91') => {
-    return authApi.sendOtp(phone, dialCode);
+  const sendOtp = useCallback(async (phone, dialCode = '+91', extra = {}) => {
+    return authApi.sendOtp(phone, dialCode, extra);
   }, []);
 
   const applyAuthResponse = useCallback(
@@ -138,8 +138,8 @@ export function AuthProvider({ children }) {
   );
 
   const verifyOtp = useCallback(
-    async (phone, otp, dialCode = '+91') => {
-      const res = await authApi.verifyOtp(phone, otp, dialCode);
+    async (phone, otp, dialCode = '+91', extra = {}) => {
+      const res = await authApi.verifyOtp(phone, otp, dialCode, extra);
       return applyAuthResponse(res, phone || 'Member');
     },
     [applyAuthResponse]
