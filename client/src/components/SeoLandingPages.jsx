@@ -20,6 +20,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import SeoHead from './SeoHead';
+import {
+  RoyalAboutPage,
+  RoyalBlogIndexPage,
+  RoyalFaqPage,
+  RoyalSafetyPage,
+} from './RoyalEditorialPages';
 import { BLOG_POSTS, getBlogPostBySlug } from '../data/blogPosts';
 import {
   BRAND_LOGO_URL,
@@ -569,6 +575,9 @@ function Breadcrumbs({ items, light = false }) {
 export function SeoTopicPage({ path, isAuthenticated = false }) {
   const [faqState, setFaqState] = useState({ path, idx: 0 });
   const openFaq = faqState.path === path ? faqState.idx : 0;
+  if (path === '/about-us') return <RoyalAboutPage />;
+  if (path === '/faq') return <RoyalFaqPage />;
+  if (path === '/safety-guidelines') return <RoyalSafetyPage />;
   const page = PAGE_DATA[path];
   if (!page) return null;
 
@@ -788,6 +797,10 @@ export function SeoTopicPage({ path, isAuthenticated = false }) {
 }
 
 export function BlogIndexPage() {
+  return <RoyalBlogIndexPage posts={BLOG_POSTS} />;
+}
+
+export function LegacyBlogIndexPage() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const categories = ['All', ...Array.from(new Set(BLOG_POSTS.map((p) => p.category)))];
 
