@@ -85,7 +85,7 @@ export default function Sidebar({
                 Laventra
               </div>
               <div className="text-[10px] font-semibold uppercase tracking-widest opacity-60 mt-0.5">
-                Family-First
+                Verified Dating
               </div>
             </div>
           </button>
