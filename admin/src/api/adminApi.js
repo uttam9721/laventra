@@ -77,7 +77,13 @@ const http = {
 };
 
 export const adminApi = {
-  login: (email, password, code) => http.post('/admin/login', { email, password, code }),
+  login: (email, password) => http.post('/admin/login', { email, password }),
+  verifyLogin2FA: (tempToken, code) =>
+    http.post('/admin/login/verify-2fa', { tempToken, code }),
+  get2FAStatus: () => http.get('/admin/2fa/status'),
+  setup2FA: () => http.post('/admin/2fa/setup'),
+  verify2FASetup: (code) => http.post('/admin/2fa/verify-setup', { code }),
+  disable2FA: (password, code) => http.post('/admin/2fa/disable', { password, code }),
   getDashboard: () => http.get('/admin/dashboard'),
 
   getUsers: (params) => http.get('/admin/users', params),

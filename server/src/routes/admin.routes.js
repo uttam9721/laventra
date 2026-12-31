@@ -1,12 +1,33 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const adminController = require('../controllers/admin.controller');
 const { requireAdmin } = require('../middlewares/adminAuth.middleware');
 
 const router = express.Router();
 
-router.post('/login', adminController.adminLogin);
+const admin2faLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many authentication attempts. Please try again in 15 minutes.',
+    },
+  },
+});
+
+router.post('/login', admin2faLimiter, adminController.adminLogin);
+router.post('/login/verify-2fa', admin2faLimiter, adminController.adminVerify2FA);
 
 router.use(requireAdmin);
+
+router.get('/2fa/status', adminController.getAdmin2FAStatus);
+router.post('/2fa/setup', adminController.setupAdmin2FAHandler);
+router.post('/2fa/verify-setup', admin2faLimiter, adminController.verifyAdmin2FASetupHandler);
+router.post('/2fa/disable', admin2faLimiter, adminController.disableAdmin2FAHandler);
 
 router.get('/dashboard', adminController.getDashboard);
 router.get('/users', adminController.listUsers);

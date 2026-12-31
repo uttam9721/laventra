@@ -20,7 +20,11 @@ const requireAdmin = asyncHandler(async (req, _res, next) => {
     throw new ApiError(403, 'FORBIDDEN', 'Admin access required');
   }
 
-  req.admin = { email: payload.email, role: payload.role || 'Super admin' };
+  req.admin = {
+    id: payload.adminId,
+    email: payload.email,
+    role: payload.role || 'Super admin',
+  };
   next();
 });
 

@@ -17,12 +17,32 @@ export function AdminProvider({ children }) {
   }, []);
 
   const signIn = useCallback(
-    async (email, password, code) => {
-      const res = await adminApi.login(email, password, code);
+    async (email, password) => {
+      const res = await adminApi.login(email, password);
+      if (res?.requires2FA) {
+        return res;
+      }
       if (res?.token) {
         window.localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
         setIsAuthenticated(true);
         showToast('Signed in to thelaventra Admin');
+      }
+      return res;
+    },
+    [showToast],
+  );
+
+  const verify2FA = useCallback(
+    async (tempToken, code) => {
+      const res = await adminApi.verifyLogin2FA(tempToken, code);
+      if (res?.token) {
+        window.localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
+        setIsAuthenticated(true);
+        showToast(
+          res.usedRecoveryCode
+            ? 'Signed in using a one-time recovery code'
+            : 'Signed in to thelaventra Admin',
+        );
       }
       return res;
     },
@@ -63,6 +83,7 @@ export function AdminProvider({ children }) {
     () => ({
       isAuthenticated,
       signIn,
+      verify2FA,
       signOut,
       searchQuery,
       setSearchQuery,
@@ -70,7 +91,7 @@ export function AdminProvider({ children }) {
       showToast,
       exportCsv,
     }),
-    [isAuthenticated, signIn, signOut, searchQuery, toast, showToast, exportCsv],
+    [isAuthenticated, signIn, verify2FA, signOut, searchQuery, toast, showToast, exportCsv],
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;

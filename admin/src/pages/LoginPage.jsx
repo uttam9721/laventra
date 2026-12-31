@@ -5,10 +5,11 @@ import heroBanner from '../assets/hero-couple-banner.jpg';
 import laventraLogo from '../assets/laventra-logo.png';
 
 export default function LoginPage() {
-  const { signIn } = useAdmin();
+  const { signIn, verify2FA } = useAdmin();
   const navigate = useNavigate();
   const [email, setEmail] = useState('admin@example.com');
   const [password, setPassword] = useState('');
+  const [pending2FA, setPending2FA] = useState(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,10 +19,30 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      await signIn(email, password, code);
+      const res = await signIn(email, password);
+      if (res?.requires2FA && res?.tempToken) {
+        setPending2FA({ tempToken: res.tempToken, email: res.admin?.email || email });
+        setCode('');
+        return;
+      }
       navigate('/dashboard');
     } catch (err) {
       setError(err.message || 'Sign in failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerify2FA = async (e) => {
+    e.preventDefault();
+    if (!pending2FA?.tempToken) return;
+    setError('');
+    setLoading(true);
+    try {
+      await verify2FA(pending2FA.tempToken, code.trim());
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.message || 'Invalid verification code');
     } finally {
       setLoading(false);
     }
@@ -64,67 +85,112 @@ export default function LoginPage() {
       </div>
 
       <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <form onSubmit={handleSubmit} className="w-full max-w-[400px] space-y-5 animate-fade-in">
-          <h1 className="text-[30px] font-bold text-[#2a0f1e] mb-6">
-            Admin sign in
-          </h1>
-
-          {error && (
-            <div className="p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-[13px] text-[#b51e5e] font-medium">
-              {error}
+        {pending2FA ? (
+          <form onSubmit={handleVerify2FA} className="w-full max-w-[400px] space-y-5 animate-fade-in">
+            <div>
+              <div className="text-[12px] font-bold uppercase tracking-wider text-[#b51e5e] mb-1">
+                Two-Factor Authentication
+              </div>
+              <h1 className="text-[28px] font-bold text-[#2a0f1e]">
+                Verify your identity
+              </h1>
+              <p className="text-[13px] text-[#6b5963] mt-1">
+                Enter the 6-digit code from your Authenticator App for <span className="font-semibold text-[#2a0f1e]">{pending2FA.email}</span>, or use a one-time recovery code.
+              </p>
             </div>
-          )}
 
-          <div>
-            <label className="block text-[13px] font-medium text-[#2a0f1e] mb-2">
-              Work email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@example.com"
-              className="w-full h-[46px] px-4 rounded-[10px] bg-white border border-[#eedde4] text-[13px] text-[#2a0f1e] placeholder:text-[#6b5963] focus:outline-none focus:border-[#b51e5e]"
-              required
-            />
-          </div>
+            {error && (
+              <div className="p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-[13px] text-[#b51e5e] font-medium">
+                {error}
+              </div>
+            )}
 
-          <div>
-            <label className="block text-[13px] font-medium text-[#2a0f1e] mb-2">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full h-[46px] px-4 rounded-[10px] bg-white border border-[#eedde4] text-[13px] text-[#2a0f1e] placeholder:text-[#6b5963] focus:outline-none focus:border-[#b51e5e]"
-              required
-            />
-          </div>
+            <div>
+              <label className="block text-[13px] font-medium text-[#2a0f1e] mb-2">
+                Authenticator OTP or Recovery Code
+              </label>
+              <input
+                type="text"
+                autoFocus
+                maxLength={16}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="123456 or XXXX-XXXX"
+                className="w-full h-[46px] px-4 rounded-[10px] bg-white border border-[#eedde4] text-[15px] tracking-widest font-semibold text-[#2a0f1e] placeholder:text-[#6b5963] placeholder:tracking-normal focus:outline-none focus:border-[#b51e5e]"
+                required
+              />
+            </div>
 
-          <div>
-            <label className="block text-[13px] font-medium text-[#2a0f1e] mb-2">
-              2-factor code
-            </label>
-            <input
-              type="text"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="6-digit code"
-              className="w-full h-[46px] px-4 rounded-[10px] bg-white border border-[#eedde4] text-[13px] text-[#2a0f1e] placeholder:text-[#6b5963] focus:outline-none focus:border-[#b51e5e]"
-            />
-          </div>
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-10 rounded-[10px] bg-[#b51e5e] hover:bg-[#9c1850] disabled:opacity-60 text-white text-[13px] font-medium transition cursor-pointer"
+              >
+                {loading ? 'Verifying...' : 'Verify & Sign in'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPending2FA(null);
+                  setCode('');
+                  setError('');
+                }}
+                className="w-full h-10 rounded-[10px] border border-[#eedde4] text-[13px] font-medium text-[#2a0f1e] hover:bg-[#fcf8fa] transition cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleSubmit} className="w-full max-w-[400px] space-y-5 animate-fade-in">
+            <h1 className="text-[30px] font-bold text-[#2a0f1e] mb-6">
+              Admin sign in
+            </h1>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-10 mt-2 rounded-[10px] bg-[#b51e5e] hover:bg-[#9c1850] disabled:opacity-60 text-white text-[13px] font-medium transition cursor-pointer"
-          >
-            {loading ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
+            {error && (
+              <div className="p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-[13px] text-[#b51e5e] font-medium">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[13px] font-medium text-[#2a0f1e] mb-2">
+                Work email
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
+                className="w-full h-[46px] px-4 rounded-[10px] bg-white border border-[#eedde4] text-[13px] text-[#2a0f1e] placeholder:text-[#6b5963] focus:outline-none focus:border-[#b51e5e]"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-medium text-[#2a0f1e] mb-2">
+                Password
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full h-[46px] px-4 rounded-[10px] bg-white border border-[#eedde4] text-[13px] text-[#2a0f1e] placeholder:text-[#6b5963] focus:outline-none focus:border-[#b51e5e]"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-10 mt-2 rounded-[10px] bg-[#b51e5e] hover:bg-[#9c1850] disabled:opacity-60 text-white text-[13px] font-medium transition cursor-pointer"
+            >
+              {loading ? 'Signing in...' : 'Continue'}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

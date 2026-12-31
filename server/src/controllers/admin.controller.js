@@ -11,6 +11,12 @@ const Payment = require('../models/Payment.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const AdminConfig = require('../models/AdminConfig.model');
 const { MEMBERSHIP_PLANS } = require('./subscriptionNotification.controller');
+const {
+  setupAdmin2FA,
+  verifyAndEnableAdmin2FA,
+  verifyAdminLoginOtp,
+  disableAdmin2FA,
+} = require('../services/admin2fa.service');
 
 const escapeRegex = (val) => String(val || '').slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -102,8 +108,7 @@ async function getOrCreateConfig() {
   return cfg;
 }
 
-const adminLogin = asyncHandler(async (req, res) => {
-  const { email, password } = req.body || {};
+async function resolveAndVerifyAdmin(email, password) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanPassword = String(password || '');
 
@@ -112,9 +117,7 @@ const adminLogin = asyncHandler(async (req, res) => {
   }
 
   let authorized = false;
-  let adminRole = 'Super admin';
-
-  const dbAdmin = await User.findOne({ email: cleanEmail, role: 'admin' }).select('+password +passwordHash');
+  let dbAdmin = await User.findOne({ email: cleanEmail, role: 'admin' }).select('+password +passwordHash');
   if (dbAdmin) {
     const hash = dbAdmin.passwordHash || dbAdmin.password || '';
     if (hash && (await bcrypt.compare(cleanPassword, hash))) {
@@ -124,23 +127,198 @@ const adminLogin = asyncHandler(async (req, res) => {
 
   const envEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
   const envPass = process.env.ADMIN_PASSWORD || 'admin123';
-  if (!authorized && (cleanEmail === envEmail || cleanEmail === 'admin@laventra.com') && cleanPassword === envPass) {
+  const isEnvAdminMatch =
+    (cleanEmail === envEmail || cleanEmail === 'admin@laventra.com') && cleanPassword === envPass;
+
+  if (!authorized && isEnvAdminMatch) {
     authorized = true;
+    if (!dbAdmin) {
+      const passwordHash = await bcrypt.hash(cleanPassword, 10);
+      dbAdmin = await User.findOneAndUpdate(
+        { email: cleanEmail },
+        {
+          $setOnInsert: {
+            name: 'Super Admin',
+            email: cleanEmail,
+            role: 'admin',
+            isPhoneVerified: true,
+            passwordHash,
+          },
+        },
+        { upsert: true, new: true },
+      );
+    }
   }
 
-  if (!authorized) {
+  if (!authorized || !dbAdmin) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid admin email or password');
   }
 
+  return { dbAdmin, adminRole: 'Super admin', cleanEmail };
+}
+
+const adminLogin = asyncHandler(async (req, res) => {
+  const { email, password } = req.body || {};
+  const { dbAdmin, adminRole, cleanEmail } = await resolveAndVerifyAdmin(email, password);
+
+  if (dbAdmin.twoFactorEnabled) {
+    const tempToken = jwt.sign(
+      {
+        type: 'admin_2fa_pending',
+        adminId: String(dbAdmin._id),
+        email: cleanEmail,
+        role: adminRole,
+      },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '5m' },
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        requires2FA: true,
+        tempToken,
+        admin: {
+          email: cleanEmail,
+          role: adminRole,
+          twoFactorEnabled: true,
+        },
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   const token = jwt.sign(
-    { type: 'admin_access', email: cleanEmail, role: adminRole },
+    {
+      type: 'admin_access',
+      adminId: String(dbAdmin._id),
+      email: cleanEmail,
+      role: adminRole,
+    },
+    env.JWT_ACCESS_SECRET,
+    { expiresIn: '24h' },
+  );
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      requires2FA: false,
+      token,
+      admin: {
+        email: cleanEmail,
+        role: adminRole,
+        twoFactorEnabled: false,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const adminVerify2FA = asyncHandler(async (req, res) => {
+  const { tempToken, code } = req.body || {};
+  if (!tempToken || !code) {
+    throw new ApiError(400, 'BAD_REQUEST', 'Verification token and 6-digit code are required');
+  }
+
+  let payload;
+  try {
+    payload = jwt.verify(String(tempToken), env.JWT_ACCESS_SECRET);
+  } catch {
+    throw new ApiError(401, 'INVALID_TEMP_TOKEN', '2FA session expired. Please sign in again.');
+  }
+
+  if (payload.type !== 'admin_2fa_pending' || !payload.adminId) {
+    throw new ApiError(401, 'INVALID_TEMP_TOKEN', 'Invalid 2FA verification token.');
+  }
+
+  const { usedRecoveryCode } = await verifyAdminLoginOtp(payload.adminId, code);
+
+  const token = jwt.sign(
+    {
+      type: 'admin_access',
+      adminId: String(payload.adminId),
+      email: payload.email,
+      role: payload.role || 'Super admin',
+    },
     env.JWT_ACCESS_SECRET,
     { expiresIn: '24h' },
   );
 
   res.status(200).json({
     success: true,
-    data: { token, admin: { email: cleanEmail, role: adminRole } },
+    data: {
+      token,
+      usedRecoveryCode,
+      admin: {
+        email: payload.email,
+        role: payload.role || 'Super admin',
+        twoFactorEnabled: true,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+async function resolveCurrentAdminDoc(reqAdmin) {
+  const query = reqAdmin?.id
+    ? { _id: reqAdmin.id, role: 'admin' }
+    : { email: String(reqAdmin?.email || '').toLowerCase(), role: 'admin' };
+  const admin = await User.findOne(query).select('+password +passwordHash +twoFactorRecoveryCodes');
+  if (!admin) {
+    throw new ApiError(404, 'ADMIN_NOT_FOUND', 'Admin account not found');
+  }
+  return admin;
+}
+
+const getAdmin2FAStatus = asyncHandler(async (req, res) => {
+  const admin = await resolveCurrentAdminDoc(req.admin);
+  res.status(200).json({
+    success: true,
+    data: {
+      twoFactorEnabled: Boolean(admin.twoFactorEnabled),
+      twoFactorVerifiedAt: admin.twoFactorVerifiedAt ? admin.twoFactorVerifiedAt.toISOString() : null,
+      recoveryCodesRemaining: Array.isArray(admin.twoFactorRecoveryCodes)
+        ? admin.twoFactorRecoveryCodes.length
+        : 0,
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const setupAdmin2FAHandler = asyncHandler(async (req, res) => {
+  const admin = await resolveCurrentAdminDoc(req.admin);
+  const result = await setupAdmin2FA(admin._id);
+  res.status(200).json({
+    success: true,
+    data: result,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const verifyAdmin2FASetupHandler = asyncHandler(async (req, res) => {
+  const { code } = req.body || {};
+  const admin = await resolveCurrentAdminDoc(req.admin);
+  const result = await verifyAndEnableAdmin2FA(admin._id, code);
+  res.status(200).json({
+    success: true,
+    data: result,
+    message: 'Two-factor authentication enabled successfully',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const disableAdmin2FAHandler = asyncHandler(async (req, res) => {
+  const { password, code } = req.body || {};
+  if (!password || !code) {
+    throw new ApiError(400, 'BAD_REQUEST', 'Current password and authenticator code are required');
+  }
+  const admin = await resolveCurrentAdminDoc(req.admin);
+  await resolveAndVerifyAdmin(admin.email, password);
+  const result = await disableAdmin2FA(admin._id, code);
+  res.status(200).json({
+    success: true,
+    data: result,
+    message: 'Two-factor authentication disabled',
     timestamp: new Date().toISOString(),
   });
 });
@@ -850,6 +1028,11 @@ const updateSettingsConfig = asyncHandler(async (req, res) => {
 
 module.exports = {
   adminLogin,
+  adminVerify2FA,
+  getAdmin2FAStatus,
+  setupAdmin2FAHandler,
+  verifyAdmin2FASetupHandler,
+  disableAdmin2FAHandler,
   getDashboard,
   listUsers,
   createUser,

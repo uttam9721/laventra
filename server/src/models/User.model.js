@@ -18,6 +18,12 @@ const userSchema = new mongoose.Schema(
     resetPasswordExpiresAt: { type: Date, select: false },
     resetPasswordAttempts: { type: Number, default: 0, select: false },
     lastLoginAt: { type: Date },
+    twoFactorEnabled: { type: Boolean, default: false },
+    twoFactorSecret: { type: String, select: false },
+    twoFactorTempSecret: { type: String, select: false },
+    twoFactorVerifiedAt: { type: Date },
+    twoFactorLastStep: { type: Number, select: false },
+    twoFactorRecoveryCodes: { type: [String], default: [], select: false },
     subscriptionTier: {
       type: String,
       trim: true,
