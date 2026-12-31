@@ -43,6 +43,14 @@ export const PUBLIC_SEO_ROUTES = {
     description:
       'Create a stylish dating profile & bio card with 5 A4 templates, real-time preview, photo upload, and instant PDF & PNG download.',
     keywords: 'dating bio card maker, dating profile card, free dating bio template pdf',
+    canonical: `${SITE_URL}/marriage-biodata`,
+    robots: 'index, follow',
+    changefreq: 'weekly',
+    priority: '0.9',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Dating Bio Card', path: '/marriage-biodata' },
+    ],
   },
   '/about-us': {
     title: 'About TheLaventra – Indian Verified Dating Platform',
@@ -168,17 +176,12 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/matrimony': {
-    title: 'Best Matrimonial Website in India – Online Matrimony | TheLaventra',
+    title: 'TheLaventra – Verified Dating Platform in India',
     description:
-      'Connect with compatible brides and grooms on TheLaventra, an Indian matrimonial website built around verified profiles, family values, and privacy.',
-    canonical: `${SITE_URL}/matrimony`,
-    robots: 'index, follow',
-    changefreq: 'weekly',
-    priority: '0.9',
-    breadcrumbs: [
-      { name: 'Home', path: '/' },
-      { name: 'Matrimony', path: '/matrimony' },
-    ],
+      'Connect with verified Indian singles on TheLaventra, a dating platform built around genuine chemistry, privacy, and mutual-match chat.',
+    canonical: `${SITE_URL}/dating`,
+    robots: 'noindex, follow',
+    excludeFromSitemap: true,
   },
   '/free-dating': {
     title: 'Free Dating Website in India – Free Registration | TheLaventra',
@@ -194,29 +197,24 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/online-matrimony': {
-    title: 'Online Matrimony in India – Marriage Partner Search | TheLaventra',
+    title: 'Verified Online Dating in India | TheLaventra',
     description:
-      'Search verified matrimonial profiles online across Hindu, Sikh, Muslim, Christian, and regional Indian communities on TheLaventra.',
-    canonical: `${SITE_URL}/online-matrimony`,
-    robots: 'index, follow',
-    changefreq: 'weekly',
-    priority: '0.8',
-    breadcrumbs: [
-      { name: 'Home', path: '/' },
-      { name: 'Online Matrimony', path: '/online-matrimony' },
-    ],
+      'Meet verified Indian singles online on TheLaventra with OTP & ID verification and zero-spam mutual chat.',
+    canonical: `${SITE_URL}/dating`,
+    robots: 'noindex, follow',
+    excludeFromSitemap: true,
   },
   '/find-life-partner': {
-    title: 'Find Life Partner Online in India | TheLaventra',
+    title: 'Find Your Compatible Match Online in India | TheLaventra',
     description:
-      'Find a compatible life partner online using structured bio-data, education and career filters, and mutual-interest chat on TheLaventra.',
+      'Find a compatible dating partner online using rich personality prompts, lifestyle filters, and mutual-interest chat on TheLaventra.',
     canonical: `${SITE_URL}/find-life-partner`,
     robots: 'index, follow',
     changefreq: 'weekly',
     priority: '0.8',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Find Life Partner', path: '/find-life-partner' },
+      { name: 'Find Your Match', path: '/find-life-partner' },
     ],
   },
   '/serious-relationships': {
@@ -233,9 +231,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/success-stories': {
-    title: 'Success Stories & Meaningful Connections | TheLaventra',
+    title: 'Success Stories & Meaningful Dating Connections | TheLaventra',
     description:
-      'Read how Indian couples and families connect thoughtfully through verified profiles and respectful conversations on TheLaventra.',
+      'Read how Indian singles connect thoughtfully through verified profiles and respectful conversations on TheLaventra.',
     canonical: `${SITE_URL}/success-stories`,
     robots: 'index, follow',
     changefreq: 'weekly',

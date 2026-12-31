@@ -97,7 +97,7 @@ export default function Header({
                 className={`hover:text-pink-600 transition ${currentPage === 'biodata' ? 'text-pink-600 font-semibold' : ''
                   }`}
               >
-                Bio Card
+                {t('navBioCard')}
               </button>
               <button
                 type="button"
@@ -117,13 +117,13 @@ export default function Header({
             aria-label="Primary navigation"
           >
             {[
-              { to: '/about-us', label: 'About' },
-              { to: '/dating', label: 'Dating' },
-              { to: '/marriage-biodata', label: 'Bio Card' },
-              { to: '/membership', label: 'Pricing' },
-              { to: '/safety-guidelines', label: 'Safety' },
-              { to: '/faq', label: 'FAQ' },
-              { to: '/blog', label: 'Blog' },
+              { to: '/about-us', label: t('navAbout') },
+              { to: '/dating', label: t('navDating') },
+              { to: '/marriage-biodata', label: t('navBioCard') },
+              { to: '/membership', label: t('navPricing') },
+              { to: '/safety-guidelines', label: t('navSafety') },
+              { to: '/faq', label: t('navFaq') },
+              { to: '/blog', label: t('navBlog') },
             ].map((item) => {
               const active =
                 pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -146,7 +146,7 @@ export default function Header({
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl btn-secondary text-xs font-semibold">
+          <div className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl btn-secondary text-xs font-semibold">
             <Languages className="w-3.5 h-3.5 opacity-75" />
             <select
               aria-label={t('language')}

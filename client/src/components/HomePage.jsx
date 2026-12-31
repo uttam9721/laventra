@@ -423,16 +423,14 @@ export default function HomePage({
                     onClick={() => onToggleLike(activeMobileProfile.id)}
                     aria-label={activeMobileProfile.liked ? 'Unlike profile' : 'Like profile'}
                     title={activeMobileProfile.liked ? 'Liked (Tap to unlike)' : 'Like profile'}
-                    className={`w-15 h-15 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition ${
-                      activeMobileProfile.liked
-                        ? 'bg-[#E11D64] text-white ring-4 ring-pink-300/60'
-                        : 'surface-card border border-pink-400/50 text-[#E11D64]'
-                    }`}
+                    className={`w-15 h-15 rounded-full flex items-center justify-center shadow-lg active:scale-95 transition ${activeMobileProfile.liked
+                      ? 'bg-[#E11D64] text-white ring-4 ring-pink-300/60'
+                      : 'surface-card border border-pink-400/50 text-[#E11D64]'
+                      }`}
                   >
                     <Heart
-                      className={`w-6 h-6 ${
-                        activeMobileProfile.liked ? 'fill-white text-white' : 'text-[#E11D64]'
-                      }`}
+                      className={`w-6 h-6 ${activeMobileProfile.liked ? 'fill-white text-white' : 'text-[#E11D64]'
+                        }`}
                     />
                   </button>
                   <button
@@ -869,13 +867,13 @@ export default function HomePage({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold leading-[1.08] tracking-tight">
-              Find someone who feels like home
+              {t('heroNewTitle')}
             </h1>
             <p
               className="text-sm sm:text-base max-w-md leading-relaxed"
               style={{ color: 'var(--text-muted)' }}
             >
-              Meaningful matches based on values, interests and what you want next.
+              {t('heroNewSubtitle')}
             </p>
             <div className="pt-1 flex flex-wrap items-center gap-3">
               <button
@@ -885,14 +883,14 @@ export default function HomePage({
                 }
                 className="px-7 py-3.5 rounded-full bg-[#B5145B] hover:bg-[#9D174D] text-white font-bold text-sm shadow-md transition"
               >
-                {isAuthenticated ? t('profile') : 'Create free profile'}
+                {isAuthenticated ? t('profile') : t('createFreeProfile')}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('biodata')}
                 className="px-6 py-3.5 rounded-full btn-secondary font-bold text-sm shadow-xs transition"
               >
-                Create Dating Bio Card
+                {t('createBioCard')}
               </button>
             </div>
           </div>
@@ -1076,14 +1074,13 @@ export default function HomePage({
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <h3 className="font-serif-brand text-xl font-bold">
-                100% OTP & ID Verified
+                {t('feat1Title')}
               </h3>
               <p
                 className="text-sm leading-relaxed"
                 style={{ color: 'var(--text-muted)' }}
               >
-                Every profile is phone-verified with authentic education,
-                career, and family details.
+                {t('feat1Desc')}
               </p>
             </div>
 
@@ -1098,14 +1095,13 @@ export default function HomePage({
                 <Users className="w-5 h-5" />
               </div>
               <h3 className="font-serif-brand text-xl font-bold">
-                Family-First Bio-Data
+                {t('feat2Title')}
               </h3>
               <p
                 className="text-sm leading-relaxed"
                 style={{ color: 'var(--text-muted)' }}
               >
-                Clear family background, siblings, mother tongue, and lifestyle
-                details on every profile page.
+                {t('feat2Desc')}
               </p>
             </div>
 
@@ -1120,14 +1116,13 @@ export default function HomePage({
                 <Lock className="w-5 h-5" />
               </div>
               <h3 className="font-serif-brand text-xl font-bold">
-                Zero-Spam Privacy
+                {t('feat3Title')}
               </h3>
               <p
                 className="text-sm leading-relaxed"
                 style={{ color: 'var(--text-muted)' }}
               >
-                Phone numbers stay hidden until mutual interest. Only mutual
-                matches can chat.
+                {t('feat3Desc')}
               </p>
             </div>
           </div>
@@ -1153,18 +1148,18 @@ export default function HomePage({
             {[
               {
                 step: '1',
-                title: 'Create Verified Profile',
-                desc: 'Sign up with mobile OTP and add your career, family, and partner preferences.',
+                title: t('step1Title'),
+                desc: t('step1Desc'),
               },
               {
                 step: '2',
-                title: 'Explore & Like Profiles',
-                desc: 'Open any profile card to view their complete bio-data page and compatibility score.',
+                title: t('step2Title'),
+                desc: t('step2Desc'),
               },
               {
                 step: '3',
-                title: 'Connect & Chat Safely',
-                desc: 'When both families accept interest, start a private conversation in Laventra Chat.',
+                title: t('step3Title'),
+                desc: t('step3Desc'),
               },
             ].map((item) => (
               <div
@@ -1531,10 +1526,10 @@ export default function HomePage({
 
             <div className="space-y-3 max-w-md pt-1">
               {[
-                { key: 'discover', num: '1', label: 'Discover', desc: 'Verified matches picked for you' },
-                { key: 'biodata', num: '2', label: 'Bio-Data', desc: 'Full profile with family details' },
-                { key: 'chat', num: '3', label: 'Chat', desc: 'Respectful, secure conversations' },
-                { key: 'privacy', num: '4', label: 'Theme & Privacy', desc: 'You decide who sees what' },
+                { key: 'discover', num: '1', label: t('tourTab1'), desc: t('tourTab1Desc') },
+                { key: 'biodata', num: '2', label: t('tourTab2'), desc: t('tourTab2Desc') },
+                { key: 'chat', num: '3', label: t('tourTab3'), desc: t('tourTab3Desc') },
+                { key: 'privacy', num: '4', label: t('tourTab4'), desc: t('tourTab4Desc') },
               ].map((tab) => {
                 const active = activeShowcase === tab.key;
                 return (
@@ -1542,11 +1537,10 @@ export default function HomePage({
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveShowcase(tab.key)}
-                    className={`w-full text-left flex items-center gap-3.5 px-4 py-3 rounded-2xl border transition ${
-                      active
-                        ? 'bg-[#8B154A] border-[#8B154A] text-white shadow-lg'
-                        : 'surface-card hover:border-pink-500/40'
-                    }`}
+                    className={`w-full text-left flex items-center gap-3.5 px-4 py-3 rounded-2xl border transition ${active
+                      ? 'bg-[#8B154A] border-[#8B154A] text-white shadow-lg'
+                      : 'surface-card hover:border-pink-500/40'
+                      }`}
                   >
                     <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center shrink-0">
                       {tab.num}
@@ -2314,11 +2308,10 @@ export default function HomePage({
 
           <div className="relative z-10 space-y-4 max-w-xl w-full">
             <h2 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-[1.12]">
-              Carry Your Dating Journey{' '}
-              <span className="text-amber-400 block sm:inline">Anywhere</span>
+              {t('ctaTitle')}
             </h2>
             <p className="text-sm sm:text-base text-pink-100/90 max-w-md">
-              Get instant match alerts and chat securely on the thelaventra Android app.
+              {t('ctaDesc')}
             </p>
             <form
               onSubmit={handleAppLinkSubmit}
@@ -2458,7 +2451,7 @@ export default function HomePage({
                 </span>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Modern Indian dating built for real chemistry, OTP &amp; ID-verified profiles, and zero-spam privacy.
+                {t('footerTagline')}
               </p>
               <div className="flex items-center gap-2.5 pt-1">
                 <a
@@ -2492,7 +2485,7 @@ export default function HomePage({
             </div>
 
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider">Explore</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider">{t('footerExplore')}</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
                 <li><Link to="/about-us" className="hover:text-pink-600">About Us</Link></li>
                 <li><Link to="/faq" className="hover:text-pink-600">FAQ</Link></li>
@@ -2505,7 +2498,7 @@ export default function HomePage({
             </div>
 
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider">Discover</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider">{t('footerDiscover')}</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
                 <li><Link to="/dating-in-bangalore" className="hover:text-pink-600">Bangalore Dating</Link></li>
                 <li><Link to="/dating-in-mumbai" className="hover:text-pink-600">Mumbai Dating</Link></li>
@@ -2521,7 +2514,7 @@ export default function HomePage({
             </div>
 
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider">Trust &amp; Support</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider">{t('footerSupport')}</h3>
               <ul className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
                 <li><Link to="/safety-guidelines" className="hover:text-pink-600">Safety Guidelines</Link></li>
                 <li><Link to="/privacy-policy" className="hover:text-pink-600">Privacy &amp; Safety</Link></li>
@@ -2538,7 +2531,7 @@ export default function HomePage({
             style={{ color: 'var(--text-muted)' }}
           >
             <div>© {new Date().getFullYear()} TheLaventra. All rights reserved.</div>
-            <div>Made with care for genuine connections in India</div>
+            <div>{t('footerMadeWith')}</div>
           </div>
         </div>
       </footer>

@@ -13,6 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import SeoHead from './SeoHead';
+import { useLanguage } from '../context/LanguageContext';
 import {
   BIODATA_GROUPS,
   BIODATA_HEIGHT,
@@ -40,6 +41,7 @@ export default function MarriageBiodataPage({
   onRequireAuth,
   onShowToast,
 }) {
+  const { t } = useLanguage();
   const [data, setData] = useState(
     () => readDraft()?.data || {}
   );
@@ -260,13 +262,13 @@ export default function MarriageBiodataPage({
               <div className="space-y-2">
                 <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  Dating Bio Card Maker
+                  {t('bioCardBadge')}
                 </span>
                 <h1 className="font-serif-brand text-3xl sm:text-5xl font-bold tracking-tight">
-                  Create your dating <span style={{ color: 'var(--brand-primary)' }}>bio card</span>
+                  {t('bioCardHeading')} <span style={{ color: 'var(--brand-primary)' }}>{t('bioCardHeadingAccent')}</span>
                 </h1>
                 <p className="text-sm max-w-xl" style={{ color: 'var(--text-muted)' }}>
-                  Choose from 5 stylish designs to share your vibe, dating prompts, and interests with real-time preview and instant PDF or PNG download.
+                  {t('bioCardSubheading')}
                 </p>
               </div>
               <span className="px-3.5 py-1.5 rounded-full surface-subtle text-xs font-semibold self-start md:self-auto" style={{ color: 'var(--text-muted)' }}>
@@ -336,7 +338,7 @@ export default function MarriageBiodataPage({
                   className="px-3.5 py-2.5 rounded-xl btn-secondary text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Back to Templates</span>
+                  <span>{t('backToTemplates')}</span>
                 </button>
                 <div>
                   <h1 className="font-serif-brand text-xl sm:text-2xl font-bold">
@@ -355,7 +357,7 @@ export default function MarriageBiodataPage({
                   className="px-4 py-2.5 rounded-xl btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Start fresh</span>
+                  <span>{t('startFresh')}</span>
                 </button>
                 <button
                   type="button"
@@ -363,7 +365,7 @@ export default function MarriageBiodataPage({
                   className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold inline-flex items-center gap-2 shadow-sm"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download PDF</span>
+                  <span>{t('downloadPdf')}</span>
                 </button>
               </div>
             </section>
@@ -566,10 +568,10 @@ export default function MarriageBiodataPage({
           <div className="lg:col-span-6 lg:sticky lg:top-20 surface-card rounded-3xl overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-soft)' }}>
               <div>
-                <h2 className="font-serif-brand text-lg font-bold">Live preview</h2>
+                <h2 className="font-serif-brand text-lg font-bold">{t('livePreview')}</h2>
                 <p className="text-xs flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                  Updates in real time as you type
+                  {t('livePreviewSub')}
                 </p>
               </div>
               <span className="px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>

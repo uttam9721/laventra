@@ -1,0 +1,19 @@
+# TheLaventra
+
+> TheLaventra is an Indian verified dating platform focused on authentic profiles, mutual-consent chat, and privacy-first connections.
+
+## Public Resources
+- Homepage: https://www.thelaventra.com/
+- Dating in India: https://www.thelaventra.com/dating
+- Free Dating Bio Card Maker: https://biodata.thelaventra.com/
+- About Us: https://www.thelaventra.com/about-us
+- Safety Guidelines: https://www.thelaventra.com/safety-guidelines
+- Membership Plans: https://www.thelaventra.com/membership
+- FAQ: https://www.thelaventra.com/faq
+- Dating Blog: https://www.thelaventra.com/blog
+
+## Key Facts
+- Verification: Mobile OTP signup with optional government ID and live selfie review.
+- Messaging: Zero-spam mutual-match chat; direct messages open only after both members match.
+- Privacy: Phone numbers and email addresses are never exposed on public search or profile cards.
+- Languages: Supports English, Hindi, Hinglish, Punjabi, Odia, Kannada, Telugu, and Tamil.
