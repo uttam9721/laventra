@@ -3,238 +3,500 @@ import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { usePlansQuery } from '../hooks/useLaventraData';
 
+const EFFECTIVE_DATE_TEXT = 'Effective Date: [Insert Effective Date]';
+
+const PRIVACY_SECTIONS = [
+  {
+    id: 'privacy-intro',
+    title: '1. Introduction and Scope',
+    paragraphs: [
+      'This Privacy Policy applies to the TheLaventra dating and matchmaking platform operated by [Company Legal Name] ("Company", "we", "our", or "us"), accessible via our website and our mobile application (collectively, the "Platform").',
+      'This policy explains how we collect, use, store, share, and protect your personal data when you register, create a profile, browse matches, communicate with other users, or purchase a membership on either the website or the mobile application, in accordance with applicable Indian laws including the Digital Personal Data Protection Act, 2023 ("DPDP Act") and the Information Technology Act, 2000.',
+    ],
+  },
+  {
+    id: 'information-we-collect',
+    title: '2. Information We Collect',
+    intro:
+      'We collect only the information reasonably necessary to operate a safe, verified, and functional dating and matchmaking Platform across our website and mobile app:',
+    subsections: [
+      {
+        heading: '2.1 Personal Information',
+        bullets: [
+          'Account registration details such as your full name, mobile phone number, country dial code, email address, and encrypted password.',
+          'Authentication and verification records, including one-time password (OTP) logs and optional government-issued identity verification documents (where submitted, we request masked copies and do not display them to other users).',
+          'Billing and transaction metadata such as selected membership tier, billing cycle, order reference ID, and payment status (card, UPI, and banking credentials are processed directly by third-party PCI-DSS compliant payment gateways and are never stored on our servers).',
+        ],
+      },
+      {
+        heading: '2.2 Profile Information and Photos',
+        bullets: [
+          'Dating and matchmaking attributes you provide: date of birth (used to verify 18+ eligibility and display age), gender, discovery preferences, height, marital status, relationship goals, education, profession, annual income range (optional), languages, hobbies, interests, lifestyle habits (diet, smoking, drinking), and your "About Me" bio.',
+          'Optional sensitive or personal preferences you choose to share, such as religion or community background, which remain optional and subject to your visibility controls.',
+          'Profile photographs and optional live verification selfies uploaded through your device camera or gallery on the website or mobile app.',
+        ],
+      },
+      {
+        heading: '2.3 Location Information',
+        bullets: [
+          'City, state, and country details entered in your profile to power local discovery and distance-based match filtering.',
+          'Approximate location derived from your IP address or city selection. Where you grant explicit permission on your device or browser, location coordinates may be used to support distance range filters.',
+        ],
+      },
+      {
+        heading: '2.4 Device and Technical Information',
+        bullets: [
+          'Device model, operating system, app version, browser type, IP address, time zone, crash diagnostics, and security/access logs.',
+          'Session tokens and essential local storage data required to keep you signed in and maintain your preferences across the website and mobile app.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'how-we-use-info',
+    title: '3. How We Use Your Information',
+    intro: 'With your consent and as permitted under applicable Indian law, we use your information to:',
+    bullets: [
+      'Create, authenticate, and maintain your account across our website and mobile application.',
+      'Verify user identity (via OTP and optional live selfie/ID review) to reduce fake accounts, bots, and spam.',
+      'Display your profile to compatible members, compute compatibility scores, and run search and discovery filters.',
+      'Enable mutual likes, Super Likes, profile boosts, notifications, and private chat between matched users.',
+      'Process subscription upgrades, verify payment orders, prevent duplicate charges, and maintain billing records.',
+      'Enforce our Terms & Conditions, investigate user reports, block abusive accounts, and prevent fraud.',
+      'Send essential service, security, and transactional notifications (promotional messages are sent only where you have opted in).',
+      'Comply with applicable legal, regulatory, and law-enforcement obligations.',
+    ],
+  },
+  {
+    id: 'storage-and-protection',
+    title: '4. How We Store and Protect Your Data',
+    paragraphs: [
+      'Your account, profile, match, and communication records are stored on secured cloud database infrastructure with role-based access controls. On the mobile application, authentication tokens are stored using encrypted device storage where supported by the operating system.',
+      'Passwords and OTP verification codes are cryptographically hashed, and all data in transit between your browser or mobile app and our servers is encrypted using HTTPS/TLS.',
+    ],
+  },
+  {
+    id: 'profile-visibility',
+    title: '5. Profile Visibility and User Privacy',
+    intro: 'You control how your information appears to other users through your Privacy Settings on both the website and mobile app:',
+    bullets: [
+      'Profile Visibility: You can hide or pause your profile from Discover and Search at any time.',
+      'Photo Privacy: You can configure whether your profile photos are visible to all members, mutual matches only, or upon approved photo request.',
+      'Contact & Income Privacy: Your phone number, email address, and optional income details are never exposed publicly in search results or public profile cards unless you explicitly choose to share them.',
+      'Verification Documents: Government ID proofs and verification selfies used for moderation are strictly confidential and never visible to other users.',
+    ],
+  },
+  {
+    id: 'chat-communication',
+    title: '6. Chat and Communication Data',
+    paragraphs: [
+      'Direct chat on the Platform is restricted to mutually matched users. Messages, timestamps, read receipts, and deleted-message indicators are stored to deliver real-time and persistent conversations across your website and mobile app sessions.',
+      'To protect user safety and prevent off-platform scams, automated safeguards may restrict unsolicited sharing of phone numbers or abusive content within chat. We may review reported chat messages when investigating a safety, harassment, or fraud complaint.',
+    ],
+  },
+  {
+    id: 'cookies-tracking',
+    title: '7. Cookies and Tracking Technologies',
+    paragraphs: [
+      'On our website, we use essential cookies and browser storage (such as localStorage and sessionStorage) to keep you authenticated, remember your theme and language preferences, and preserve active search filters or draft cards.',
+      'On our mobile application, equivalent secure local storage mechanisms are used for session continuity and app preferences. Non-essential analytics or tracking tools, if enabled, are used only with your consent and can be managed through your browser or device settings.',
+    ],
+  },
+  {
+    id: 'third-party-sharing',
+    title: '8. Third-Party Services and Data Sharing',
+    paragraphs: [
+      'We do not sell, rent, or trade your personal data to third-party advertisers or data brokers. We share limited data only with trusted service providers strictly required to operate the Platform under confidentiality and data-processing obligations:',
+    ],
+    bullets: [
+      'OTP & Communication Infrastructure: SMS/OTP delivery providers (for mobile verification) and transactional email providers.',
+      'Payment Gateways & App Stores: Cashfree Payments (for website and supported direct checkouts) and Google Play / Apple App Store billing systems (where mobile in-app purchases are processed through the respective app store).',
+      'Cloud & Hosting Providers: Database, media storage, and server hosting infrastructure.',
+      'Legal & Regulatory Authorities: Courts, law enforcement, or government authorities when required by a valid legal order under Indian law.',
+    ],
+  },
+  {
+    id: 'data-retention',
+    title: '9. Data Retention and Deletion',
+    paragraphs: [
+      'We retain your personal data for as long as your account remains active or as necessary to provide the Platform.',
+      'You may permanently delete your account at any time from Settings on the website or mobile app. Upon deletion, your profile is immediately removed from discovery and search, and your personal profile, photos, interests, shortlists, and chat records are erased within [Insert Retention Window, e.g., 30 days], except where limited retention of payment invoices, fraud-prevention logs, or dispute records is required under applicable Indian law.',
+    ],
+  },
+  {
+    id: 'user-rights',
+    title: '10. User Rights and Data Control',
+    intro: 'Under the Digital Personal Data Protection Act, 2023 (DPDP Act) and applicable laws, you have the right to:',
+    bullets: [
+      'Access and obtain a summary of your personal data processed by us and how it is used.',
+      'Correct, complete, or update inaccurate or outdated profile and account details directly from your Profile and Settings.',
+      'Request erasure of your personal data and permanent deletion of your account.',
+      'Withdraw consent for optional data processing or marketing communications (note that withdrawing consent for core account data may require closing your account).',
+      'Nominate another individual to exercise your data rights in the event of death or incapacity, in accordance with the DPDP Act.',
+      'File a complaint with our Grievance Officer, and subsequently approach the Data Protection Board of India if unresolved.',
+    ],
+  },
+  {
+    id: 'childrens-privacy',
+    title: '11. Children’s Privacy (18+ Only)',
+    paragraphs: [
+      'TheLaventra is strictly intended for adults aged 18 years and older. We do not knowingly allow minors under 18 to register, create profiles, or use our website or mobile application.',
+      'If we become aware that an account belongs to someone under 18 years of age, we will immediately suspend and delete the account and remove associated personal data.',
+    ],
+  },
+  {
+    id: 'security-measures',
+    title: '12. Security Measures',
+    paragraphs: [
+      'We implement technical and organizational safeguards including HTTPS encryption in transit, hashed credentials, role-based administrative access, rate limiting, input validation, and audit logging. However, no internet transmission or electronic storage system is 100% secure.',
+      'In the event of a personal data breach affecting your data, we will notify you and the relevant authorities as required under applicable Indian law.',
+    ],
+  },
+  {
+    id: 'privacy-changes',
+    title: '13. Changes to This Privacy Policy',
+    paragraphs: [
+      'We may update this Privacy Policy from time to time to reflect legal, technical, or product changes across our website and mobile app. Updated versions will be posted on this page with a revised Effective Date, and material changes will be communicated via in-app notice or email.',
+    ],
+  },
+  {
+    id: 'privacy-contact',
+    title: '14. Contact Information & Grievance Redressal',
+    paragraphs: [
+      'For privacy inquiries, data rights requests, or grievances under the DPDP Act, 2023 and IT Rules, please contact:',
+      'Company Name: [Company Legal Name]',
+      'Registered Address: [Registered Office Address]',
+      'Grievance Officer: [Grievance Officer Name]',
+      'Email: [Support / Grievance Email Address]',
+      'Support Hours: [Insert Support Days and Hours, IST]',
+    ],
+  },
+];
+
 function buildRefundSections(plans = []) {
-  const paidPlans = plans.filter((p) => (p.monthly ?? 0) > 0);
+  const paidPlans = plans.filter((p) => (p.monthly ?? p.priceMonthlyInr ?? 0) > 0);
   const planSummary = paidPlans.length
     ? paidPlans
-        .map((p) => `${p.name} (₹${p.monthly}/mo)`)
+        .map((p) => `${p.name} (₹${p.monthly ?? p.priceMonthlyInr}/month)`)
         .join(', ')
-    : 'all active paid membership tiers listed on our Membership Plans page';
+    : 'Basic (₹49/month), Gold (₹99/month), and Premium (₹149/month)';
 
   return [
     {
-      id: 'digital-plans',
-      title: '1. Digital Membership Plans',
+      id: 'refund-scope',
+      title: '1. Introduction and Scope',
       paragraphs: [
-        `TheLaventra currently offers ${planSummary}. Paid membership benefits—including direct messaging, Super Likes, and priority profile visibility—are activated immediately upon successful payment.`,
-        'Because digital matchmaking privileges are provisioned instantaneously, completed subscription charges are generally non-refundable once the billing period begins.',
+        'This Refund Policy governs all paid memberships, subscriptions, and digital in-app purchases made on the TheLaventra website and mobile application operated by [Company Legal Name] ("Company", "we", "our", or "us").',
+        'By purchasing a subscription or digital feature on our website or mobile app, you agree to the terms outlined in this Refund Policy alongside our Terms & Conditions.',
       ],
     },
     {
-      id: 'eligible-refunds',
-      title: '2. Duplicate, Failed, or Erroneous Charges',
-      intro: 'You are eligible for a 100% refund in the following verified cases:',
+      id: 'plans-membership',
+      title: '2. Subscription Plans and Premium Membership',
+      paragraphs: [
+        `TheLaventra offers a Free tier (₹0) as well as paid subscription tiers: ${planSummary} (with weekly, monthly, or annual billing options where displayed at checkout).`,
+        'Paid memberships unlock digital privileges—such as Unlimited Likes, Unlimited Rewind, monthly Super Likes, monthly Profile Boosts, Advanced Search Filters, Profile Visitors, Who Likes You, and Priority Visibility—immediately upon payment confirmation.',
+      ],
+    },
+    {
+      id: 'payment-processing',
+      title: '3. Payment Processing (Website vs. Mobile App)',
+      subsections: [
+        {
+          heading: '3.1 Website Subscriptions',
+          bullets: [
+            'Payments made on our website (https://www.thelaventra.com) are processed in Indian Rupees (INR) through our authorized third-party payment gateway partner (Cashfree Payments) via UPI, debit/credit cards, or net banking.',
+          ],
+        },
+        {
+          heading: '3.2 Mobile App Purchases',
+          bullets: [
+            'Where a subscription or digital purchase on the Android or iOS mobile application is billed through Google Play Billing or Apple In-App Purchase, payment processing, billing receipts, and refund rules are also subject to the respective Google Play or Apple App Store terms.',
+            'Where the mobile app uses our direct Cashfree checkout flow, website gateway refund procedures apply.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'refund-eligibility',
+      title: '4. Refund Eligibility',
+      intro: 'Because digital dating features are provisioned instantaneously, refunds are granted only in verified exceptional circumstances, including:',
       bullets: [
-        'Your account or payment method was debited twice for the exact same billing cycle',
-        'A transaction was debited from your bank or UPI account without activating your membership',
-        'A verified technical billing error occurred on our checkout gateway',
-      ],
-      paragraphs: [
-        'Approved refunds are processed back to your original payment method within 5–7 business days.',
+        'Duplicate charges for the exact same subscription order and billing period.',
+        'Debited payments where the transaction failed to activate your membership or digital feature within a reasonable verification window.',
+        'Verified unauthorized transactions reported promptly with supporting documentation.',
+        'Verified technical billing errors caused by our checkout system.',
       ],
     },
     {
-      id: 'cancellation',
-      title: '3. Plan Cancellation',
-      paragraphs: [
-        'You may cancel an active paid membership at any time from your Membership page. Cancelling prevents future renewals and reverts your account status without charging additional cycles.',
+      id: 'non-refundable',
+      title: '5. Non-Refundable Payments',
+      intro: 'Except where required by applicable Indian consumer protection law or explicitly stated in this policy, the following are non-refundable:',
+      bullets: [
+        'Active or partially used subscription periods once paid membership benefits have been provisioned to your account.',
+        'Digital consumables and in-app features (such as Super Likes or Profile Boosts) once credited or used.',
+        'Accounts suspended or terminated due to a violation of our Terms & Conditions (such as harassment, fake profiles, or fraud).',
+        'Change of mind, lack of matches, or failure to cancel a plan before a renewal or expiry date.',
       ],
     },
     {
-      id: 'request-refund',
-      title: '4. How to Request a Refund',
+      id: 'duplicate-transactions',
+      title: '6. Duplicate Transactions',
       paragraphs: [
-        'To report a billing issue or request an eligible refund, email support@thelaventra.com from your registered email address within 7 days of the transaction along with your payment reference ID and registered mobile number.',
-        'Our billing support desk acknowledges refund requests within 24 hours and resolves verified claims within 5–7 business days.',
+        'If your bank account, UPI ID, or card is charged more than once for the same membership order due to a network timeout or gateway retry, the duplicate amount will be refunded in full upon verification of both transaction IDs.',
+      ],
+    },
+    {
+      id: 'failed-transactions',
+      title: '7. Failed Transactions',
+      paragraphs: [
+        'If money is deducted from your bank or UPI account for a failed or dropped transaction and your membership is not activated, the amount is typically reversed automatically by your bank or payment gateway within [Insert Gateway Reversal Window, e.g., 5–7 business days]. If it is not reversed automatically, contact our support team with your order and UTR/transaction reference.',
+      ],
+    },
+    {
+      id: 'unauthorized-payments',
+      title: '8. Unauthorized Payments',
+      paragraphs: [
+        'If you believe a charge on your account or payment method was unauthorized, notify us immediately and also report the transaction to your bank or card issuer. Verified unauthorized payments billed directly via our gateway will be investigated in coordination with our payment partner.',
+      ],
+    },
+    {
+      id: 'subscription-cancellation',
+      title: '9. Subscription Cancellation',
+      subsections: [
+        {
+          heading: '9.1 Website & Direct Checkout Cancellations',
+          bullets: [
+            'You can cancel an active paid membership at any time from the Membership page on our website or app. Cancellation stops future billing cycles; cancelling an active plan does not automatically trigger a refund for the current billing period.',
+          ],
+        },
+        {
+          heading: '9.2 Google Play / Apple App Store Subscriptions',
+          bullets: [
+            'If you subscribed via Google Play or the Apple App Store, you must manage and cancel your subscription directly in your Google Play Account or Apple ID Subscription settings prior to the renewal date.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'auto-renewal',
+      title: '10. Auto-Renewal Policy',
+      paragraphs: [
+        'For memberships purchased via Cashfree one-time checkout on our website, subscriptions run for the selected billing duration (weekly, monthly, or annual) and expire automatically at the end of the term unless you manually renew or upgrade. No silent auto-debit is performed unless explicitly enrolled in a recurring mandate at checkout.',
+        'For subscriptions purchased via Google Play or Apple App Store, auto-renewal is governed by the app store’s recurring billing settings unless cancelled at least 24 hours before the current period ends.',
+      ],
+    },
+    {
+      id: 'refund-request-process',
+      title: '11. Refund Request Process',
+      intro: 'To request an eligible refund for a direct website/gateway transaction:',
+      bullets: [
+        'Send an email to [Support Email Address] from your registered email address within [Insert Claim Window, e.g., 7 days] of the transaction.',
+        'Include your registered mobile number, order ID / transaction reference, payment date, amount, and a brief description (or screenshot) of the billing issue.',
+        'For purchases billed through Google Play or the Apple App Store, please submit your refund request directly through Google Play Help or Apple Report a Problem, as those stores control their billing.',
+      ],
+    },
+    {
+      id: 'refund-processing-time',
+      title: '12. Refund Processing Time',
+      paragraphs: [
+        'We acknowledge refund requests within [Insert Acknowledgement SLA, e.g., 24–48 hours]. Once a refund is approved, it is initiated back to your original payment method (UPI, card, or bank account) and typically reflects within [Insert Refund Timeline, e.g., 5–7 business days], depending on your bank’s settlement cycle.',
+      ],
+    },
+    {
+      id: 'payment-disputes',
+      title: '13. Payment Disputes and Chargebacks',
+      paragraphs: [
+        'We encourage you to contact our billing support desk before initiating a bank chargeback so we can resolve duplicate or failed-charge issues quickly. Unresolved or fraudulent chargebacks may result in temporary suspension of the associated account while the dispute is reviewed with the payment gateway.',
+      ],
+    },
+    {
+      id: 'refund-contact',
+      title: '14. Contact and Support Information',
+      paragraphs: [
+        'Company Name: [Company Legal Name]',
+        'Registered Address: [Registered Office Address]',
+        'Billing & Support Email: [Support Email Address]',
+        'Support Hours: [Insert Support Days and Hours, IST]',
       ],
     },
   ];
 }
 
-const PRIVACY_SECTIONS = [
-  {
-    id: 'who-we-are',
-    title: '1. Who we are',
-    paragraphs: [
-      'TheLaventra (https://www.thelaventra.com) is an Indian dating platform dedicated to meaningful, respectful connections. This policy explains how we collect, use, share, and protect personal data on our website and mobile app.',
-    ],
-  },
-  {
-    id: 'who-can-use',
-    title: '2. Who can use Laventra',
-    paragraphs: [
-      'You must be at least 18 years old to create an account and use TheLaventra. We do not knowingly collect data of anyone under 18 years of age, and we remove such profiles.',
-    ],
-  },
-  {
-    id: 'data-we-collect',
-    title: '3. Data we collect',
-    intro: 'We collect only what is needed to run a safe, verified dating service:',
-    bullets: [
-      'Account: name, mobile number, email, password, OTP records',
-      'Profile: gender, date of birth, height, marital status, city, photos, about me',
-      'Community: religion, community, caste (optional), mother tongue',
-      'Career and family: education, profession, income range (optional), family details, partner preferences',
-      'Sensitive details, only if you choose to give them: health or disability information, horoscope details',
-      'Verification: government ID proof. Aadhaar is optional; if used, we ask for a masked copy and do not store the full number',
-      'Activity: interests sent, matches, chats, reports and blocks',
-      'Device: IP address, device type, app and browser logs, cookies',
-      'Payments: plan, amount and transaction ID. Card and UPI details are handled securely by our PCI-DSS compliant payment partners',
-    ],
-  },
-  {
-    id: 'why-we-use-it',
-    title: '4. Why we use it',
-    intro: 'We ask for your consent before collecting your data, and use it to:',
-    bullets: [
-      'Create and verify your profile',
-      'Suggest matches and show your profile to suitable members',
-      'Enable interests and chat',
-      'Process memberships',
-      'Prevent fraud, fake profiles and harassment',
-      'Send service messages, and offers only if you opt in',
-      'Meet legal obligations',
-    ],
-  },
-  {
-    id: 'who-can-see',
-    title: '5. Who can see your data',
-    paragraphs: [
-      'Registered members can see your profile details according to your privacy settings. Your ID documents are never shown to members. Your phone number and email are shared only when you allow it.',
-      'We share data with service providers (hosting, SMS and OTP, ID verification, payments, support) under contracts that limit its use, and with courts or government agencies when the law requires it. We do not sell your personal data.',
-      'Some providers may process data outside India, only as Indian law permits.',
-    ],
-  },
-  {
-    id: 'retention',
-    title: '6. How long we keep it',
-    paragraphs: [
-      'We keep your data while your account is active. After you delete your account, your profile is hidden immediately and personal data is erased within 30 days, except records required by applicable Indian law. Registration logs and dispute/fraud records are retained only as long as legally mandated or until open cases are resolved.',
-    ],
-  },
-  {
-    id: 'protection',
-    title: '7. How we protect it',
-    paragraphs: [
-      'We use encryption in transit, restricted staff access, access logs and regular security checks. No system is completely secure. If a personal data breach affects you, we will inform you and the authorities as required by law.',
-    ],
-  },
-  {
-    id: 'your-rights',
-    title: '8. Your rights',
-    intro: 'You can, from your settings or by writing to us:',
-    bullets: [
-      'Get a summary of your data and how it is used',
-      'Correct, complete or update it',
-      'Delete your data or account',
-      'Withdraw consent (some features may then stop working)',
-      'Nominate a person to use your rights if you die or become incapable',
-      'Complain to us, and then to the Data Protection Board of India as provided by law',
-    ],
-  },
-  {
-    id: 'stay-safe',
-    title: '9. Stay safe',
-    paragraphs: [
-      'Never send money, OTPs, bank details or private photos to a match. Meet in a public place and tell your family. Verification reduces risk but does not guarantee that every statement in a profile is true, so please check details yourself. Report suspicious profiles immediately.',
-    ],
-  },
-  {
-    id: 'cookies',
-    title: '10. Cookies',
-    paragraphs: [
-      'We use essential cookies to keep you signed in and secure. Analytics or marketing cookies are used only with your consent, and you can change this choice at any time.',
-    ],
-  },
-  {
-    id: 'grievance-officer',
-    title: '11. Grievance Officer',
-    paragraphs: [
-      'Grievance Desk: TheLaventra Trust & Safety Team',
-      'Email: support@thelaventra.com',
-      'Support Hours: Monday to Saturday, 10:00 AM – 6:00 PM IST (India)',
-      'We acknowledge complaints within 24 hours and resolve them within 7 days. Urgent complaints involving morphed images or impersonation are acted on within 2 hours.',
-    ],
-  },
-  {
-    id: 'changes',
-    title: '12. Changes to this policy',
-    paragraphs: [
-      'We will post changes on this page with a new date, and tell you in the app or by email if the change is significant.',
-    ],
-  },
-];
-
 const TERMS_SECTIONS = [
   {
-    id: 'acceptance',
-    title: '1. Acceptance of Terms',
+    id: 'terms-acceptance',
+    title: '1. Introduction and Acceptance of Terms',
     paragraphs: [
-      'By accessing or using Laventra (website or mobile app), you agree to be bound by these Terms & Conditions and our Privacy Policy. If you do not agree, please do not use the service.',
+      'Welcome to TheLaventra, a dating and matchmaking platform operated by [Company Legal Name] ("Company", "we", "our", or "us"). These Terms & Conditions ("Terms") govern your access to and use of our website (https://www.thelaventra.com) and mobile application (collectively, the "Platform").',
+      'By creating an account, accessing, or using the Platform on either the website or mobile app, you agree to be legally bound by these Terms, our Privacy Policy, and our Refund Policy. If you do not agree, you must not use the Platform.',
     ],
   },
   {
-    id: 'eligibility',
-    title: '2. Eligibility & Dating Purpose',
+    id: 'terms-eligibility',
+    title: '2. Eligibility (18+ Only)',
     paragraphs: [
-      'TheLaventra is a verified dating platform meant for adults (18+) genuinely seeking meaningful connections and companionship.',
-      'You must be at least 18 years of age and legally competent to enter into a binding agreement under applicable Indian laws.',
+      'You must be at least 18 years of age and legally competent to enter into a binding contract under the Indian Contract Act, 1872 and other applicable laws to register or use the Platform.',
+      'By using TheLaventra, you represent and warrant that you are 18 years or older, are not prohibited from using the Platform under any law, and have not been previously banned or removed from TheLaventra for safety or policy violations.',
     ],
   },
   {
-    id: 'account-verification',
-    title: '3. Account Registration & Verification',
+    id: 'terms-registration',
+    title: '3. Account Registration and Verification',
     paragraphs: [
-      'You agree to provide accurate, truthful, and up-to-date information during registration, including your name, contact details, age, education, profession, and family details.',
-      'We reserve the right to verify profiles via OTP, government ID, or live selfie checks, and to suspend or remove accounts with false or misleading details.',
+      'You agree to provide accurate, current, and complete information during registration (including your name, date of birth, contact details, and profile information) and to keep your credentials confidential.',
+      'We may require mobile OTP verification, email verification, live selfie capture, or optional government ID verification to help protect platform authenticity. You are responsible for all activity occurring under your account.',
     ],
   },
   {
-    id: 'acceptable-conduct',
-    title: '4. Acceptable Conduct',
-    intro: 'To keep Laventra respectful and family-safe, you agree NOT to:',
+    id: 'terms-profile-responsibilities',
+    title: '4. User Profile Responsibilities',
+    paragraphs: [
+      'Your profile must represent you genuinely. Photos must clearly depict you and must not contain nudity, sexually explicit content, minors, copyrighted stock imagery, or misleading edits.',
+      'Sensitive attributes such as religion, community, or annual income are optional and under your control. You are solely responsible for the accuracy of all details you publish.',
+    ],
+  },
+  {
+    id: 'terms-acceptable-use',
+    title: '5. Acceptable Use Policy',
+    paragraphs: [
+      'You agree to use TheLaventra strictly for lawful, respectful, personal dating and matchmaking purposes. You must treat all members with dignity and respect their personal boundaries, privacy settings, and consent.',
+    ],
+  },
+  {
+    id: 'terms-prohibited',
+    title: '6. Prohibited Activities',
+    intro: 'You are strictly prohibited from engaging in any of the following on the website or mobile app:',
     bullets: [
-      'Harass, stalk, abuse, or send unsolicited inappropriate messages to any member',
-      'Create duplicate, fake, or impersonated profiles',
-      'Use the platform for commercial solicitation, spam, or financial scams',
-      'Share another member’s photos, contact details, or chats without consent',
+      'Commercial solicitation, advertising, escorting, pyramid schemes, or promotional spam.',
+      'Requesting or sending money, loans, gifts, OTPs, bank details, or financial favors from/to any user.',
+      'Automated scraping, crawling, reverse-engineering, bypassing rate limits, or interfering with Platform security.',
+      'Bypassing subscription limits, manipulating client-side requests, or attempting unauthorized access to private user data.',
+      'Sharing or screenshotting another user’s private photos, contact information, or private chat transcripts without explicit consent.',
     ],
   },
   {
-    id: 'safety-blocking',
-    title: '5. Safety, Reporting & Blocking',
+    id: 'terms-fake-profiles',
+    title: '7. Fake Profiles and Impersonation',
     paragraphs: [
-      'You can block any member or report suspicious profiles at any time from their profile or chat screen. Blocked members cannot view your profile or message you.',
-      'Verification reduces risk, but Laventra does not guarantee the accuracy of every member statement. Always exercise caution and involve your family before meeting.',
+      'Creating duplicate accounts, catfishing, using another person’s photographs, or impersonating any individual or entity is strictly prohibited. Accounts found to be deceptive or impersonated will be permanently removed.',
     ],
   },
   {
-    id: 'memberships-billing',
-    title: '6. Membership Plans & Billing',
+    id: 'terms-harassment',
+    title: '8. Harassment, Abuse, and Hate Speech',
     paragraphs: [
-      'Laventra offers Free as well as paid Silver, Gold, and Premium plans (billed weekly, monthly, or annually in INR as displayed at checkout). Only one paid plan can be active at a time.',
-      'You may cancel an active subscription at any time from Membership Settings. Refund eligibility is governed by our Refund Policy.',
+      'We maintain zero tolerance for harassment, stalking, threats, bullying, non-consensual sexual content, caste/religion-based slurs, or hate speech. Violations will result in immediate suspension or permanent termination and may be reported to law enforcement where required.',
     ],
   },
   {
-    id: 'termination',
-    title: '7. Suspension & Account Termination',
+    id: 'terms-ugc',
+    title: '9. User-Generated Content',
     paragraphs: [
-      'We may suspend or permanently terminate accounts that violate these Terms, receive verified safety complaints, or engage in fraudulent activity. You may delete your account at any time from Settings.',
+      'You retain ownership of the photos, bios, prompts, and messages ("User Content") you post on TheLaventra. By posting User Content, you grant us a non-exclusive, worldwide, royalty-free license to host, display, format, and moderate that content solely to operate and improve the Platform.',
+      'We reserve the right to remove any User Content that violates these Terms or applicable Indian law (including the Information Technology Rules).',
     ],
   },
   {
-    id: 'liability',
-    title: '8. Limitation of Liability',
+    id: 'terms-matching-chat',
+    title: '10. Matching and Communication Features',
     paragraphs: [
-      'Laventra provides a matchmaking platform on an "as-is" basis and is not responsible for offline interactions, agreements, or outcomes between members and their families.',
+      'TheLaventra provides discovery feeds, search filters, likes, Super Likes, profile boosts, and real-time chat. Direct chat is available only after a mutual match between two users.',
+      'We do not guarantee any minimum number of matches, responses, or relationship outcomes.',
     ],
   },
   {
-    id: 'governing-law',
-    title: '9. Governing Law & Contact',
+    id: 'terms-premium-features',
+    title: '11. Premium Membership and Paid Features',
     paragraphs: [
-      'These Terms are governed by the laws of India. For questions, complaints, or legal notices, contact support@laventra.com.',
+      'Paid plans (Basic, Gold, and Premium) and features (such as Unlimited Likes, Unlimited Rewind, Super Likes, Profile Boosts, Advanced Search Filters, Profile Visitors, and Who Likes You) are subject to tier-specific limits and usage cycles displayed at the time of purchase.',
+      'Free users are subject to daily Like limits (20 Likes/day) and basic search filters.',
+    ],
+  },
+  {
+    id: 'terms-billing',
+    title: '12. Subscription and Billing Terms',
+    paragraphs: [
+      'All prices on our website are listed in Indian Rupees (INR). Website and direct checkouts are processed via Cashfree Payments; mobile app store purchases (where applicable) are processed via Google Play or Apple App Store.',
+      'Subscriptions remain active for the purchased billing cycle unless cancelled or terminated for a Terms violation. Cancellations and refund requests are governed by our Refund Policy.',
+    ],
+  },
+  {
+    id: 'terms-termination',
+    title: '13. Account Suspension and Termination',
+    paragraphs: [
+      'We reserve the right to restrict, suspend, or permanently terminate your account without prior notice if you violate these Terms, fail verification, or pose a safety risk to our community.',
+      'You may delete your account at any time from Settings on the website or mobile app.',
+    ],
+  },
+  {
+    id: 'terms-reporting-blocking',
+    title: '14. Reporting and Blocking Users',
+    paragraphs: [
+      'You can block or report any user directly from their profile or chat screen. Blocked users cannot view your profile or message you. Our moderation team reviews safety reports and takes appropriate action.',
+    ],
+  },
+  {
+    id: 'terms-safety-guidelines',
+    title: '15. Safety Guidelines for Dating and Meeting in Person',
+    intro: 'Your safety matters. When connecting online and meeting in person:',
+    bullets: [
+      'Keep early conversations inside the Platform and never share financial information, OTPs, or home addresses prematurely.',
+      'Always meet for the first few dates in well-lit public places during daytime or busy hours.',
+      'Inform a trusted friend or family member of your meeting location and arrange your own transportation.',
+      'Remember that identity checks reduce risk but do not guarantee every statement made by a user.',
+    ],
+  },
+  {
+    id: 'terms-ip',
+    title: '16. Intellectual Property Rights',
+    paragraphs: [
+      'All trademarks, brand names ("TheLaventra"), logos, UI designs, software code, and Bio Card templates on the website and mobile app are the intellectual property of [Company Legal Name] or its licensors. You may not copy, modify, distribute, or commercially exploit them without prior written permission.',
+    ],
+  },
+  {
+    id: 'terms-liability',
+    title: '17. Limitation of Liability',
+    paragraphs: [
+      'To the maximum extent permitted by applicable Indian law, [Company Legal Name] shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or for the conduct, statements, or offline actions of any user on or off the Platform.',
+    ],
+  },
+  {
+    id: 'terms-disclaimer',
+    title: '18. Disclaimer',
+    paragraphs: [
+      'The Platform is provided on an "as-is" and "as-available" basis without warranties of any kind, whether express or implied, including uninterrupted availability, error-free operation, or compatibility outcomes.',
+    ],
+  },
+  {
+    id: 'terms-indemnification',
+    title: '19. Indemnification',
+    paragraphs: [
+      'You agree to indemnify and hold harmless [Company Legal Name], its officers, employees, and partners from any claims, losses, liabilities, or legal expenses arising out of your User Content, your violation of these Terms, or your violation of any third-party rights or laws.',
+    ],
+  },
+  {
+    id: 'terms-governing-law',
+    title: '20. Governing Law and Jurisdiction',
+    paragraphs: [
+      'These Terms shall be governed by and construed in accordance with the laws of India. Subject to applicable consumer protection laws, any disputes arising out of or relating to these Terms or the Platform shall be subject to the exclusive jurisdiction of the competent courts at [Jurisdiction City, State, India].',
+    ],
+  },
+  {
+    id: 'terms-changes',
+    title: '21. Changes to Terms',
+    paragraphs: [
+      'We may revise these Terms periodically. Updated Terms will be published on this page with an updated Effective Date. Continued use of the website or mobile application after changes take effect constitutes acceptance of the revised Terms.',
+    ],
+  },
+  {
+    id: 'terms-contact',
+    title: '22. Contact Information',
+    paragraphs: [
+      'Company Name: [Company Legal Name]',
+      'Registration / CIN: [Company Registration / CIN Number]',
+      'Registered Address: [Registered Office Address]',
+      'Support & Legal Email: [Support Email Address]',
     ],
   },
 ];
@@ -282,7 +544,7 @@ function StructuredLegalView({ badge, title, subtitle, updated, sections, onBack
           <div className="text-xs font-bold uppercase tracking-wider pb-1">
             Contents
           </div>
-          <nav className="space-y-1">
+          <nav className="space-y-1 max-h-[65vh] overflow-y-auto pr-1">
             {sections.map((sec) => {
               const active = activeId === sec.id;
               return (
@@ -330,6 +592,20 @@ function StructuredLegalView({ badge, title, subtitle, updated, sections, onBack
                   ))}
                 </ul>
               )}
+              {sec.subsections?.map((sub) => (
+                <div key={sub.heading} className="pt-2 space-y-2">
+                  <h3 className="text-sm sm:text-base font-bold">
+                    {sub.heading}
+                  </h3>
+                  {sub.bullets && (
+                    <ul className="list-disc pl-5 space-y-1.5 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                      {sub.bullets.map((b) => (
+                        <li key={b}>{b}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
             </section>
           ))}
         </div>
@@ -345,10 +621,10 @@ export default function LegalPage({ type = 'privacy' }) {
   if (type === 'privacy') {
     return (
       <StructuredLegalView
-        badge="Trust & Support"
+        badge="Trust & Privacy"
         title="Privacy Policy"
-        subtitle="Your search is personal. Here is what we collect, why, and the control you have."
-        updated="Last updated: December 2026"
+        subtitle="How we collect, use, store, and protect your data across the TheLaventra website and mobile app."
+        updated={EFFECTIVE_DATE_TEXT}
         sections={PRIVACY_SECTIONS}
         onBack={() => navigate(-1)}
       />
@@ -358,10 +634,10 @@ export default function LegalPage({ type = 'privacy' }) {
   if (type === 'terms') {
     return (
       <StructuredLegalView
-        badge="Trust & Support"
+        badge="Legal & Guidelines"
         title="Terms & Conditions"
-        subtitle="Clear guidelines for a respectful, genuine, and family-first experience on TheLaventra."
-        updated="Last updated: December 2026"
+        subtitle="Rules, eligibility, safety standards, and billing terms for using the TheLaventra website and mobile app."
+        updated={EFFECTIVE_DATE_TEXT}
         sections={TERMS_SECTIONS}
         onBack={() => navigate(-1)}
       />
@@ -372,8 +648,8 @@ export default function LegalPage({ type = 'privacy' }) {
     <StructuredLegalView
       badge="Billing & Support"
       title="Refund Policy"
-      subtitle="Transparent billing, cancellation, and duplicate-charge protection for all TheLaventra memberships."
-      updated="Last updated: December 2026"
+      subtitle="Clear refund, cancellation, and payment dispute rules for TheLaventra memberships on website and mobile."
+      updated={EFFECTIVE_DATE_TEXT}
       sections={buildRefundSections(plans)}
       onBack={() => navigate(-1)}
     />
