@@ -70,8 +70,8 @@ export const REGISTRATION_STEPS = [
     title: 'Who are you?',
     sub: '',
     options: [
-      ['👨', 'Groom (Male)', 'Male'],
-      ['👩', 'Bride (Female)', 'Female'],
+      ['👨', 'Man (Male)', 'Male'],
+      ['👩', 'Woman (Female)', 'Female'],
     ],
   },
   {
@@ -80,8 +80,8 @@ export const REGISTRATION_STEPS = [
     title: 'Who are you looking for?',
     sub: 'We will show matches based on your preference.',
     options: [
-      ['👩', 'Bride (Female)', 'Female'],
-      ['👨', 'Groom (Male)', 'Male'],
+      ['👩', 'Woman (Female)', 'Female'],
+      ['👨', 'Man (Male)', 'Male'],
     ],
   },
   {

@@ -115,7 +115,7 @@ export function RoyalAboutPage() {
 
       <RoyalArchHero
         title="A match that truly connects"
-        subtitle="India's family-first matrimony platform"
+        subtitle="India's verified dating platform"
       />
 
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-12">
@@ -126,8 +126,8 @@ export function RoyalAboutPage() {
               Our belief
             </h2>
             <p className="text-sm sm:text-[15px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Marriage is not just about two people, it brings together two families.
-              thelaventra is being built to earn the trust of both young people and their parents.
+              Great relationships start with real chemistry, honesty, and mutual respect.
+              thelaventra is built to help verified singles meet with confidence and zero spam.
             </p>
           </div>
           <div className="md:col-span-7">

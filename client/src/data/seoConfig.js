@@ -30,24 +30,24 @@ export function buildFaqSchema(faqs = []) {
 
 export const PUBLIC_SEO_ROUTES = {
   '/': {
-    title: 'TheLaventra – Dating & Matrimonial Platform in India',
+    title: 'TheLaventra – Verified Dating Platform in India',
     description:
-      'Discover meaningful connections and find compatible life partners with TheLaventra. Explore verified dating and family-first matrimonial services across India.',
+      'Discover meaningful connections and meet verified singles near you with TheLaventra. Explore safe, modern dating across India.',
     canonical: `${SITE_URL}/`,
     robots: 'index, follow',
     changefreq: 'daily',
     priority: '1.0',
   },
   '/marriage-biodata': {
-    title: 'Free Marriage Biodata Maker Online | TheLaventra',
+    title: 'Free Dating Bio Card Maker Online | TheLaventra',
     description:
-      'Create a beautiful Indian marriage biodata with 5 elegant A4 templates, real-time preview, photo upload, and instant PDF & PNG download.',
-    keywords: 'marriage biodata maker, free marriage biodata format, indian shaadi biodata pdf',
+      'Create a stylish dating profile & bio card with 5 A4 templates, real-time preview, photo upload, and instant PDF & PNG download.',
+    keywords: 'dating bio card maker, dating profile card, free dating bio template pdf',
   },
   '/about-us': {
-    title: 'About TheLaventra – Indian Dating & Matrimonial Platform',
+    title: 'About TheLaventra – Indian Verified Dating Platform',
     description:
-      'Learn about TheLaventra, our mission to combine modern Indian dating with family-first matrimony, identity verification, and respectful privacy.',
+      'Learn about TheLaventra, our mission to build modern Indian dating around identity verification, genuine chemistry, and respectful privacy.',
     canonical: `${SITE_URL}/about-us`,
     robots: 'index, follow',
     changefreq: 'monthly',
@@ -84,9 +84,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/dating-in-chandigarh': {
-    title: 'Dating App & Matrimonial Website in Chandigarh | TheLaventra',
+    title: 'Verified Dating App in Chandigarh | TheLaventra',
     description:
-      'Connect with verified singles and marriage-minded matches in Chandigarh, Mohali, and Panchkula on TheLaventra with OTP verification and zero-spam chat.',
+      'Connect with verified singles in Chandigarh, Mohali, and Panchkula on TheLaventra with OTP verification and zero-spam chat.',
     canonical: `${SITE_URL}/dating-in-chandigarh`,
     robots: 'index, follow',
     changefreq: 'weekly',
@@ -98,7 +98,7 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/dating-in-bangalore': {
-    title: 'Dating App & Matrimonial Website in Bangalore | TheLaventra',
+    title: 'Verified Dating App in Bangalore | TheLaventra',
     description:
       'Meet verified singles and tech professionals in Bengaluru across Koramangala, Indiranagar, Whitefield, and HSR Layout on TheLaventra.',
     canonical: `${SITE_URL}/dating-in-bangalore`,
@@ -112,9 +112,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/dating-in-mumbai': {
-    title: 'Dating App & Matrimonial Website in Mumbai | TheLaventra',
+    title: 'Verified Dating App in Mumbai | TheLaventra',
     description:
-      'Connect with genuine Mumbai singles and families across Bandra, Powai, Andheri, South Mumbai, and Navi Mumbai with zero-spam mutual chat.',
+      'Connect with genuine Mumbai singles across Bandra, Powai, Andheri, South Mumbai, and Navi Mumbai with zero-spam mutual chat.',
     canonical: `${SITE_URL}/dating-in-mumbai`,
     robots: 'index, follow',
     changefreq: 'weekly',
@@ -126,7 +126,7 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/dating-in-kolkata': {
-    title: 'Dating App & Matrimonial Website in Kolkata | TheLaventra',
+    title: 'Verified Dating App in Kolkata | TheLaventra',
     description:
       'Discover compatible Bengali and pan-Indian singles in Kolkata across Salt Lake, New Town, and South Kolkata with OTP-verified privacy.',
     canonical: `${SITE_URL}/dating-in-kolkata`,
@@ -140,9 +140,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/dating-in-delhi': {
-    title: 'Dating App & Matrimonial Website in Delhi NCR | TheLaventra',
+    title: 'Verified Dating App in Delhi NCR | TheLaventra',
     description:
-      'Find verified singles and serious marriage-minded matches in Delhi across South Delhi, Dwarka, and NCR with privacy-first bio-data.',
+      'Find verified singles in Delhi across South Delhi, Dwarka, and NCR with privacy-first profiles and mutual-match chat.',
     canonical: `${SITE_URL}/dating-in-delhi`,
     robots: 'index, follow',
     changefreq: 'weekly',
@@ -154,7 +154,7 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/dating-in-noida': {
-    title: 'Dating App & Matrimonial Website in Noida | TheLaventra',
+    title: 'Verified Dating App in Noida | TheLaventra',
     description:
       'Connect with verified IT and corporate singles in Noida, Sector 62, Sector 18, and Greater Noida on TheLaventra with mutual-interest messaging.',
     canonical: `${SITE_URL}/dating-in-noida`,
@@ -222,7 +222,7 @@ export const PUBLIC_SEO_ROUTES = {
   '/serious-relationships': {
     title: 'Serious Relationship & Long-Term Dating Website | TheLaventra',
     description:
-      'Built for Indian singles seeking serious, long-term relationships and marriage—with mutual-match messaging and clear intent.',
+      'Built for Indian singles seeking serious, long-term dating and meaningful relationships—with mutual-match messaging and clear intent.',
     canonical: `${SITE_URL}/serious-relationships`,
     robots: 'index, follow',
     changefreq: 'weekly',
@@ -246,7 +246,7 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/safety-guidelines': {
-    title: 'Safe Online Dating & Matrimonial Safety Guidelines | TheLaventra',
+    title: 'Safe Online Dating & Privacy Guidelines | TheLaventra',
     description:
       'Learn how TheLaventra protects member privacy with OTP/ID checks, screenshot guards, mutual-match chat, and practical online safety tips.',
     canonical: `${SITE_URL}/safety-guidelines`,
@@ -274,7 +274,7 @@ export const PUBLIC_SEO_ROUTES = {
   '/login': {
     title: 'Login – Sign In to Your Account | TheLaventra',
     description:
-      'Sign in to your TheLaventra dating and matrimonial account to view matches, interests, and messages.',
+      'Sign in to your TheLaventra dating account to view matches, interests, and messages.',
     canonical: `${SITE_URL}/login`,
     robots: 'index, follow',
     changefreq: 'monthly',
@@ -287,7 +287,7 @@ export const PUBLIC_SEO_ROUTES = {
   '/register': {
     title: 'Register Free – Create Profile | TheLaventra',
     description:
-      'Create a free TheLaventra profile in minutes to connect with verified Indian singles and matrimonial matches.',
+      'Create a free TheLaventra profile in minutes to connect with verified Indian singles near you.',
     canonical: `${SITE_URL}/register`,
     robots: 'index, follow',
     changefreq: 'monthly',
@@ -323,9 +323,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/blog': {
-    title: 'TheLaventra Journal – Dating, Matrimony & Relationship Guides',
+    title: 'TheLaventra Journal – Dating & Relationship Guides',
     description:
-      'Practical guides on finding a life partner online in India, writing a strong matrimonial bio-data, dating safety, and building lasting relationships.',
+      'Practical guides on modern dating in India, building an attractive dating profile, dating safety, and meaningful relationships.',
     canonical: `${SITE_URL}/blog`,
     robots: 'index, follow',
     changefreq: 'weekly',

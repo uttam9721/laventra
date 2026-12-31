@@ -97,7 +97,7 @@ export default function Header({
                 className={`hover:text-pink-600 transition ${currentPage === 'biodata' ? 'text-pink-600 font-semibold' : ''
                   }`}
               >
-                Biodata
+                Bio Card
               </button>
               <button
                 type="button"
@@ -119,8 +119,7 @@ export default function Header({
             {[
               { to: '/about-us', label: 'About' },
               { to: '/dating', label: 'Dating' },
-              { to: '/matrimony', label: 'Matrimony' },
-              { to: '/marriage-biodata', label: 'Biodata' },
+              { to: '/marriage-biodata', label: 'Bio Card' },
               { to: '/membership', label: 'Pricing' },
               { to: '/safety-guidelines', label: 'Safety' },
               { to: '/faq', label: 'FAQ' },

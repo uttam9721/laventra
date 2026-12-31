@@ -222,7 +222,7 @@ export default function MarriageBiodataPage({
       try {
         const blob = buildBiodataPdfBlob(canvas);
         triggerBlobDownload(blob, getBiodataFilename(data.name, 'pdf'));
-        onShowToast?.('Your A4 Marriage Biodata PDF is ready!', 'check-circle-2');
+        onShowToast?.('Your Dating Bio Card PDF is ready!', 'check-circle-2');
       } catch {
         onShowToast?.('Could not export PDF. Please try again.', 'alert-circle');
       }
@@ -232,7 +232,7 @@ export default function MarriageBiodataPage({
     canvas.toBlob((blob) => {
       if (blob) {
         triggerBlobDownload(blob, getBiodataFilename(data.name, 'png'));
-        onShowToast?.('Your A4 Marriage Biodata PNG is ready!', 'check-circle-2');
+        onShowToast?.('Your Dating Bio Card PNG is ready!', 'check-circle-2');
       } else {
         onShowToast?.('Could not export PNG. Please try again.', 'alert-circle');
       }
@@ -246,9 +246,9 @@ export default function MarriageBiodataPage({
       <SeoHead
         pathname="/marriage-biodata"
         override={{
-          title: 'Free Marriage Biodata Maker Online | TheLaventra',
+          title: 'Free Dating Bio Card Maker Online | TheLaventra',
           description:
-            'Create a beautiful Indian marriage biodata in minutes. Choose from 5 elegant A4 templates, customize with live preview, and download in PDF or PNG.',
+            'Create a stylish dating profile & bio card in minutes. Choose from 5 A4 templates, customize your vibe & prompts with live preview, and download in PDF or PNG.',
         }}
       />
 
@@ -260,13 +260,13 @@ export default function MarriageBiodataPage({
               <div className="space-y-2">
                 <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  Marriage Biodata Maker
+                  Dating Bio Card Maker
                 </span>
                 <h1 className="font-serif-brand text-3xl sm:text-5xl font-bold tracking-tight">
-                  Create your marriage <span style={{ color: 'var(--brand-primary)' }}>biodata</span>
+                  Create your dating <span style={{ color: 'var(--brand-primary)' }}>bio card</span>
                 </h1>
                 <p className="text-sm max-w-xl" style={{ color: 'var(--text-muted)' }}>
-                  Choose from 5 print-ready A4 designs to personalize your details with real-time preview and download in high-quality PDF or PNG.
+                  Choose from 5 stylish designs to share your vibe, dating prompts, and interests with real-time preview and instant PDF or PNG download.
                 </p>
               </div>
               <span className="px-3.5 py-1.5 rounded-full surface-subtle text-xs font-semibold self-start md:self-auto" style={{ color: 'var(--text-muted)' }}>
@@ -528,7 +528,7 @@ export default function MarriageBiodataPage({
                     onChange={(e) => setShowPrayer(e.target.checked)}
                     className="accent-pink-600 w-4 h-4"
                   />
-                  <span>Include heading / blessing</span>
+                  <span>Include tagline / vibe</span>
                 </label>
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input

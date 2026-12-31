@@ -444,7 +444,7 @@ export default function App() {
       } else {
         goToPage('register');
         showToast(
-          'Mobile verified! Complete your matrimonial profile.',
+          'Mobile verified! Complete your dating profile.',
           'sparkles'
         );
       }

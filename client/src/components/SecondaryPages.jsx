@@ -1824,7 +1824,7 @@ export function ProfilePage({
           Login Required
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Please sign in via OTP to view and edit your matrimonial profile.
+          Please sign in via OTP to view and edit your dating profile.
         </p>
       </div>
     );
@@ -2365,7 +2365,7 @@ export function ProfilePage({
           </div>
         </div>
       ) : (
-        /* Full Editable Matrimonial Bio-Data Form (Shown only when Edit Profile is clicked) */
+        /* Full Editable Dating Profile Form (Shown only when Edit Profile is clicked) */
         <form onSubmit={handleSubmit} className="space-y-5">
         <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-3">

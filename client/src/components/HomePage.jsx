@@ -892,7 +892,7 @@ export default function HomePage({
                 onClick={() => onNavigate('biodata')}
                 className="px-6 py-3.5 rounded-full btn-secondary font-bold text-sm shadow-xs transition"
               >
-                Create Marriage Biodata
+                Create Dating Bio Card
               </button>
             </div>
           </div>
@@ -1716,7 +1716,7 @@ export default function HomePage({
                       className="px-5 py-3 border-t text-center text-[10px] opacity-70"
                       style={{ borderColor: 'var(--border-soft)' }}
                     >
-                      Full Matrimonial Bio-Data
+                      Full Dating Profile Card
                     </div>
                   </>
                 )}
@@ -2314,7 +2314,7 @@ export default function HomePage({
 
           <div className="relative z-10 space-y-4 max-w-xl w-full">
             <h2 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-[1.12]">
-              Carry Your Rishta Journey{' '}
+              Carry Your Dating Journey{' '}
               <span className="text-amber-400 block sm:inline">Anywhere</span>
             </h2>
             <p className="text-sm sm:text-base text-pink-100/90 max-w-md">
@@ -2458,7 +2458,7 @@ export default function HomePage({
                 </span>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Rishta wahi, jo dil se jude. India&apos;s family-first matrimony platform with 100% OTP &amp; ID-verified profiles and zero-spam privacy.
+                Modern Indian dating built for real chemistry, OTP &amp; ID-verified profiles, and zero-spam privacy.
               </p>
               <div className="flex items-center gap-2.5 pt-1">
                 <a
@@ -2497,10 +2497,10 @@ export default function HomePage({
                 <li><Link to="/about-us" className="hover:text-pink-600">About Us</Link></li>
                 <li><Link to="/faq" className="hover:text-pink-600">FAQ</Link></li>
                 <li><Link to="/dating" className="hover:text-pink-600">Dating in India</Link></li>
-                <li><Link to="/matrimony" className="hover:text-pink-600">Matrimony</Link></li>
+                <li><Link to="/free-dating" className="hover:text-pink-600">Free Dating</Link></li>
                 <li><Link to="/membership" className="hover:text-pink-600">Membership Plans</Link></li>
                 <li><Link to="/success-stories" className="hover:text-pink-600">Success Stories</Link></li>
-                <li><Link to="/blog" className="hover:text-pink-600">Relationship Blog</Link></li>
+                <li><Link to="/blog" className="hover:text-pink-600">Dating Blog</Link></li>
               </ul>
             </div>
 
@@ -2514,9 +2514,9 @@ export default function HomePage({
                 <li><Link to="/dating-in-kolkata" className="hover:text-pink-600">Kolkata Dating</Link></li>
                 <li><Link to="/dating-in-chandigarh" className="hover:text-pink-600">Chandigarh Dating</Link></li>
                 <li><Link to="/free-dating" className="hover:text-pink-600">Free Dating</Link></li>
-                <li><Link to="/online-matrimony" className="hover:text-pink-600">Online Matrimony</Link></li>
-                <li><Link to="/find-life-partner" className="hover:text-pink-600">Find Life Partner</Link></li>
-                <li><Link to="/serious-relationships" className="hover:text-pink-600">Serious Relationships</Link></li>
+                <li><Link to="/serious-relationships" className="hover:text-pink-600">Serious Dating</Link></li>
+                <li><Link to="/find-life-partner" className="hover:text-pink-600">Find Your Match</Link></li>
+                <li><Link to="/dating" className="hover:text-pink-600">Verified Singles</Link></li>
               </ul>
             </div>
 
@@ -2537,8 +2537,8 @@ export default function HomePage({
             className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
             style={{ color: 'var(--text-muted)' }}
           >
-            <div>© {new Date().getFullYear()} Laventra Matrimony. All rights reserved.</div>
-            <div>Made with care for Indian families</div>
+            <div>© {new Date().getFullYear()} TheLaventra. All rights reserved.</div>
+            <div>Made with care for genuine connections in India</div>
           </div>
         </div>
       </footer>

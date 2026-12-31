@@ -1,12 +1,12 @@
 export const BIODATA_WIDTH = 1240;
 export const BIODATA_HEIGHT = 1754;
-export const BIODATA_STORAGE_KEY = 'laventra_biodata_draft_v1';
+export const BIODATA_STORAGE_KEY = 'laventra_dating_card_draft_v1';
 
 export const BIODATA_THEMES = [
   {
     id: 'rajwada',
-    name: 'Traditional',
-    desc: 'Traditional · Cream, gold & maroon',
+    name: 'Classic',
+    desc: 'Classic · Cream, gold & maroon',
     short: 'Cream & maroon',
     bg: '#f8f0df',
     ink: '#3d2925',
@@ -15,9 +15,9 @@ export const BIODATA_THEMES = [
   },
   {
     id: 'gulmohar',
-    name: 'Floral',
-    desc: 'Floral · Pastel pink & botanical',
-    short: 'Pastel floral',
+    name: 'Blush',
+    desc: 'Blush · Pastel pink & botanical',
+    short: 'Pastel blush',
     bg: '#fff5f4',
     ink: '#422e35',
     head: '#a84765',
@@ -25,8 +25,8 @@ export const BIODATA_THEMES = [
   },
   {
     id: 'sapphire',
-    name: 'Modern',
-    desc: 'Modern · Deep teal sidebar',
+    name: 'Teal Studio',
+    desc: 'Teal Studio · Deep teal sidebar',
     short: 'Teal sidebar',
     bg: '#fffefa',
     ink: '#283b3f',
@@ -45,9 +45,9 @@ export const BIODATA_THEMES = [
   },
   {
     id: 'nawab',
-    name: 'Royal',
-    desc: 'Royal · Emerald green & gold',
-    short: 'Royal emerald',
+    name: 'Midnight Gold',
+    desc: 'Midnight Gold · Emerald green & gold',
+    short: 'Emerald & gold',
     bg: '#123c39',
     ink: '#f5efe0',
     head: '#e3c27a',
@@ -56,82 +56,74 @@ export const BIODATA_THEMES = [
 ];
 
 export const BIODATA_SAMPLE = {
-  name: 'Aarav Sharma',
-  prayer: '॥ श्री गणेशाय नमः ॥',
+  name: 'Aarav Mehta',
+  prayer: 'Coffee lover • Travel & Deep Conversations',
   dob: '1998-03-14',
-  time: '06:45',
-  birthplace: 'Jaipur, Rajasthan',
+  city: 'Bengaluru, India',
   height: '5′ 10″',
-  religion: 'Hindu',
-  caste: 'Brahmin',
-  gotra: 'Kashyap',
-  manglik: 'No',
-  diet: 'Vegetarian',
-  status: 'Never married',
-  hobbies: 'Travel, cricket, music',
+  lookingFor: 'Long-term relationship',
+  status: 'Single',
+  zodiac: 'Pisces',
+  languages: 'English, Hindi',
+  hobbies: 'Specialty coffee, indie music, weekend road trips',
   about:
-    'A calm, family-oriented person who values honesty, kindness and meaningful relationships.',
+    'Easygoing, curious, and big on honest communication. Always down for late-night drives or trying a new ramen spot.',
   education: 'B.Tech (Computer Science)',
-  occupation: 'Software Engineer',
-  company: 'Private IT company',
-  income: '₹12 LPA',
-  father: 'Rajesh Sharma',
-  fatherJob: 'Bank Manager',
-  mother: 'Sunita Sharma',
-  motherJob: 'Homemaker',
-  siblings: 'One younger sister',
-  native: 'Jaipur, Rajasthan',
-  phone: '+91 98765 43210',
+  occupation: 'Product Engineer',
+  company: 'Tech Startup',
+  diet: 'Vegetarian',
+  drinking: 'Socially',
+  smoking: 'Never',
+  firstDate: 'Filter coffee walk in Indiranagar followed by live acoustic music',
+  greenFlags: 'Kindness, good listener, emotional maturity, sense of humor',
+  weekend: 'Morning run, brunch with friends, and a good movie',
+  instagram: '@aarav.mehta',
   email: 'aarav@example.com',
-  address: 'Vaishali Nagar, Jaipur, Rajasthan',
+  neighborhood: 'Indiranagar, Bengaluru',
 };
 
 export const BIODATA_GROUPS = [
   {
-    title: 'Personal details',
+    title: 'About & vibe',
     fields: [
-      { key: 'name', label: 'Full name', type: 'text', placeholder: 'e.g. Aarav Sharma', wide: true, max: 64 },
-      { key: 'prayer', label: 'Heading / blessing', type: 'text', placeholder: 'e.g. ॥ श्री गणेशाय नमः ॥', wide: true, max: 70 },
+      { key: 'name', label: 'Full name', type: 'text', placeholder: 'e.g. Aarav Mehta', wide: true, max: 64 },
+      { key: 'prayer', label: 'Tagline / vibe', type: 'text', placeholder: 'e.g. Coffee lover • Travel & Deep Conversations', wide: true, max: 70 },
       { key: 'dob', label: 'Date of birth', type: 'date' },
-      { key: 'time', label: 'Time of birth', type: 'time' },
-      { key: 'birthplace', label: 'Birthplace', type: 'text', placeholder: 'e.g. Jaipur, Rajasthan' },
+      { key: 'city', label: 'Current city', type: 'text', placeholder: 'e.g. Bengaluru, India' },
       { key: 'height', label: 'Height', type: 'text', placeholder: 'e.g. 5′ 10″' },
-      { key: 'religion', label: 'Religion', type: 'text', placeholder: 'e.g. Hindu' },
-      { key: 'caste', label: 'Caste / community', type: 'text', placeholder: 'e.g. Brahmin (Optional)' },
-      { key: 'gotra', label: 'Gotra', type: 'text', placeholder: 'e.g. Kashyap (Optional)' },
-      { key: 'manglik', label: 'Manglik status', type: 'select', placeholder: 'Select manglik status', options: ['', 'Yes', 'No', 'Partial', 'Not applicable'] },
-      { key: 'diet', label: 'Diet', type: 'select', placeholder: 'Select diet', options: ['', 'Vegetarian', 'Non-vegetarian', 'Eggetarian', 'Vegan', 'Jain', 'Other'] },
-      { key: 'status', label: 'Marital status', type: 'select', placeholder: 'Select marital status', options: ['', 'Never married', 'Divorced', 'Widowed', 'Separated', 'Other'] },
-      { key: 'hobbies', label: 'Hobbies & interests', type: 'text', placeholder: 'e.g. Travel, reading, music', wide: true, max: 120 },
-      { key: 'about', label: 'About me', type: 'textarea', placeholder: 'Write a short note about yourself and your values', wide: true, max: 300 },
+      { key: 'lookingFor', label: 'Looking for', type: 'select', placeholder: 'Select dating intent', options: ['', 'Long-term relationship', 'Serious dating', 'Casual dating', 'Friendship first', "Let's see where it goes"] },
+      { key: 'status', label: 'Relationship status', type: 'select', placeholder: 'Select relationship status', options: ['', 'Single', 'Divorced', 'Separated', "It's complicated"] },
+      { key: 'zodiac', label: 'Zodiac sign', type: 'text', placeholder: 'e.g. Pisces (Optional)' },
+      { key: 'languages', label: 'Languages', type: 'text', placeholder: 'e.g. English, Hindi' },
+      { key: 'hobbies', label: 'Interests & hobbies', type: 'text', placeholder: 'e.g. Coffee, music, travel, fitness', wide: true, max: 120 },
+      { key: 'about', label: 'Bio / about me', type: 'textarea', placeholder: 'Share your personality, vibe, and what excites you', wide: true, max: 300 },
     ],
   },
   {
-    title: 'Education & career',
+    title: 'Work & lifestyle',
     fields: [
-      { key: 'education', label: 'Qualification', type: 'text', placeholder: 'e.g. B.Tech / MBA' },
-      { key: 'occupation', label: 'Occupation', type: 'text', placeholder: 'e.g. Software Engineer' },
-      { key: 'company', label: 'Company / business', type: 'text', placeholder: 'e.g. Infosys / Own Business' },
-      { key: 'income', label: 'Annual income', type: 'text', placeholder: 'e.g. ₹12 LPA' },
+      { key: 'education', label: 'Education / degree', type: 'text', placeholder: 'e.g. B.Tech / MBA' },
+      { key: 'occupation', label: 'Profession / role', type: 'text', placeholder: 'e.g. Product Designer' },
+      { key: 'company', label: 'Company / brand', type: 'text', placeholder: 'e.g. Tech Startup / Freelance' },
+      { key: 'diet', label: 'Food preference', type: 'select', placeholder: 'Select food preference', options: ['', 'Vegetarian', 'Non-vegetarian', 'Eggetarian', 'Vegan', 'Foodie (Everything)'] },
+      { key: 'drinking', label: 'Drinking', type: 'select', placeholder: 'Select drinking habit', options: ['', 'Never', 'Socially', 'Occasionally', 'Frequently'] },
+      { key: 'smoking', label: 'Smoking', type: 'select', placeholder: 'Select smoking habit', options: ['', 'Never', 'Occasionally', 'Socially', 'Regularly'] },
     ],
   },
   {
-    title: 'Family details',
+    title: 'Dating prompts',
     fields: [
-      { key: 'father', label: "Father's name", type: 'text', placeholder: 'e.g. Rajesh Sharma' },
-      { key: 'fatherJob', label: "Father's occupation", type: 'text', placeholder: 'e.g. Bank Manager' },
-      { key: 'mother', label: "Mother's name", type: 'text', placeholder: 'e.g. Sunita Sharma' },
-      { key: 'motherJob', label: "Mother's occupation", type: 'text', placeholder: 'e.g. Homemaker' },
-      { key: 'siblings', label: 'Siblings', type: 'text', placeholder: 'e.g. One younger sister' },
-      { key: 'native', label: 'Native place', type: 'text', placeholder: 'e.g. Jaipur, Rajasthan' },
+      { key: 'firstDate', label: 'Ideal first date', type: 'textarea', placeholder: 'e.g. Sunset coffee walk & deep talks', wide: true, max: 160 },
+      { key: 'greenFlags', label: 'Green flags I value', type: 'textarea', placeholder: 'e.g. Honesty, kindness, good humor', wide: true, max: 160 },
+      { key: 'weekend', label: 'My ideal weekend', type: 'text', placeholder: 'e.g. Morning run, brunch & live music', wide: true, max: 140 },
     ],
   },
   {
-    title: 'Contact details',
+    title: 'Social & contact (optional)',
     fields: [
-      { key: 'phone', label: 'Mobile number', type: 'tel', placeholder: 'e.g. +91 98765 43210' },
+      { key: 'instagram', label: 'Instagram / social handle', type: 'text', placeholder: 'e.g. @aarav.mehta' },
       { key: 'email', label: 'Email address', type: 'email', placeholder: 'e.g. name@example.com' },
-      { key: 'address', label: 'Address', type: 'textarea', placeholder: 'e.g. Vaishali Nagar, Jaipur, Rajasthan', wide: true, max: 180 },
+      { key: 'neighborhood', label: 'Neighborhood / area', type: 'text', placeholder: 'e.g. Indiranagar, Bengaluru', wide: true, max: 120 },
     ],
   },
 ];
@@ -232,57 +224,47 @@ function formatDate(v) {
   });
 }
 
-function formatTime(v) {
-  if (!v) return '';
-  const [h, m] = v.split(':').map(Number);
-  if (!Number.isFinite(h)) return v;
-  return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
-}
-
 function buildSections(d) {
   return {
     personal: {
-      title: 'Personal details',
+      title: 'About & vibe',
       rows: [
         ['Date of birth', formatDate(d.dob)],
-        ['Time of birth', formatTime(d.time)],
-        ['Birthplace', d.birthplace],
+        ['City', d.city],
         ['Height', d.height],
-        ['Religion / caste', [d.religion, d.caste].filter(Boolean).join(', ')],
-        ['Gotra', d.gotra],
-        ['Manglik', d.manglik],
-        ['Diet', d.diet],
-        ['Marital status', d.status],
-        ['Hobbies', d.hobbies],
+        ['Looking for', d.lookingFor],
+        ['Status', d.status],
+        ['Zodiac', d.zodiac],
+        ['Languages', d.languages],
+        ['Interests', d.hobbies],
       ],
     },
-    about: { title: 'About me', paragraph: d.about },
+    about: { title: 'Bio', paragraph: d.about },
     career: {
-      title: 'Education & career',
+      title: 'Work & lifestyle',
       rows: [
-        ['Qualification', d.education],
-        ['Occupation', d.occupation],
+        ['Education', d.education],
+        ['Profession', d.occupation],
         ['Company', d.company],
-        ['Annual income', d.income],
+        ['Food', d.diet],
+        ['Drinking', d.drinking],
+        ['Smoking', d.smoking],
       ],
     },
     family: {
-      title: 'Family details',
+      title: 'Dating prompts',
       rows: [
-        ["Father's name", d.father],
-        ["Father's occupation", d.fatherJob],
-        ["Mother's name", d.mother],
-        ["Mother's occupation", d.motherJob],
-        ['Siblings', d.siblings],
-        ['Native place', d.native],
+        ['Ideal first date', d.firstDate],
+        ['Green flags', d.greenFlags],
+        ['Weekend vibe', d.weekend],
       ],
     },
     contact: {
-      title: 'Contact details',
+      title: 'Social & contact',
       rows: [
-        ['Mobile number', d.phone],
+        ['Instagram', d.instagram],
         ['Email', d.email],
-        ['Address', d.address],
+        ['Area', d.neighborhood],
       ],
     },
   };
@@ -533,7 +515,7 @@ export function renderBiodataCanvas(
     }
     drawPrayer(c, d, t, BIODATA_WIDTH / 2, 87, 830, opts.prayer);
     drawNameLine(c, d.name, 100, 152, 730, t, 62);
-    drawText(c, 'M A R R I A G E   B I O D A T A', 102, 232, 19, t.accent, '700');
+    drawText(c, 'D A T I N G   P R O F I L E', 102, 232, 19, t.accent, '700');
     drawPortrait(c, 884, 126, 250, 308, t, img, 'rounded');
     drawBlocks(c, [s.personal], 100, 308, 740, 505, t, { ...style, size: 23, heading: 32, keyW: 242, gap: 12 });
     drawBlocks(c, [s.about, s.career, s.family, s.contact], 100, 836, 1035, 780, t, { ...style, size: 24, heading: 31, keyW: 268, gap: 27, leading: 1.23 });
@@ -554,7 +536,7 @@ export function renderBiodataCanvas(
     drawPrayer(c, d, t, BIODATA_WIDTH / 2, 72, 720, opts.prayer);
     drawPortrait(c, 485, 127, 270, 270, t, img, 'circle');
     const nameH = drawNameLine(c, d.name, BIODATA_WIDTH / 2, 426, 1000, t, 66, 'center');
-    drawText(c, 'M A R R I A G E   B I O D A T A', BIODATA_WIDTH / 2, 432 + nameH, 17, t.accent, '700', SANS, 'center');
+    drawText(c, 'D A T I N G   P R O F I L E', BIODATA_WIDTH / 2, 432 + nameH, 17, t.accent, '700', SANS, 'center');
     drawLine(c, 530, 535, 710, 535, '#b98791', 2);
     drawBlocks(c, [s.personal, s.about], 98, 588, 490, 1034, t, { ...style, size: 25, heading: 34, keyW: 207, gap: 52 });
     drawBlocks(c, [s.career, s.family, s.contact], 654, 588, 490, 1034, t, { ...style, size: 25, heading: 34, keyW: 205, gap: 52 });
@@ -566,7 +548,7 @@ export function renderBiodataCanvas(
     drawPortrait(c, 73, 115, 280, 280, t, img, 'circle');
     const sideTheme = { ...t, head: '#fffbf0', ink: '#edf4f4' };
     const nameH = drawNameLine(c, d.name, 213, 437, 350, sideTheme, 52, 'center');
-    drawText(c, 'MARRIAGE BIODATA', 213, 450 + nameH, 18, '#e2bd79', '600', SANS, 'center');
+    drawText(c, 'DATING PROFILE', 213, 450 + nameH, 18, '#e2bd79', '600', SANS, 'center');
     drawLine(c, 60, 575, 366, 575, '#d1a766', 2);
     let cy = 623;
     if (hasContent(s.contact, opts.hide)) {
@@ -597,14 +579,14 @@ export function renderBiodataCanvas(
     c.fillRect(0, 0, BIODATA_WIDTH, 12);
     drawPrayer(c, d, t, 90, 73, 810, opts.prayer, 'left');
     drawNameLine(c, d.name, 90, 146, 800, t, 70);
-    drawText(c, 'M A R R I A G E   B I O D A T A', 93, 237, 20, '#777e76', '600');
+    drawText(c, 'D A T I N G   P R O F I L E', 93, 237, 20, '#777e76', '600');
     drawPortrait(c, 929, 72, 220, 268, t, img, 'square');
     drawLine(c, 90, 300, 870, 300, '#777e76', 2);
     drawBlocks(c, [s.personal, s.about, s.contact], 90, 390, 502, 1210, t, { ...style, size: 26, heading: 35, keyW: 215, gap: 56 });
     drawLine(c, 625, 390, 625, 1590, '#e0ddd5', 2);
     drawBlocks(c, [s.career, s.family], 676, 390, 475, 1210, t, { ...style, size: 25, heading: 35, keyW: 217, gap: 56 });
     drawLine(c, 90, BIODATA_HEIGHT - 107, 1150, BIODATA_HEIGHT - 107, '#777e76', 1.5);
-    drawText(c, 'PERSONAL PROFILE', 90, BIODATA_HEIGHT - 81, 15, '#777e76', '600');
+    drawText(c, 'DATING BIO CARD', 90, BIODATA_HEIGHT - 81, 15, '#777e76', '600');
   } else if (t.id === 'nawab') {
     c.save();
     c.strokeStyle = t.accent;
@@ -621,7 +603,7 @@ export function renderBiodataCanvas(
     drawPrayer(c, d, t, BIODATA_WIDTH / 2, 104, 700, opts.prayer);
     drawPortrait(c, 492, 166, 256, 320, t, img, 'arch');
     const nameH = drawNameLine(c, d.name, BIODATA_WIDTH / 2, 520, 1050, t, 68, 'center');
-    drawText(c, 'M A R R I A G E   B I O D A T A', BIODATA_WIDTH / 2, 530 + nameH, 19, '#c5a86d', '600', SANS, 'center');
+    drawText(c, 'D A T I N G   P R O F I L E', BIODATA_WIDTH / 2, 530 + nameH, 19, '#c5a86d', '600', SANS, 'center');
     drawLine(c, 455, 640, 785, 640, t.accent, 2);
     drawFloral(c, BIODATA_WIDTH / 2, 640, 13, t.accent, t.bg, 8);
     drawBlocks(c, [s.personal, s.about], 106, 699, 489, 931, t, { ...style, size: 23, heading: 32, keyW: 210, gap: 42 });
@@ -667,9 +649,9 @@ export function buildBiodataPdfBlob(canvas) {
 }
 
 export function getBiodataFilename(name, ext) {
-  const n = (name || 'Marriage')
+  const n = (name || 'Dating-Profile')
     .trim()
     .replace(/[^\p{L}\p{N} _-]/gu, '')
-    .replace(/\s+/g, '-') || 'Marriage';
-  return `${n}-Biodata.${ext}`;
+    .replace(/\s+/g, '-') || 'Dating-Profile';
+  return `${n}-Dating-Card.${ext}`;
 }

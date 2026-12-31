@@ -38,13 +38,13 @@ import {
 const PAGE_DATA = {
   '/about-us': {
     eyebrow: 'About TheLaventra',
-    h1: 'About TheLaventra – Dating & Matrimonial Platform in India',
+    h1: 'About TheLaventra – Verified Dating Platform in India',
     intro:
-      'TheLaventra is built for Indian singles and families who want genuine, respectful connections without spam, fake profiles, or guesswork.',
+      'TheLaventra is built for Indian singles who want genuine, respectful connections without spam, fake profiles, or guesswork.',
     highlights: [
       {
-        title: 'Modern Dating Meets Family Matrimony',
-        body: 'Whether you prefer getting to know someone yourself for a serious relationship or involving family early for matrimony, TheLaventra supports both journeys with dignity.',
+        title: 'Modern Dating Built on Respect',
+        body: 'Whether you are looking for meaningful dates, deep conversations, or a serious long-term relationship, TheLaventra supports your journey with authenticity and dignity.',
       },
       {
         title: 'Privacy & Verification First',
@@ -58,11 +58,11 @@ const PAGE_DATA = {
     faqs: [
       {
         q: 'What is TheLaventra?',
-        a: 'TheLaventra is an Indian dating and matrimonial platform designed for singles and families seeking serious, compatible life partners with strong privacy controls.',
+        a: 'TheLaventra is an Indian verified dating platform designed for singles seeking genuine, compatible connections with strong privacy controls.',
       },
       {
         q: 'Who can join TheLaventra?',
-        a: 'Eligible adults seeking serious relationships or marriage can register for free, complete their bio-data, and connect with compatible profiles.',
+        a: 'Adults (18+) seeking genuine dating and meaningful relationships can register for free, complete their profile, and connect with compatible matches.',
       },
     ],
   },
@@ -70,7 +70,7 @@ const PAGE_DATA = {
     eyebrow: 'Frequently Asked Questions',
     h1: 'TheLaventra FAQ – Verification, Privacy, Chat & Membership',
     intro:
-      'Clear answers on how TheLaventra works for Indian dating and family-first matrimony.',
+      'Clear answers on how TheLaventra works for modern, verified dating in India.',
     highlights: [
       {
         title: 'OTP & Optional ID Verification',
@@ -140,21 +140,21 @@ const PAGE_DATA = {
   },
   '/dating-in-chandigarh': {
     eyebrow: 'Chandigarh & Tricity',
-    h1: 'Dating App & Matrimonial Platform in Chandigarh, Mohali & Panchkula',
+    h1: 'Verified Dating App in Chandigarh, Mohali & Panchkula',
     intro:
-      'Meet genuine singles and marriage-minded matches across Chandigarh Tricity with OTP-verified profiles, structured bio-data, and respectful mutual-match messaging.',
+      'Meet genuine singles across Chandigarh Tricity with OTP-verified profiles, rich dating bios, and respectful mutual-match messaging.',
     highlights: [
       {
         title: 'Discover Chandigarh & Tricity Matches',
-        body: 'Filter profiles across Chandigarh, Mohali, Panchkula, and Punjab by profession, education, mother tongue, and lifestyle preferences.',
+        body: 'Filter profiles across Chandigarh, Mohali, Panchkula, and Punjab by profession, education, languages, and lifestyle preferences.',
       },
       {
         title: 'Verified Profiles & Zero-Spam Chat',
         body: 'Every account uses OTP verification with optional ID and selfie review. Only mutual matches can message each other directly.',
       },
       {
-        title: 'Serious Dating & Family Matrimony',
-        body: 'Whether you are looking for a serious relationship in Chandigarh or a family-approved matrimonial match, your privacy stays protected.',
+        title: 'Meaningful Dating & Real Chemistry',
+        body: 'Whether you are looking for coffee dates or a serious relationship in Chandigarh, your privacy stays protected.',
       },
     ],
     faqs: [
@@ -170,7 +170,7 @@ const PAGE_DATA = {
   },
   '/dating-in-bangalore': {
     eyebrow: 'Bengaluru Singles & Professionals',
-    h1: 'Dating App & Matrimonial Website in Bangalore',
+    h1: 'Verified Dating App & Website in Bangalore',
     intro:
       'Designed for Bengaluru’s tech, startup, and creative professionals across Koramangala, Indiranagar, Whitefield, and HSR Layout seeking meaningful, long-term connections.',
     highlights: [
@@ -200,7 +200,7 @@ const PAGE_DATA = {
   },
   '/dating-in-mumbai': {
     eyebrow: 'Mumbai & MMR',
-    h1: 'Dating App & Matrimonial Platform in Mumbai',
+    h1: 'Verified Dating App & Platform in Mumbai',
     intro:
       'Connect with genuine singles across Bandra, Powai, Andheri, South Mumbai, Thane, and Navi Mumbai who value authenticity, career respect, and long-term compatibility.',
     highlights: [
@@ -213,8 +213,8 @@ const PAGE_DATA = {
         body: 'Your mobile number and email remain hidden; chat unlocks strictly when both sides accept an interest.',
       },
       {
-        title: 'Dating or Family Matrimony',
-        body: 'Move from thoughtful one-on-one conversations to family introductions at a pace that works for you.',
+        title: 'From First Match to Real Dates',
+        body: 'Move from thoughtful one-on-one conversations to real-life coffee or dinner dates at a pace that works for you.',
       },
     ],
     faqs: [
@@ -226,7 +226,7 @@ const PAGE_DATA = {
   },
   '/dating-in-kolkata': {
     eyebrow: 'Kolkata & West Bengal',
-    h1: 'Dating App & Matrimonial Website in Kolkata',
+    h1: 'Verified Dating App & Website in Kolkata',
     intro:
       'Find thoughtful, verified matches across Salt Lake, New Town, Park Street, Ballygunge, and South Kolkata—blending modern compatibility with family warmth.',
     highlights: [
@@ -252,9 +252,9 @@ const PAGE_DATA = {
   },
   '/dating-in-delhi': {
     eyebrow: 'Delhi & NCR',
-    h1: 'Dating App & Matrimonial Platform in Delhi',
+    h1: 'Verified Dating App & Platform in Delhi',
     intro:
-      'Meet verified singles and marriage-minded professionals across South Delhi, Central Delhi, Dwarka, Rohini, and NCR with transparent bio-data and mutual-match chat.',
+      'Meet verified singles and professionals across South Delhi, Central Delhi, Dwarka, Rohini, and NCR with transparent profiles and mutual-match chat.',
     highlights: [
       {
         title: 'Verified Profiles Across Delhi NCR',
@@ -278,9 +278,9 @@ const PAGE_DATA = {
   },
   '/dating-in-noida': {
     eyebrow: 'Noida & Greater Noida',
-    h1: 'Dating App & Matrimonial Website in Noida',
+    h1: 'Verified Dating App & Website in Noida',
     intro:
-      'Built for IT, media, and corporate professionals across Noida Sector 62, Sector 18, Noida Expressway, and Greater Noida seeking genuine relationships and marriage.',
+      'Built for IT, media, and corporate professionals across Noida Sector 62, Sector 18, Noida Expressway, and Greater Noida seeking genuine dating and meaningful relationships.',
     highlights: [
       {
         title: 'Local Noida & NCR Matching',
@@ -420,13 +420,13 @@ const PAGE_DATA = {
   },
   '/serious-relationships': {
     eyebrow: 'Long-Term Commitment',
-    h1: 'Serious Relationship & Marriage-Minded Dating Platform',
+    h1: 'Serious Relationship & Intentional Dating Platform',
     intro:
-      'Designed for Indian singles tired of casual apps—connect with people genuinely looking for committed, long-term relationships.',
+      'Designed for Indian singles tired of superficial swiping—connect with people genuinely looking for committed, meaningful relationships.',
     highlights: [
       {
         title: 'Intentional Community',
-        body: 'Members join with clear relationship and marriage goals, creating a calmer and more respectful experience.',
+        body: 'Members join with clear dating and relationship goals, creating a calmer and more respectful experience.',
       },
       {
         title: 'No Unwanted Messages',
@@ -472,7 +472,7 @@ const PAGE_DATA = {
   },
   '/safety-guidelines': {
     eyebrow: 'Trust & Privacy',
-    h1: 'Online Dating & Matrimonial Safety Guidelines',
+    h1: 'Online Dating & Privacy Safety Guidelines',
     intro:
       'Your safety and privacy come first. Learn about TheLaventra protection features and practical steps for safe online conversations.',
     highlights: [
@@ -536,10 +536,9 @@ const RELATED_LINKS = [
   { to: '/dating-in-kolkata', label: 'Kolkata' },
   { to: '/dating-in-delhi', label: 'Delhi' },
   { to: '/dating-in-noida', label: 'Noida' },
-  { to: '/matrimony', label: 'Matrimony' },
   { to: '/free-dating', label: 'Free Dating' },
-  { to: '/online-matrimony', label: 'Online Matrimony' },
-  { to: '/find-life-partner', label: 'Find Life Partner' },
+  { to: '/marriage-biodata', label: 'Dating Bio Card' },
+  { to: '/find-life-partner', label: 'Find Your Match' },
   { to: '/serious-relationships', label: 'Serious Relationships' },
   { to: '/safety-guidelines', label: 'Safety Guidelines' },
   { to: '/membership', label: 'Membership Plans' },
@@ -827,7 +826,7 @@ export function LegacyBlogIndexPage() {
               <span>TheLaventra Journal</span>
             </div>
             <h1 className="font-serif-brand text-3xl sm:text-5xl font-bold leading-tight">
-              Dating, Matrimony &amp; Relationship Guides for India
+              Dating &amp; Relationship Guides for India
             </h1>
             <p className="text-sm sm:text-base text-pink-100/85 max-w-2xl leading-relaxed">
               Thoughtful, practical articles on finding a compatible life partner online, creating a genuine profile, staying safe, and building lasting relationships.
@@ -1073,7 +1072,7 @@ export function BlogArticlePage() {
         </section>
 
         <section className="space-y-4">
-          <h2 className="font-serif-brand text-2xl font-bold">More Relationship &amp; Matrimony Guides</h2>
+          <h2 className="font-serif-brand text-2xl font-bold">More Dating &amp; Relationship Guides</h2>
           <div className="grid sm:grid-cols-3 gap-4">
             {related.map((item) => (
               <Link

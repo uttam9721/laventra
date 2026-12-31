@@ -56,21 +56,20 @@ const PRIVACY_SECTIONS = [
     id: 'who-we-are',
     title: '1. Who we are',
     paragraphs: [
-      'TheLaventra (https://www.thelaventra.com) is an Indian relationship and matrimonial platform dedicated to meaningful, family-respectful connections. This policy explains how we collect, use, share, and protect personal data on our website and mobile app.',
+      'TheLaventra (https://www.thelaventra.com) is an Indian dating platform dedicated to meaningful, respectful connections. This policy explains how we collect, use, share, and protect personal data on our website and mobile app.',
     ],
   },
   {
     id: 'who-can-use',
     title: '2. Who can use Laventra',
     paragraphs: [
-      'You must be legally eligible to marry under the law that applies to you. In India this currently means at least 18 years for women and 21 years for men. We do not knowingly collect data of anyone below these ages for a matrimonial profile, and we remove such profiles.',
-      'A parent, sibling or relative may create a profile only with the knowledge and consent of the person it describes. That person can ask us to change or delete it at any time.',
+      'You must be at least 18 years old to create an account and use TheLaventra. We do not knowingly collect data of anyone under 18 years of age, and we remove such profiles.',
     ],
   },
   {
     id: 'data-we-collect',
     title: '3. Data we collect',
-    intro: 'We collect only what is needed to run a matrimonial service:',
+    intro: 'We collect only what is needed to run a safe, verified dating service:',
     bullets: [
       'Account: name, mobile number, email, password, OTP records',
       'Profile: gender, date of birth, height, marital status, city, photos, about me',
@@ -176,10 +175,10 @@ const TERMS_SECTIONS = [
   },
   {
     id: 'eligibility',
-    title: '2. Eligibility & Matrimonial Purpose',
+    title: '2. Eligibility & Dating Purpose',
     paragraphs: [
-      'Laventra is strictly a matrimonial platform meant for individuals genuinely seeking marriage. It is not a casual dating platform.',
-      'You must be legally eligible to marry under applicable laws (in India, at least 18 years of age for women and 21 years for men). Profiles created by parents, siblings, or guardians must have the full knowledge and consent of the prospective bride or groom.',
+      'TheLaventra is a verified dating platform meant for adults (18+) genuinely seeking meaningful connections and companionship.',
+      'You must be at least 18 years of age and legally competent to enter into a binding agreement under applicable Indian laws.',
     ],
   },
   {
