@@ -217,6 +217,10 @@ function buildAdvancedProfileQuery({
     });
   }
 
+  if (queryParams.religion && queryParams.religion !== 'All') {
+    mongoFilter.religion = String(queryParams.religion).trim();
+  }
+
   // --- BASIC TIER FILTERS (₹49) ---
   if (rank >= TIER_RANK.basic) {
     const hMin = Number(queryParams.heightMinInches);
@@ -277,9 +281,6 @@ function buildAdvancedProfileQuery({
 
   // --- GOLD TIER FILTERS (₹99) ---
   if (rank >= TIER_RANK.gold) {
-    if (queryParams.religion && queryParams.religion !== 'All') {
-      mongoFilter.religion = String(queryParams.religion).trim();
-    }
     if (queryParams.diet && queryParams.diet !== 'All') {
       mongoFilter.diet = String(queryParams.diet).trim();
     }

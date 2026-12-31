@@ -603,12 +603,15 @@ const getVerifications = asyncHandler(async (req, res) => {
       userId: `LV-${String(p._id).slice(-5).toUpperCase()}`,
       name: p.fullName || 'Member',
       city: p.city || '',
-      photo: (typeof firstPhoto === 'string' ? firstPhoto : firstPhoto?.url) || '',
+      photo: p.liveSelfiePhoto || (typeof firstPhoto === 'string' ? firstPhoto : firstPhoto?.url) || '',
       nameMatch: 'check',
       dobMatch: p.dob ? 'check' : 'review',
-      faceMatch: p.photos?.length ? 'check' : 'review',
+      faceMatch: p.liveSelfiePhoto || p.photos?.length ? 'check' : 'review',
     };
   });
+
+  const reviewedCount = approvedToday + rejectedToday;
+  const avgReviewTime = reviewedCount > 0 ? '< 24h' : '—';
 
   res.status(200).json({
     success: true,
@@ -617,7 +620,7 @@ const getVerifications = asyncHandler(async (req, res) => {
         pending: queue.length,
         approvedToday,
         rejectedToday,
-        avgReviewTime: '2h 10m',
+        avgReviewTime,
       },
       queue,
     },
@@ -918,21 +921,64 @@ const deletePlanConfig = asyncHandler(async (req, res) => {
 });
 
 const saveCouponConfig = asyncHandler(async (req, res) => {
-  const { code, discount, expires, status } = req.body || {};
+  const { code, discount, expires, expiresAt, usageLimit, status } = req.body || {};
   const cleanCode = String(code || '').trim().toUpperCase();
   if (!cleanCode) {
     throw new ApiError(400, 'BAD_REQUEST', 'Coupon code is required');
   }
   const cfg = await getOrCreateConfig();
+  const existing = (cfg.coupons || []).find((c) => String(c.code).toUpperCase() === cleanCode);
+
+  let parsedExpiresAt = null;
+  if (expiresAt) {
+    const rawDate = String(expiresAt).trim();
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+      ? new Date(`${rawDate}T23:59:59.999+05:30`)
+      : new Date(rawDate);
+    if (!Number.isNaN(d.getTime())) {
+      parsedExpiresAt = d;
+    }
+  }
+
+  let formattedExpires = String(expires || '').trim();
+  if (!formattedExpires && parsedExpiresAt) {
+    formattedExpires = parsedExpiresAt.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    });
+  } else if (parsedExpiresAt && /^\d{4}-\d{2}-\d{2}$/.test(String(expiresAt || '').trim())) {
+    formattedExpires = parsedExpiresAt.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    });
+  }
+
+  let parsedLimit = null;
+  if (usageLimit !== undefined && usageLimit !== null && String(usageLimit).trim() !== '') {
+    const num = Number(usageLimit);
+    if (!Number.isFinite(num) || num < 1) {
+      throw new ApiError(400, 'BAD_REQUEST', 'Usage limit must be at least 1');
+    }
+    parsedLimit = Math.floor(num);
+  }
+
   const entry = {
     code: cleanCode,
     discount: String(discount || '10% off').trim(),
-    expires: String(expires || '31 Dec 2026').trim(),
+    expires: formattedExpires || 'No expiry',
+    expiresAt: parsedExpiresAt,
+    usageLimit: parsedLimit,
+    usedCount: existing?.usedCount || 0,
     status: status === 'Inactive' ? 'Inactive' : 'Active',
   };
   const idx = cfg.coupons.findIndex((c) => String(c.code).toUpperCase() === cleanCode);
   if (idx >= 0) cfg.coupons[idx] = entry;
   else cfg.coupons.unshift(entry);
+  cfg.markModified('coupons');
   await cfg.save();
 
   res.status(200).json({

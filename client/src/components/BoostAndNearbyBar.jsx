@@ -53,8 +53,20 @@ export default function BoostAndNearbyBar({
   }, []);
 
   useEffect(() => {
-    loadBoostStatus();
-  }, [loadBoostStatus]);
+    let cancelled = false;
+    boostApi
+      .getStatus()
+      .then((res) => {
+        if (cancelled) return;
+        const data = res?.data || res;
+        setBoostStatus(data);
+        setRemainingSeconds(data?.remainingSeconds || 0);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!boostStatus?.isActive || remainingSeconds <= 0) return undefined;

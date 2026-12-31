@@ -425,29 +425,8 @@ export default function HomePage({
               </button>
             </div>
 
-            {/* Filter Row: All, Near me + Filters button */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {['All', 'Near Me'].map((c) => {
-                  const active = community === c;
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => {
-                        if (c === 'Near Me' && !userCityLower && !userStateLower) {
-                          onShowToast?.('Add your city in Profile to filter Near Me matches', 'info');
-                        }
-                        setCommunity(c);
-                      }}
-                      className={`px-4 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${active ? 'btn-primary' : 'surface-card border'
-                        }`}
-                    >
-                      {c === 'Near Me' ? 'Near me' : c}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Filter Row: Filters button (All/Near me/Community moved into Filters & Nearby bar) */}
+            <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setAdvancedFiltersOpen(true)}
@@ -1154,27 +1133,46 @@ export default function HomePage({
   return (
     <div className="flex-1 flex flex-col">
       {/* NEW CLEAN HERO SECTION */}
-      <section id="top" className="py-12 sm:py-16 lg:py-20">
-        <div className="max-w-[90%] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <section id="top" className="relative overflow-hidden py-12 sm:py-16 lg:py-20">
+        <div
+          aria-hidden="true"
+          className="absolute -top-24 -left-24 w-96 h-96 rounded-full blur-3xl opacity-20 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #E12F77 0%, transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-24 right-0 w-[420px] h-[420px] rounded-full blur-3xl opacity-15 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
+        />
+
+        <div className="relative z-10 max-w-[90%] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full surface-card border border-pink-500/20 text-xs font-semibold shadow-xs">
+              <Sparkles className="w-3.5 h-3.5 text-pink-500" />
+              <span>Verified Indian Dating &amp; Meaningful Connections</span>
+            </div>
+
             <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold leading-[1.08] tracking-tight">
               {t('heroNewTitle')}
             </h1>
+
             <p
-              className="text-sm sm:text-base max-w-md leading-relaxed"
+              className="text-sm sm:text-base max-w-lg leading-relaxed"
               style={{ color: 'var(--text-muted)' }}
             >
               {t('heroNewSubtitle')}
             </p>
+
             <div className="pt-1 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() =>
                   isAuthenticated ? onNavigate('profile') : onNavigate('register')
                 }
-                className="px-7 py-3.5 rounded-full bg-[#B5145B] hover:bg-[#9D174D] text-white font-bold text-sm shadow-md transition"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-[#C2185B] to-[#9D174D] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-pink-600/25 transition"
               >
-                {isAuthenticated ? t('profile') : t('createFreeProfile')}
+                <span>{isAuthenticated ? t('profile') : t('createFreeProfile')}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
@@ -1184,20 +1182,51 @@ export default function HomePage({
                 {t('createBioCard')}
               </button>
             </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                OTP &amp; ID Verified
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MessageCircle className="w-4 h-4 text-pink-500" />
+                Mutual-Match Chat
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="w-4 h-4 text-amber-500" />
+                Private Phone &amp; GPS
+              </span>
+            </div>
           </div>
 
           <div className="lg:col-span-6 flex justify-center lg:justify-end">
-            <div className="w-[300px] sm:w-[400px] lg:w-[450px] aspect-[4/4.25] rounded-[50%] overflow-hidden shadow-xl">
-              <img
-                src={welcomeCoupleImg}
-                alt="Happy Indian couple at sunset on TheLaventra"
-                width="450"
-                height="478"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="w-full h-full object-cover object-center"
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-3 rounded-[50%] bg-gradient-to-tr from-pink-500/25 via-rose-400/10 to-amber-400/25 blur-xl pointer-events-none"
               />
+              <div className="relative w-[300px] sm:w-[400px] lg:w-[450px] aspect-[4/4.25] rounded-[50%] overflow-hidden shadow-2xl ring-2 ring-pink-500/25">
+                <img
+                  src={welcomeCoupleImg}
+                  alt="Happy Indian couple at sunset on TheLaventra"
+                  width="450"
+                  height="478"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+
+              <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl surface-card border border-white/15 shadow-xl absolute top-6 -left-6 backdrop-blur-md">
+                <BadgeCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                <div className="text-xs font-bold">ID &amp; Selfie Verified</div>
+              </div>
+
+              <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl surface-card border border-white/15 shadow-xl absolute bottom-8 -right-4 backdrop-blur-md">
+                <Heart className="w-4 h-4 text-pink-500 fill-current shrink-0" />
+                <div className="text-xs font-bold">Zero-Spam Mutual Chat</div>
+              </div>
             </div>
           </div>
         </div>

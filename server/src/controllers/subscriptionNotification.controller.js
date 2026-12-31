@@ -112,6 +112,16 @@ async function resolveCouponDiscount(code, baseAmountInr) {
   if (coupon.status !== 'Active') {
     throw new ApiError(400, 'COUPON_INACTIVE', 'This coupon is currently inactive');
   }
+  if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() <= Date.now()) {
+    throw new ApiError(400, 'COUPON_EXPIRED', 'This coupon has expired');
+  }
+  if (
+    typeof coupon.usageLimit === 'number' &&
+    coupon.usageLimit > 0 &&
+    Number(coupon.usedCount || 0) >= coupon.usageLimit
+  ) {
+    throw new ApiError(400, 'COUPON_LIMIT_REACHED', 'This coupon has reached its maximum usage limit');
+  }
 
   const discStr = String(coupon.discount || '').trim();
   const pctMatch = discStr.match(/(\d+(?:\.\d+)?)\s*%/);
@@ -193,6 +203,28 @@ const createCashfreeOrder = asyncHandler(async (req, res) => {
     const baseInr = computePlanAmountInr(plan, billing);
     appliedCoupon = await resolveCouponDiscount(couponCode, baseInr);
     amountOverrideInr = appliedCoupon.finalInr;
+
+    const cleanCode = String(couponCode).trim().toUpperCase();
+    const incRes = await AdminConfig.updateOne(
+      {
+        key: { $in: ['default', 'global'] },
+        coupons: {
+          $elemMatch: {
+            code: cleanCode,
+            status: 'Active',
+            $or: [
+              { usageLimit: null },
+              { usageLimit: { $exists: false } },
+              { $expr: { $lt: [{ $ifNull: ['$usedCount', 0] }, '$usageLimit'] } },
+            ],
+          },
+        },
+      },
+      { $inc: { 'coupons.$.usedCount': 1 } },
+    );
+    if (incRes.matchedCount === 0) {
+      throw new ApiError(400, 'COUPON_LIMIT_REACHED', 'This coupon is no longer available');
+    }
   }
 
   const intentData = await cashfreeService.createPaymentIntent({

@@ -21,6 +21,7 @@ export default function PlansPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [couponForm, setCouponForm] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
@@ -130,8 +131,20 @@ export default function PlansPage() {
     setCouponForm({
       code: '',
       discount: '20% off',
-      expires: '31 Dec 2026',
+      expiresAt: '',
+      usageLimit: '',
       status: 'Active',
+    });
+  };
+
+  const openEditCoupon = (c) => {
+    const dateVal = c.expiresAt ? new Date(c.expiresAt).toISOString().slice(0, 10) : '';
+    setCouponForm({
+      code: c.code || '',
+      discount: c.discount || '20% off',
+      expiresAt: dateVal,
+      usageLimit: c.usageLimit ?? '',
+      status: c.status || 'Active',
     });
   };
 
@@ -139,8 +152,14 @@ export default function PlansPage() {
     e.preventDefault();
     if (!couponForm?.code.trim()) return;
     try {
-      const updatedCoupons = await adminApi.saveCoupon(couponForm);
+      const payload = {
+        ...couponForm,
+        usageLimit: couponForm.usageLimit === '' ? null : Number(couponForm.usageLimit),
+        expiresAt: couponForm.expiresAt || null,
+      };
+      const updatedCoupons = await adminApi.saveCoupon(payload);
       setCoupons(updatedCoupons || []);
+      setNowMs(Date.now());
       showToast(`Saved coupon ${couponForm.code.toUpperCase()}`);
       setCouponForm(null);
     } catch (err) {
@@ -286,28 +305,58 @@ export default function PlansPage() {
               <tr className="border-b border-[#eedde4] text-[12px] font-bold text-[#6b5963]">
                 <th className="py-4 px-5">Coupon</th>
                 <th className="py-4 px-5">Discount</th>
-                <th className="py-4 px-5">Expires</th>
+                <th className="py-4 px-5">End Date</th>
+                <th className="py-4 px-5">Usage Limit</th>
                 <th className="py-4 px-5">Status</th>
                 <th className="py-4 px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eedde4] text-[13px]">
-              {coupons.map((c) => (
+              {coupons.map((c) => {
+                const isExpired = c.expiresAt && new Date(c.expiresAt).getTime() <= nowMs;
+                const isLimitReached =
+                  typeof c.usageLimit === 'number' &&
+                  c.usageLimit > 0 &&
+                  (c.usedCount || 0) >= c.usageLimit;
+                return (
                 <tr key={c.code} className="hover:bg-[#fcf8fa] transition">
                   <td className="py-4 px-5 font-semibold text-[#2a0f1e]">{c.code}</td>
                   <td className="py-4 px-5 text-[#2a0f1e]">{c.discount}</td>
-                  <td className="py-4 px-5 text-[#2a0f1e]">{c.expires}</td>
+                  <td className="py-4 px-5 text-[#2a0f1e]">
+                    {c.expiresAt
+                      ? new Date(c.expiresAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : c.expires || 'No expiry'}
+                  </td>
+                  <td className="py-4 px-5 text-[#2a0f1e] font-mono text-[12px]">
+                    {c.usedCount || 0} / {c.usageLimit ? c.usageLimit : '∞'}
+                  </td>
                   <td className="py-4 px-5">
                     <span
                       className={`font-medium ${
-                        c.status === 'Active' ? 'text-[#b51e5e]' : 'text-[#6b5963]'
+                        isExpired || isLimitReached
+                          ? 'text-rose-600'
+                          : c.status === 'Active'
+                            ? 'text-[#b51e5e]'
+                            : 'text-[#6b5963]'
                       }`}
                     >
-                      {c.status}
+                      {isExpired ? 'Expired' : isLimitReached ? 'Limit Reached' : c.status}
                     </span>
                   </td>
                   <td className="py-4 px-5 text-right">
                     <div className="inline-flex items-center justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEditCoupon(c)}
+                        className="text-[12.5px] font-medium text-[#2a0f1e] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleToggleCoupon(c)}
@@ -327,7 +376,8 @@ export default function PlansPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {coupons.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-6 px-5 text-center text-[#6b5963]">
@@ -554,14 +604,29 @@ export default function PlansPage() {
               className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
               required
             />
-            <input
-              type="text"
-              placeholder="Expires (e.g. 31 Dec 2026)"
-              value={couponForm.expires}
-              onChange={(e) => setCouponForm({ ...couponForm, expires: e.target.value })}
-              className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px]"
-              required
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[#6b5963] block">End Date</label>
+                <input
+                  type="date"
+                  value={couponForm.expiresAt || ''}
+                  onChange={(e) => setCouponForm({ ...couponForm, expiresAt: e.target.value })}
+                  className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px] bg-white"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Usage Limit</label>
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="Unlimited"
+                  value={couponForm.usageLimit ?? ''}
+                  onChange={(e) => setCouponForm({ ...couponForm, usageLimit: e.target.value })}
+                  className="w-full h-10 px-3 rounded-[10px] border border-[#eedde4] text-[13px] bg-white"
+                />
+              </div>
+            </div>
             <select
               value={couponForm.status}
               onChange={(e) => setCouponForm({ ...couponForm, status: e.target.value })}

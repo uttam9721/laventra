@@ -4,6 +4,48 @@ import { Crown, Lock, RotateCcw, SlidersHorizontal, Sparkles, X } from 'lucide-r
 
 const TIER_RANK = { free: 0, basic: 1, gold: 2, premium: 3 };
 
+const CITIES_BY_STATE = {
+  'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada', 'Guntur', 'Tirupati', 'Kakinada'],
+  Assam: ['Guwahati', 'Silchar', 'Dibrugarh', 'Jorhat'],
+  Bihar: ['Patna', 'Gaya', 'Muzaffarpur', 'Bhagalpur', 'Darbhanga'],
+  Chandigarh: ['Chandigarh'],
+  Chhattisgarh: ['Raipur', 'Bhilai', 'Bilaspur', 'Korba'],
+  Delhi: ['Delhi', 'New Delhi', 'Dwarka', 'Rohini', 'Saket'],
+  Goa: ['Panaji', 'Margao', 'Vasco da Gama', 'Mapusa'],
+  Gujarat: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Gandhinagar', 'Bhavnagar'],
+  Haryana: ['Gurugram', 'Faridabad', 'Panchkula', 'Panipat', 'Ambala', 'Karnal', 'Hisar', 'Rohtak'],
+  'Himachal Pradesh': ['Shimla', 'Dharamshala', 'Solan', 'Mandi', 'Kullu'],
+  Jharkhand: ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro'],
+  Karnataka: ['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi', 'Belagavi'],
+  Kerala: ['Kochi', 'Thiruvananthapuram', 'Kozhikode', 'Thrissur', 'Kollam'],
+  'Madhya Pradesh': ['Bhopal', 'Indore', 'Gwalior', 'Jabalpur', 'Ujjain'],
+  Maharashtra: ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Thane', 'Aurangabad', 'Navi Mumbai'],
+  Odisha: ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Puri', 'Sambalpur'],
+  Punjab: ['Ludhiana', 'Amritsar', 'Jalandhar', 'Mohali', 'Patiala', 'Bathinda', 'Pathankot'],
+  Rajasthan: ['Jaipur', 'Udaipur', 'Jodhpur', 'Kota', 'Ajmer', 'Bikaner'],
+  'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem'],
+  Telangana: ['Hyderabad', 'Warangal', 'Nizamabad', 'Karimnagar'],
+  'Uttar Pradesh': ['Lucknow', 'Noida', 'Ghaziabad', 'Kanpur', 'Varanasi', 'Agra', 'Prayagraj', 'Meerut', 'Gorakhpur', 'Bareilly', 'Aligarh', 'Mathura'],
+  Uttarakhand: ['Dehradun', 'Haridwar', 'Rishikesh', 'Haldwani', 'Nainital'],
+  'West Bengal': ['Kolkata', 'Howrah', 'Siliguri', 'Durgapur', 'Asansol'],
+};
+
+const STATE_OPTIONS = Object.keys(CITIES_BY_STATE);
+
+const ALL_CITIES = Array.from(new Set(Object.values(CITIES_BY_STATE).flat())).sort();
+
+const COUNTRY_OPTIONS = [
+  'India',
+  'United States',
+  'United Kingdom',
+  'Canada',
+  'Australia',
+  'United Arab Emirates',
+  'Singapore',
+  'Germany',
+  'Other',
+];
+
 function normalizeTier(raw) {
   const t = String(raw || 'free').trim().toLowerCase();
   if (t === 'silver') return 'basic';
@@ -150,21 +192,27 @@ export default function AdvancedFilterModal({
       >
         {/* Header */}
         <div
-          className="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0"
+          className="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0 bg-gradient-to-r from-pink-500/5 via-transparent to-amber-500/5"
           style={{ borderColor: 'var(--border-soft)' }}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-xs"
               style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}
             >
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-serif-brand text-lg font-bold">Advanced Search Filters</h2>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Current plan: <span className="font-bold uppercase">{normalizeTier(userTier)}</span>
-                {typeof totalResults === 'number' ? ` · ${totalResults} matching profiles` : ''}
+              <div className="flex items-center gap-2">
+                <h2 className="font-serif-brand text-lg font-bold">Advanced Search Filters</h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-pink-500/15 text-pink-500 border border-pink-500/20">
+                  {normalizeTier(userTier)}
+                </span>
+              </div>
+              <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                {typeof totalResults === 'number'
+                  ? `${totalResults} matching ${totalResults === 1 ? 'profile' : 'profiles'} based on your criteria`
+                  : 'Refine your discovery preferences'}
               </p>
             </div>
           </div>
@@ -179,13 +227,16 @@ export default function AdvancedFilterModal({
         </div>
 
         {/* Scrollable Filter Sections */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs sm:text-sm">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs sm:text-sm">
           {/* 1. Basic Information */}
-          <section className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              1. Basic Information
-            </h3>
-            <div className="grid sm:grid-cols-2 gap-3.5">
+          <section className="rounded-2xl p-4 sm:p-5 surface-subtle border border-black/5 dark:border-white/10 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                1. Basic Information
+              </h3>
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Core match preferences</span>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-semibold block">Gender</label>
                 <select
@@ -199,6 +250,44 @@ export default function AdvancedFilterModal({
                   <option value="all">Everyone</option>
                 </select>
               </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                  <label className="text-xs font-semibold">Relationship goal</label>
+                  <LockBadge requiredPlan="basic" userRank={rank} onUpgrade={onRequireUpgrade} />
+                </div>
+                <select
+                  value={draft.relationshipGoal}
+                  onChange={(e) => setField('relationshipGoal', e.target.value, 'basic')}
+                  className={`w-full px-3 py-2.5 rounded-xl input-surface text-xs ${rank < 1 ? 'opacity-60' : ''}`}
+                >
+                  <option value="">Any goal</option>
+                  <option value="Long Term Relationship">Long-term relationship</option>
+                  <option value="Short Term Dating">Casual / short-term dating</option>
+                  <option value="Marriage">Marriage-minded</option>
+                  <option value="Friendship">Friendship first</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                  <label className="text-xs font-semibold">Marital status</label>
+                  <LockBadge requiredPlan="basic" userRank={rank} onUpgrade={onRequireUpgrade} />
+                </div>
+                <select
+                  value={draft.maritalStatus}
+                  onChange={(e) => setField('maritalStatus', e.target.value, 'basic')}
+                  className={`w-full px-3 py-2.5 rounded-xl input-surface text-xs ${rank < 1 ? 'opacity-60' : ''}`}
+                >
+                  <option value="">Any</option>
+                  <option value="Never married">Single / Never married</option>
+                  <option value="Divorced">Divorced</option>
+                  <option value="Widowed">Widowed</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 pt-1">
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
@@ -259,78 +348,88 @@ export default function AdvancedFilterModal({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold">Relationship goal</label>
-                  <LockBadge requiredPlan="basic" userRank={rank} onUpgrade={onRequireUpgrade} />
+              <div className="space-y-1.5 sm:col-span-2 pt-1">
+                <label className="text-xs font-semibold block">Community / Religion</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {['', 'Hindu', 'Sikh', 'Muslim', 'Christian', 'Jain', 'Buddhist', 'Other'].map((r) => {
+                    const active = draft.religion === r;
+                    return (
+                      <button
+                        key={r || 'all'}
+                        type="button"
+                        onClick={() => setField('religion', r)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                          active ? 'btn-primary border-transparent shadow-xs' : 'surface-card border-black/5 dark:border-white/10 hover:border-pink-400/40'
+                        }`}
+                      >
+                        {r || 'All'}
+                      </button>
+                    );
+                  })}
                 </div>
-                <select
-                  value={draft.relationshipGoal}
-                  onChange={(e) => setField('relationshipGoal', e.target.value, 'basic')}
-                  className={`w-full px-3 py-2.5 rounded-xl input-surface text-xs ${rank < 1 ? 'opacity-60' : ''}`}
-                >
-                  <option value="">Any goal</option>
-                  <option value="Long Term Relationship">Long-term relationship</option>
-                  <option value="Short Term Dating">Casual / short-term dating</option>
-                  <option value="Marriage">Marriage-minded</option>
-                  <option value="Friendship">Friendship first</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold">Marital status</label>
-                  <LockBadge requiredPlan="basic" userRank={rank} onUpgrade={onRequireUpgrade} />
-                </div>
-                <select
-                  value={draft.maritalStatus}
-                  onChange={(e) => setField('maritalStatus', e.target.value, 'basic')}
-                  className={`w-full px-3 py-2.5 rounded-xl input-surface text-xs ${rank < 1 ? 'opacity-60' : ''}`}
-                >
-                  <option value="">Any</option>
-                  <option value="Never married">Single / Never married</option>
-                  <option value="Divorced">Divorced</option>
-                  <option value="Widowed">Widowed</option>
-                </select>
               </div>
             </div>
           </section>
 
           {/* 2. Location */}
-          <section className="space-y-3 pt-4 border-t" style={{ borderColor: 'var(--border-soft)' }}>
+          <section className="rounded-2xl p-4 sm:p-5 surface-subtle border border-black/5 dark:border-white/10 space-y-3.5">
             <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
               2. Location
             </h3>
             <div className="grid sm:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold block">City</label>
-                <input
-                  type="text"
-                  value={draft.city}
-                  onChange={(e) => setField('city', e.target.value)}
-                  placeholder="e.g. Bengaluru, Delhi"
+                <label className="text-xs font-semibold block">Country</label>
+                <select
+                  value={draft.country}
+                  onChange={(e) => setField('country', e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl input-surface text-xs"
-                />
+                >
+                  {COUNTRY_OPTIONS.map((countryName) => (
+                    <option key={countryName} value={countryName}>
+                      {countryName}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold block">State</label>
-                <input
-                  type="text"
+                <select
                   value={draft.state}
-                  onChange={(e) => setField('state', e.target.value)}
-                  placeholder="e.g. Karnataka, Maharashtra"
+                  onChange={(e) => {
+                    const nextState = e.target.value;
+                    const allowedCities = nextState ? CITIES_BY_STATE[nextState] || [] : ALL_CITIES;
+                    setDraft((prev) => ({
+                      ...prev,
+                      state: nextState,
+                      city: allowedCities.includes(prev.city) ? prev.city : '',
+                    }));
+                  }}
                   className="w-full px-3 py-2.5 rounded-xl input-surface text-xs"
-                />
+                >
+                  <option value="">Any state</option>
+                  {STATE_OPTIONS.map((stateName) => (
+                    <option key={stateName} value={stateName}>
+                      {stateName}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold block">Country</label>
-                <input
-                  type="text"
-                  value={draft.country}
-                  onChange={(e) => setField('country', e.target.value)}
-                  placeholder="India"
+                <label className="text-xs font-semibold block">City</label>
+                <select
+                  value={draft.city}
+                  onChange={(e) => setField('city', e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl input-surface text-xs"
-                />
+                >
+                  <option value="">
+                    {draft.state ? `Any city in ${draft.state}` : 'Any city'}
+                  </option>
+                  {(draft.state ? CITIES_BY_STATE[draft.state] || [] : ALL_CITIES).map((cityName) => (
+                    <option key={cityName} value={cityName}>
+                      {cityName}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="space-y-1">
@@ -482,22 +581,6 @@ export default function AdvancedFilterModal({
                   <option value="No">No</option>
                   <option value="Occasionally">Socially / Occasionally</option>
                   <option value="Yes">Yes</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold">Religion (Opt.)</label>
-                  <LockBadge requiredPlan="gold" userRank={rank} onUpgrade={onRequireUpgrade} />
-                </div>
-                <select
-                  value={draft.religion}
-                  onChange={(e) => setField('religion', e.target.value, 'gold')}
-                  className={`w-full px-3 py-2 rounded-xl input-surface text-xs ${rank < 2 ? 'opacity-60' : ''}`}
-                >
-                  <option value="">Any</option>
-                  {['Hindu', 'Sikh', 'Muslim', 'Christian', 'Jain', 'Buddhist', 'Other'].map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
                 </select>
               </div>
             </div>

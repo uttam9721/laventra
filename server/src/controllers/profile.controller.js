@@ -34,6 +34,9 @@ const getMyProfile = asyncHandler(async (req, res) => {
 
 const upsertMyProfile = asyncHandler(async (req, res) => {
   const patch = { ...req.body, lastActiveAt: new Date() };
+  // Never allow client payload to self-verify
+  delete patch.verificationStatus;
+
   if (patch.dob) {
     patch.age = calculateAgeFromDob(patch.dob);
   }
@@ -48,6 +51,14 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
     const coords = resolveCityCoordinates(patch.city);
     if (coords) {
       patch.location = { type: 'Point', coordinates: coords };
+    }
+  }
+
+  // Automatically place completed profiles or selfie submissions into Admin Verification Queue
+  if (patch.onboardingCompleted === true || patch.liveSelfiePhoto) {
+    const existing = await Profile.findOne({ userId: req.user._id }).select('verificationStatus').lean();
+    if (!existing || ['unverified', 'rejected'].includes(existing.verificationStatus || 'unverified')) {
+      patch.verificationStatus = 'pending';
     }
   }
 

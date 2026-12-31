@@ -229,7 +229,6 @@ export default function App() {
     useInterestsQuery();
   const {
     data: user = null,
-    isLoading: userLoading,
     isError: userError,
   } = useUserQuery();
   const rawTier = String(user?.subscriptionTier || user?.plan || 'free')
@@ -497,8 +496,9 @@ export default function App() {
     [user, goToPage, navigate, showToast]
   );
 
-  const isUserHydrating = isAuthenticated && userLoading && !user && !userError;
+  const isUserHydrating = isAuthenticated && !user && !userError;
   const profileCompleted = isProfileComplete(user);
+  const shouldRedirectToRegister = isAuthenticated && Boolean(user) && !profileCompleted;
   const isAuthScreen =
     currentPage === 'login' ||
     currentPage === 'register' ||
@@ -879,7 +879,7 @@ export default function App() {
           <Route
             path="/"
             element={
-              isAuthenticated && !isUserHydrating && !profileCompleted ? (
+              shouldRedirectToRegister ? (
                 <Navigate to="/register" replace />
               ) : isUserHydrating ? (
                 userHydrationLoader
@@ -1006,7 +1006,7 @@ export default function App() {
                 <Navigate to="/login" replace />
               ) : isUserHydrating ? (
                 userHydrationLoader
-              ) : !profileCompleted ? (
+              ) : shouldRedirectToRegister ? (
                 <Navigate to="/register" replace />
               ) : (
                 <main className="flex-1 min-w-0 w-full px-3 sm:px-8 pt-3 pb-20 lg:py-8">

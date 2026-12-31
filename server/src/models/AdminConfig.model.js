@@ -29,13 +29,13 @@ const adminConfigSchema = new mongoose.Schema(
           code: String,
           discount: String,
           expires: String,
+          expiresAt: { type: Date, default: null },
+          usageLimit: { type: Number, default: null },
+          usedCount: { type: Number, default: 0 },
           status: String,
         },
       ],
-      default: [
-        { code: 'SHAADI20', discount: '20%', expires: '31 Jan', status: 'Active' },
-        { code: 'WELCOME', discount: '₹50', expires: '28 Feb', status: 'Active' },
-      ],
+      default: [],
     },
     contentItems: {
       type: [

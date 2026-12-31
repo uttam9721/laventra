@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X, MapPin } from 'lucide-react';
+import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X, MapPin, Mail, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api';
 import { useRegistrationStepsQuery, useUserQuery } from '../hooks/useLaventraData';
@@ -16,11 +16,8 @@ import {
 } from '../data/registrationSteps';
 
 export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
-  const { loginWithEmail, sendOtp, verifyOtp } = useAuth();
-  const [loginTab, setLoginTab] = useState('password'); // 'password' | 'otp'
+  const { loginWithEmail } = useAuth();
   const [otpPhone, setOtpPhone] = useState('');
-  const [loginOtp, setLoginOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,47 +29,6 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const handleSendLoginOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    setInfo('');
-    const cleanPhone = otpPhone.replace(/\D/g, '').slice(-10);
-    if (!/^\d{10}$/.test(cleanPhone)) {
-      setError('Enter a valid 10-digit registered mobile number');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await sendOtp(cleanPhone, '+91', { intent: 'login' });
-      const demoHint = res?.data?.demoHint;
-      setOtpSent(true);
-      setInfo(
-        demoHint
-          ? `${res?.message || 'OTP sent'} (${demoHint})`
-          : res?.message || 'OTP sent to your mobile number'
-      );
-    } catch (err) {
-      setError(err.message || 'Failed to send OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyLoginOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    const cleanPhone = otpPhone.replace(/\D/g, '').slice(-10);
-    setLoading(true);
-    try {
-      const res = await verifyOtp(cleanPhone, loginOtp.trim(), '+91', { intent: 'login' });
-      onLoginSuccess?.(res);
-    } catch (err) {
-      setError(err.message || 'Invalid OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
@@ -159,61 +115,24 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           <X className="w-5 h-5" />
         </button>
       )}
-      <div className="relative z-10 max-w-md w-full bg-white text-slate-900 rounded-3xl p-7 sm:p-8 space-y-5 shadow-2xl border border-pink-100/80 animate-fade-up">
+      <div className="relative z-10 max-w-md w-full bg-white text-slate-900 rounded-3xl p-7 sm:p-9 space-y-5 shadow-2xl border border-pink-100/80 animate-fade-up">
         <div className="text-center space-y-2">
           <img
             src={laventraLogo}
-            alt="Laventra"
+            alt="TheLaventra"
             className="w-24 h-16 rounded-2xl mx-auto shadow-sm object-contain bg-white p-1.5"
           />
-          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             {forgotMode ? 'Reset Password' : 'Welcome Back'}
           </h1>
           <p className="text-sm text-slate-500">
             {forgotMode === 'request'
-              ? 'Enter your registered mobile number or email to receive a reset OTP'
+              ? 'Enter your registered email or mobile number to receive a reset OTP'
               : forgotMode === 'reset'
                 ? 'Enter the OTP sent to your number and choose a new password'
-                : loginTab === 'otp'
-                  ? 'Sign in quickly with a one-time password on your mobile'
-                  : 'Sign in with your registered email and password'}
+                : 'Sign in with your email and password'}
           </p>
         </div>
-
-        {!forgotMode && (
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
-            <button
-              type="button"
-              onClick={() => {
-                setLoginTab('password');
-                setError('');
-                setInfo('');
-              }}
-              className={`py-2 rounded-lg text-xs font-bold transition ${
-                loginTab === 'password'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Email & Password
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLoginTab('otp');
-                setError('');
-                setInfo('');
-              }}
-              className={`py-2 rounded-lg text-xs font-bold transition ${
-                loginTab === 'otp'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              Mobile OTP
-            </button>
-          </div>
-        )}
 
         {error && (
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 text-xs font-medium">
@@ -227,127 +146,40 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           </div>
         )}
 
-        {!forgotMode && loginTab === 'otp' ? (
-          !otpSent ? (
-            <form onSubmit={handleSendLoginOtp} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                  Registered Mobile Number
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-sm font-semibold">
-                    +91
-                  </span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={otpPhone}
-                    onChange={(e) => setOtpPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="9876543210"
-                    className={lightInputClass}
-                    required
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
-              >
-                {loading ? 'Sending OTP...' : 'Send Login OTP'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyLoginOtp} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                  Enter OTP sent to +91 {otpPhone}
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={loginOtp}
-                  onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="1234"
-                  className={`${lightInputClass} tracking-widest text-center font-bold`}
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading || loginOtp.length < 4}
-                className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
-              >
-                {loading ? 'Verifying...' : 'Verify & Sign In'}
-              </button>
-              <div className="flex items-center justify-between text-xs pt-1">
-                <button
-                  type="button"
-                  onClick={handleSendLoginOtp}
-                  disabled={loading}
-                  className="font-semibold hover:underline"
-                  style={{ color: 'var(--brand-primary)' }}
-                >
-                  Resend OTP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpSent(false);
-                    setLoginOtp('');
-                    setError('');
-                    setInfo('');
-                  }}
-                  className="font-semibold text-slate-500 hover:text-slate-800"
-                >
-                  Change number
-                </button>
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('');
-                    setInfo('');
-                    setResetIdentifier(otpPhone || identifier);
-                    setForgotMode('request');
-                  }}
-                  className="text-xs font-semibold hover:underline"
-                  style={{ color: 'var(--brand-primary)' }}
-                >
-                  Forgot password?
-                </button>
-              </div>
-            </form>
-          )
-        ) : !forgotMode ? (
-          <form onSubmit={handlePasswordLogin} className="space-y-4">
+        {!forgotMode ? (
+          <form onSubmit={handlePasswordLogin} autoComplete="off" className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Email Address
               </label>
-              <input
-                type="email"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="you@example.com"
-                className={lightInputClass}
-                required
-              />
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  name="laventra_login_email"
+                  autoComplete="off"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="you@example.com"
+                  className={`${lightInputClass} pl-10`}
+                  required
+                />
+              </div>
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Password
               </label>
               <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="laventra_login_password"
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={`${lightInputClass} pr-11`}
+                  placeholder="Enter your password"
+                  className={`${lightInputClass} pl-10 pr-11`}
                   required
                 />
                 <button

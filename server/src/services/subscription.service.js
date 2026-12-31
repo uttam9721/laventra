@@ -641,7 +641,7 @@ async function activateSubscriptionForUser({ userId, tier, billing = 'monthly' }
   );
 
   // Supersede any pending 3-day expiry reminders from the previous billing period
-  await supersedeOldExpiryReminders(userId, expiresAt).catch(() => {});
+  await supersedeOldExpiryReminders(userId, expiresAt).catch(() => { });
 
   return {
     user: updated,

@@ -10,7 +10,7 @@ export default function VerificationPage() {
     pending: 0,
     approvedToday: 0,
     rejectedToday: 0,
-    avgReviewTime: '2h 10m',
+    avgReviewTime: '—',
   });
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -22,7 +22,7 @@ export default function VerificationPage() {
       .getVerifications({ search: searchQuery.trim() })
       .then((res) => {
         if (!active) return;
-        setKpis(res?.kpis || { pending: 0, approvedToday: 0, rejectedToday: 0, avgReviewTime: '2h 10m' });
+        setKpis(res?.kpis || { pending: 0, approvedToday: 0, rejectedToday: 0, avgReviewTime: '—' });
         setQueue(res?.queue || []);
       })
       .catch((err) => showToast(err.message))

@@ -18,8 +18,6 @@ import {
   CheckCheck,
   RotateCcw,
   Info,
-  Layers,
-  LayoutGrid,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -36,11 +34,9 @@ import {
 import { getSocket } from '../api/socket';
 import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
 import { useLanguage } from '../context/LanguageContext';
-import { useFontFamily } from '../context/FontContext';
 import ProfileImage from './ProfileImage';
 
 export function MatchesPage({
-  profiles = [],
   interests = { mutual: [], received: [], sent: [] },
   searchQuery = '',
   isLoading,
@@ -89,11 +85,6 @@ export function MatchesPage({
       seenReceivedIds.add(pid);
       return true;
     });
-  const getProfileStatus = (profileId) => {
-    if (mutualList.some((profile) => String(profile.id) === String(profileId))) return 'mutual';
-    if ((interests.sent || []).some((item) => String(item.profileId || item.profile?.id) === String(profileId))) return 'sent';
-    return 'none';
-  };
   const q = searchQuery.trim().toLowerCase();
   const displayList = mutualList
     .map((profile) => ({
