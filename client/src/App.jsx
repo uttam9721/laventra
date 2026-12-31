@@ -6,6 +6,7 @@ import {
   useNavigate,
   useLocation,
 } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   CheckCheck,
@@ -20,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from './api/client';
+import { subscriptionsApi } from './api';
 import { useAuth, isProfileComplete } from './context/AuthContext';
 import {
   useProfilesQuery,
@@ -172,6 +174,7 @@ class AppErrorBoundary extends Component {
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   const { isAuthenticated, logout } = useAuth();
   const [theme, setTheme] = useState(() => {
@@ -222,10 +225,11 @@ export default function App() {
     isLoading: userLoading,
     isError: userError,
   } = useUserQuery();
-  const userTier = String(user?.subscriptionTier || user?.plan || 'free')
+  const rawTier = String(user?.subscriptionTier || user?.plan || 'free')
     .toLowerCase()
     .replace(/\s+plan$/, '');
-  const { data: conversations = [] } = useConversationsQuery(userTier !== 'free');
+  const userTier = rawTier === 'silver' ? 'basic' : rawTier === 'platinum' ? 'premium' : rawTier;
+  const { data: conversations = [] } = useConversationsQuery(isAuthenticated);
   const {
     data: plans = [],
     isLoading: plansLoading,
@@ -321,21 +325,14 @@ export default function App() {
   }, [isAuthenticated, navigate, selectPlanMutation.isPending, showToast, userTier]);
 
   const handleSendInterest = (profileId) => {
-    const limit = userTier === 'free' ? 5 : userTier === 'silver' ? 30 : Infinity;
+    const limit = userTier === 'free' ? 20 : Infinity;
     if (Number.isFinite(limit)) {
-      const utcDayStart = new Date();
-      utcDayStart.setUTCHours(0, 0, 0, 0);
-      const interestHistory = interests.history?.length
-        ? interests.history
-        : [...(interests.sent || []), ...(interests.mutual || [])];
-      const sentToday = interestHistory.filter((item) =>
-        item.direction === 'sent' && item.createdAt && new Date(item.createdAt) >= utcDayStart
-      ).length;
-      if (sentToday >= limit) {
-        openAccessModal('dailyInterests', {
+      const usedToday = user?.subscription?.usage?.dailyLikes?.used ?? 0;
+      if (usedToday >= limit) {
+        openAccessModal('dailyLikes', {
           limit,
-          used: sentToday,
-          requiredPlan: userTier === 'free' ? 'silver' : 'gold',
+          used: usedToday,
+          requiredPlan: 'basic',
         });
         return;
       }
@@ -347,7 +344,7 @@ export default function App() {
     const pid = targetProfile?.id || targetProfile;
     if (!pid) return;
     if (userTier === 'free') {
-      openAccessModal('superLike', { requiredPlan: 'silver' });
+      openAccessModal('superLike', { requiredPlan: 'basic' });
       return;
     }
     superLikeMutation.mutate(pid, { onError: handleAccessError });
@@ -402,15 +399,11 @@ export default function App() {
 
   const handleOpenChat = useCallback(
     (id) => {
-      if (userTier === 'free') {
-        openAccessModal('directChat', { requiredPlan: 'silver' });
-        return;
-      }
       setActiveChatId(id);
       if (id) markChatReadMutation.mutate(id);
       goToPage('chat');
     },
-    [goToPage, markChatReadMutation, openAccessModal, userTier]
+    [goToPage, markChatReadMutation]
   );
 
   const handleLogoutClick = useCallback(async () => {
@@ -855,6 +848,8 @@ export default function App() {
                 isAuthenticated={isAuthenticated}
                 user={user}
                 userPlan={user?.plan || 'Free'}
+                userTier={userTier}
+                onOpenUpgradeModal={openAccessModal}
                 searchQuery={navbarSearch}
                 onSearchChange={setNavbarSearch}
                 unreadNotifCount={unreadNotifCount}
@@ -1008,8 +1003,8 @@ export default function App() {
                       clearThreadMutation.mutate({ profileId }, { onError: handleAccessError })
                     }
                     onOpenDetail={openProfileDetailPage}
-                    canChat={userTier !== 'free'}
-                    onRequestUpgrade={() => openAccessModal('directChat', { requiredPlan: 'silver' })}
+                    canChat
+                    onRequestUpgrade={() => openAccessModal('superLike', { requiredPlan: 'basic' })}
                   />
                 </main>
               )
@@ -1143,8 +1138,22 @@ export default function App() {
                 plansError={plansError}
                 onRetryPlans={refetchPlans}
                 userPlan={user?.plan || 'Free'}
+                subscription={user?.subscription}
                 onOpenPlanModal={isAuthenticated ? openPlanSelection : () => goToPage('login')}
                 onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
+                onActivateBoost={async () => {
+                  try {
+                    const res = await subscriptionsApi.activateBoost();
+                    showToast(res?.message || 'Profile Boost activated!', 'sparkles');
+                    queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+                  } catch (err) {
+                    if (err?.code === 'PLAN_UPGRADE_REQUIRED' || err?.code === 'PLAN_LIMIT_EXCEEDED') {
+                      openAccessModal('profileBoost', err.details || { requiredPlan: 'gold' });
+                    } else {
+                      showToast(err?.message || 'Could not activate boost', 'alert-circle');
+                    }
+                  }
+                }}
                 isCancellingPlan={cancelSubscriptionMutation.isPending}
               />
             }
@@ -1158,8 +1167,22 @@ export default function App() {
                 plansError={plansError}
                 onRetryPlans={refetchPlans}
                 userPlan={user?.plan || 'Free'}
+                subscription={user?.subscription}
                 onOpenPlanModal={isAuthenticated ? openPlanSelection : () => goToPage('login')}
                 onCancelPlan={() => setModalState({ type: 'cancel-membership' })}
+                onActivateBoost={async () => {
+                  try {
+                    const res = await subscriptionsApi.activateBoost();
+                    showToast(res?.message || 'Profile Boost activated!', 'sparkles');
+                    queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+                  } catch (err) {
+                    if (err?.code === 'PLAN_UPGRADE_REQUIRED' || err?.code === 'PLAN_LIMIT_EXCEEDED') {
+                      openAccessModal('profileBoost', err.details || { requiredPlan: 'gold' });
+                    } else {
+                      showToast(err?.message || 'Could not activate boost', 'alert-circle');
+                    }
+                  }
+                }}
                 isCancellingPlan={cancelSubscriptionMutation.isPending}
               />
             }

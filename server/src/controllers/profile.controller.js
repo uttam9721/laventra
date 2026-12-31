@@ -15,6 +15,10 @@ const {
   getCandidateSerializationOptions,
   serializeCandidate,
 } = require('../services/match.service');
+const {
+  parseAnnualIncomeMinLpa,
+  resolveCityCoordinates,
+} = require('../services/searchFilter.service');
 
 const getMyProfile = asyncHandler(async (req, res) => {
   let profile = await Profile.findOne({ userId: req.user._id });
@@ -29,12 +33,22 @@ const getMyProfile = asyncHandler(async (req, res) => {
 });
 
 const upsertMyProfile = asyncHandler(async (req, res) => {
-  const patch = { ...req.body };
+  const patch = { ...req.body, lastActiveAt: new Date() };
   if (patch.dob) {
     patch.age = calculateAgeFromDob(patch.dob);
   }
   if (patch.height) {
     patch.heightInches = heightToInches(patch.height);
+  }
+  if (patch.annualIncome !== undefined) {
+    const minLpa = parseAnnualIncomeMinLpa(patch.annualIncome);
+    if (minLpa !== null) patch.annualIncomeMinLpa = minLpa;
+  }
+  if (patch.city) {
+    const coords = resolveCityCoordinates(patch.city);
+    if (coords) {
+      patch.location = { type: 'Point', coordinates: coords };
+    }
   }
 
   const profile = await Profile.findOneAndUpdate(

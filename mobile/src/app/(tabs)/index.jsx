@@ -370,14 +370,17 @@ export default function HomeDiscoverScreen() {
                   const res = sendSuperLike(activeProfile.id);
                   if (res?.upgradeRequired) router.push('/membership');
                 }}
-                onPressRewind={resetSkipped}
-                onPressChat={() => {
-                  const tier = String(subscription?.currentTier || 'free').toLowerCase();
+                onPressRewind={() => {
+                  const rawT = String(subscription?.currentTier || 'free').toLowerCase();
+                  const tier = rawT === 'silver' ? 'basic' : rawT === 'platinum' ? 'premium' : rawT;
                   if (tier === 'free') {
-                    showToast('Chat requires Silver or higher plan. Upgrade to continue.');
+                    showToast('Unlimited Rewind requires Basic (₹49/mo) or higher.');
                     router.push('/membership');
                     return;
                   }
+                  resetSkipped();
+                }}
+                onPressChat={() => {
                   if (!sentIds.has(activeProfile.id)) sendInterest(activeProfile.id);
                   ensureChatThread(activeProfile.id);
                   router.push(`/chat/${activeProfile.id}`);

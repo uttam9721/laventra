@@ -1,6 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-// import { apiRequest } from '../api/client';
+import { matchesApi } from '../api';
+import AdvancedFilterModal, { DEFAULT_ADVANCED_FILTERS } from './AdvancedFilterModal';
+
+function normalizeSearchCandidate(c) {
+  const photos = Array.isArray(c.photos) ? c.photos : c.photo ? [c.photo] : [];
+  return {
+    ...c,
+    id: String(c.id || c._id || ''),
+    photos,
+    photo: photos[0] || '',
+    liked: Boolean(c.liked || c.isShortlisted),
+  };
+}
 import {
   Sparkles,
   ArrowRight,
@@ -35,6 +47,65 @@ import LaventraLogoMark from './LaventraLogoMark';
 import welcomeCoupleImg from '../assets/images/welcome-couple.jpg';
 
 const COMMUNITIES = ['All', 'Hindu', 'Sikh', 'Muslim'];
+const FILTERS_SESSION_KEY = 'laventra_active_filters_v1';
+
+function readSavedFilters() {
+  try {
+    const raw = sessionStorage.getItem(FILTERS_SESSION_KEY);
+    if (!raw) return null;
+    return { ...DEFAULT_ADVANCED_FILTERS, ...JSON.parse(raw) };
+  } catch {
+    return null;
+  }
+}
+
+function hasActiveAdvancedFilters(f) {
+  if (!f) return false;
+  if (f.gender || f.city || f.state || (f.country && f.country !== 'India')) return true;
+  if (f.ageMin !== DEFAULT_ADVANCED_FILTERS.ageMin || f.ageMax !== DEFAULT_ADVANCED_FILTERS.ageMax) return true;
+  if (f.heightMinInches !== DEFAULT_ADVANCED_FILTERS.heightMinInches || f.heightMaxInches !== DEFAULT_ADVANCED_FILTERS.heightMaxInches) return true;
+  if (f.education || f.profession || f.relationshipGoal || f.maritalStatus) return true;
+  if (f.languages?.length || f.interests?.length) return true;
+  if (f.hasPhoto || f.recentlyActive || f.verifiedOnly || f.recentlyJoined || f.mostActive || f.likedMeOnly || f.mutualInterestsOnly) return true;
+  if (f.incomeMinLpa || f.incomeMaxLpa || f.religion || f.diet || f.smoking || f.drinking || f.distanceKm) return true;
+  if (Number(f.minCompatibility || 0) > 0 || (f.sortBy && f.sortBy !== 'recommended')) return true;
+  return false;
+}
+
+function buildFilterChips(f) {
+  if (!f) return [];
+  const chips = [];
+  if (f.gender) chips.push({ key: 'gender', label: `Gender: ${f.gender}` });
+  if (f.ageMin !== DEFAULT_ADVANCED_FILTERS.ageMin || f.ageMax !== DEFAULT_ADVANCED_FILTERS.ageMax) {
+    chips.push({ key: 'age', label: `Age: ${f.ageMin}–${f.ageMax}` });
+  }
+  if (f.city) chips.push({ key: 'city', label: `City: ${f.city}` });
+  if (f.state) chips.push({ key: 'state', label: `State: ${f.state}` });
+  if (f.distanceKm) chips.push({ key: 'distanceKm', label: `Within ${f.distanceKm} km` });
+  if (f.heightMinInches !== DEFAULT_ADVANCED_FILTERS.heightMinInches || f.heightMaxInches !== DEFAULT_ADVANCED_FILTERS.heightMaxInches) {
+    chips.push({ key: 'height', label: `Height filtered` });
+  }
+  if (f.education) chips.push({ key: 'education', label: f.education });
+  if (f.profession) chips.push({ key: 'profession', label: f.profession });
+  if (f.relationshipGoal) chips.push({ key: 'relationshipGoal', label: f.relationshipGoal });
+  if (f.maritalStatus) chips.push({ key: 'maritalStatus', label: f.maritalStatus });
+  if (f.religion) chips.push({ key: 'religion', label: f.religion });
+  if (f.diet) chips.push({ key: 'diet', label: f.diet });
+  if (f.smoking) chips.push({ key: 'smoking', label: `Smoking: ${f.smoking}` });
+  if (f.drinking) chips.push({ key: 'drinking', label: `Drinking: ${f.drinking}` });
+  if (f.incomeMinLpa || f.incomeMaxLpa) chips.push({ key: 'income', label: `Income: ${f.incomeMinLpa || 0}–${f.incomeMaxLpa || '∞'} LPA` });
+  if (f.languages?.length) chips.push({ key: 'languages', label: `Languages (${f.languages.length})` });
+  if (f.interests?.length) chips.push({ key: 'interests', label: `Interests (${f.interests.length})` });
+  if (f.hasPhoto) chips.push({ key: 'hasPhoto', label: 'Has photo' });
+  if (f.recentlyActive) chips.push({ key: 'recentlyActive', label: 'Recently active' });
+  if (f.verifiedOnly) chips.push({ key: 'verifiedOnly', label: 'Verified only' });
+  if (f.recentlyJoined) chips.push({ key: 'recentlyJoined', label: 'Recently joined' });
+  if (f.likedMeOnly) chips.push({ key: 'likedMeOnly', label: 'Liked me' });
+  if (f.mutualInterestsOnly) chips.push({ key: 'mutualInterestsOnly', label: 'Mutual interests' });
+  if (Number(f.minCompatibility || 0) > 0) chips.push({ key: 'minCompatibility', label: `${f.minCompatibility}%+ match` });
+  if (f.sortBy && f.sortBy !== 'recommended') chips.push({ key: 'sortBy', label: `Sort: ${f.sortBy}` });
+  return chips;
+}
 
 export default function HomePage({
   profiles,
@@ -50,6 +121,8 @@ export default function HomePage({
   onRetryPlans,
   isAuthenticated,
   userPlan,
+  userTier = 'free',
+  onOpenUpgradeModal,
   theme,
   onSetTheme,
   onOpenOtpModal,
@@ -108,7 +181,17 @@ export default function HomePage({
   const loadMoreRef = useRef(null);
   const [mobileDragX, setMobileDragX] = useState(0);
   const [mobileDragging, setMobileDragging] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState(() => readSavedFilters() || { ...DEFAULT_ADVANCED_FILTERS });
+  const [serverSearchState, setServerSearchState] = useState({
+    active: false,
+    loading: false,
+    error: '',
+    items: [],
+    total: 0,
+    page: 1,
+    totalPages: 1,
+  });
   const mobileDragRef = useRef(null);
   const memberName = user?.name || user?.fullName || '';
   const normalizedUserPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
@@ -138,6 +221,122 @@ export default function HomePage({
   const q = (searchQuery || search).trim().toLowerCase();
   const userCityLower = String(user?.city || '').trim().toLowerCase();
   const userStateLower = String(user?.state || '').trim().toLowerCase();
+
+  const runServerSearch = useCallback(
+    async (filtersObj, queryText = '', pageNum = 1, append = false) => {
+      const filtersActive = hasActiveAdvancedFilters(filtersObj) || Boolean(queryText.trim());
+      if (!filtersActive) {
+        setServerSearchState({ active: false, loading: false, error: '', items: [], total: 0, page: 1, totalPages: 1 });
+        return;
+      }
+
+      const params = {
+        page: pageNum,
+        limit: 20,
+        ...(queryText.trim() ? { query: queryText.trim() } : {}),
+        ...(filtersObj.gender ? { gender: filtersObj.gender } : {}),
+        ...(filtersObj.ageMin !== DEFAULT_ADVANCED_FILTERS.ageMin ? { ageMin: filtersObj.ageMin } : {}),
+        ...(filtersObj.ageMax !== DEFAULT_ADVANCED_FILTERS.ageMax ? { ageMax: filtersObj.ageMax } : {}),
+        ...(filtersObj.city ? { city: filtersObj.city } : {}),
+        ...(filtersObj.state ? { state: filtersObj.state } : {}),
+        ...(filtersObj.country && filtersObj.country !== 'India' ? { country: filtersObj.country } : {}),
+        ...(filtersObj.heightMinInches !== DEFAULT_ADVANCED_FILTERS.heightMinInches ? { heightMinInches: filtersObj.heightMinInches } : {}),
+        ...(filtersObj.heightMaxInches !== DEFAULT_ADVANCED_FILTERS.heightMaxInches ? { heightMaxInches: filtersObj.heightMaxInches } : {}),
+        ...(filtersObj.education ? { education: filtersObj.education } : {}),
+        ...(filtersObj.profession ? { profession: filtersObj.profession } : {}),
+        ...(filtersObj.relationshipGoal ? { relationshipGoal: filtersObj.relationshipGoal } : {}),
+        ...(filtersObj.maritalStatus ? { maritalStatus: filtersObj.maritalStatus } : {}),
+        ...(filtersObj.languages?.length ? { languages: filtersObj.languages.join(',') } : {}),
+        ...(filtersObj.hasPhoto ? { hasPhoto: 'true' } : {}),
+        ...(filtersObj.recentlyActive ? { recentlyActive: 'true' } : {}),
+        ...(filtersObj.incomeMinLpa ? { incomeMinLpa: filtersObj.incomeMinLpa } : {}),
+        ...(filtersObj.incomeMaxLpa ? { incomeMaxLpa: filtersObj.incomeMaxLpa } : {}),
+        ...(filtersObj.religion ? { religion: filtersObj.religion } : {}),
+        ...(filtersObj.diet ? { diet: filtersObj.diet } : {}),
+        ...(filtersObj.smoking ? { smoking: filtersObj.smoking } : {}),
+        ...(filtersObj.drinking ? { drinking: filtersObj.drinking } : {}),
+        ...(filtersObj.verifiedOnly ? { verifiedOnly: 'true' } : {}),
+        ...(filtersObj.distanceKm ? { distanceKm: filtersObj.distanceKm } : {}),
+        ...(filtersObj.interests?.length ? { interests: filtersObj.interests.join(',') } : {}),
+        ...(filtersObj.recentlyJoined ? { recentlyJoined: 'true' } : {}),
+        ...(filtersObj.mostActive ? { mostActive: 'true' } : {}),
+        ...(filtersObj.likedMeOnly ? { likedMeOnly: 'true' } : {}),
+        ...(filtersObj.mutualInterestsOnly ? { mutualInterestsOnly: 'true' } : {}),
+        ...(Number(filtersObj.minCompatibility || 0) > 0 ? { minCompatibility: filtersObj.minCompatibility } : {}),
+        ...(filtersObj.sortBy && filtersObj.sortBy !== 'recommended' ? { sortBy: filtersObj.sortBy } : {}),
+      };
+
+      setServerSearchState((prev) => ({ ...prev, active: true, loading: true, error: '' }));
+      try {
+        const res = await matchesApi.search(params);
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const normalized = rows.map(normalizeSearchCandidate);
+        const pagination = res?.pagination || {};
+        setServerSearchState((prev) => ({
+          active: true,
+          loading: false,
+          error: '',
+          items: append ? [...prev.items, ...normalized] : normalized,
+          total: Number(pagination.total ?? normalized.length),
+          page: Number(pagination.page ?? pageNum),
+          totalPages: Number(pagination.totalPages ?? 1),
+        }));
+      } catch (err) {
+        if (err?.code === 'PLAN_UPGRADE_REQUIRED') {
+          onOpenUpgradeModal?.('advancedFilters', err.details || {});
+        }
+        setServerSearchState((prev) => ({
+          ...prev,
+          active: true,
+          loading: false,
+          error: err?.message || 'Could not load matching profiles.',
+        }));
+      }
+    },
+    [onOpenUpgradeModal],
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      sessionStorage.setItem(FILTERS_SESSION_KEY, JSON.stringify(appliedFilters));
+    } catch {
+      // ignore
+    }
+    const timer = setTimeout(() => {
+      runServerSearch(appliedFilters, searchQuery || search, 1, false);
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, appliedFilters, searchQuery, search, runServerSearch]);
+
+  const activeFilterChips = buildFilterChips(appliedFilters);
+  const removeFilterChip = (chipKey) => {
+    setAppliedFilters((prev) => {
+      const next = { ...prev };
+      if (chipKey === 'age') {
+        next.ageMin = DEFAULT_ADVANCED_FILTERS.ageMin;
+        next.ageMax = DEFAULT_ADVANCED_FILTERS.ageMax;
+      } else if (chipKey === 'height') {
+        next.heightMinInches = DEFAULT_ADVANCED_FILTERS.heightMinInches;
+        next.heightMaxInches = DEFAULT_ADVANCED_FILTERS.heightMaxInches;
+      } else if (chipKey === 'income') {
+        next.incomeMinLpa = '';
+        next.incomeMaxLpa = '';
+      } else if (chipKey === 'languages' || chipKey === 'interests') {
+        next[chipKey] = [];
+      } else if (typeof DEFAULT_ADVANCED_FILTERS[chipKey] === 'boolean') {
+        next[chipKey] = false;
+      } else {
+        next[chipKey] = DEFAULT_ADVANCED_FILTERS[chipKey];
+      }
+      return next;
+    });
+  };
+  const clearAllFilters = () => {
+    setSearch('');
+    setCommunity('All');
+    setAppliedFilters({ ...DEFAULT_ADVANCED_FILTERS });
+  };
   const filterChips = ['All', 'Near Me', ...COMMUNITIES.filter((c) => c !== 'All')];
   const filteredProfiles = profiles.filter((p) => {
     if (isAuthenticated && sentProfileIds.has(String(p.id))) {
@@ -196,7 +395,9 @@ export default function HomePage({
     return () => observer.disconnect();
   }, [visibleCount, filteredProfiles.length, hasMoreProfiles, onLoadMoreProfiles, isFetchingMore]);
 
-  const displayedProfiles = filteredProfiles.slice(0, visibleCount);
+  const displayedProfiles = serverSearchState.active
+    ? serverSearchState.items
+    : filteredProfiles.slice(0, visibleCount);
 
   const activeMobileProfile = filteredProfiles[0] || null;
   const nextMobileProfile = filteredProfiles[1] || null;
@@ -248,30 +449,15 @@ export default function HomePage({
               </div>
               <button
                 type="button"
-                onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${mobileFiltersOpen ? 'btn-primary' : 'surface-card'
-                  }`}
+                onClick={() => setAdvancedFiltersOpen(true)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  activeFilterChips.length > 0 ? 'btn-primary' : 'surface-card'
+                }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Filters</span>
+                <span>Filters{activeFilterChips.length ? ` (${activeFilterChips.length})` : ''}</span>
               </button>
             </div>
-
-            {mobileFiltersOpen && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {COMMUNITIES.filter((c) => c !== 'All').map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCommunity(c)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${community === c ? 'btn-primary' : 'surface-card'
-                      }`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            )}
 
             {activeMobileProfile ? (
               <div className="relative">
@@ -610,6 +796,16 @@ export default function HomePage({
                     className="pl-9 pr-3.5 py-2 rounded-xl input-surface text-sm w-48 sm:w-56"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setAdvancedFiltersOpen(true)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                    activeFilterChips.length > 0 ? 'btn-primary border-transparent' : 'btn-secondary'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Filters{activeFilterChips.length ? ` (${activeFilterChips.length})` : ''}</span>
+                </button>
                 <div className="flex flex-wrap gap-1.5">
                   {filterChips.map((c) => (
                     <button
@@ -637,6 +833,43 @@ export default function HomePage({
               )}
               */}
             </div>
+
+            {/* Active Filter Chips + Total Matching Count */}
+            {(activeFilterChips.length > 0 || serverSearchState.active) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl surface-subtle text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold mr-1" style={{ color: 'var(--text-muted)' }}>
+                    {serverSearchState.loading
+                      ? 'Searching...'
+                      : `${serverSearchState.total} matching ${serverSearchState.total === 1 ? 'profile' : 'profiles'}`}
+                  </span>
+                  {activeFilterChips.map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={() => removeFilterChip(chip.key)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full surface-card border text-[11px] font-semibold hover:border-rose-400"
+                    >
+                      <span>{chip.label}</span>
+                      <X className="w-3 h-3 opacity-60" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="text-xs font-bold text-rose-500 hover:underline shrink-0"
+                >
+                  Clear All
+                </button>
+              </div>
+            )}
+
+            {serverSearchState.error && (
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 font-semibold">
+                {serverSearchState.error}
+              </div>
+            )}
 
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
               {profilesLoading && !profiles.length ? (
@@ -845,7 +1078,22 @@ export default function HomePage({
               )}
             </div>
 
-            {(visibleCount < filteredProfiles.length || hasMoreProfiles || isFetchingMore) && (
+            {serverSearchState.active && serverSearchState.page < serverSearchState.totalPages && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  disabled={serverSearchState.loading}
+                  onClick={() =>
+                    runServerSearch(appliedFilters, searchQuery || search, serverSearchState.page + 1, true)
+                  }
+                  className="px-6 py-2.5 rounded-xl btn-secondary text-xs font-bold"
+                >
+                  {serverSearchState.loading ? 'Loading...' : 'Load more matches'}
+                </button>
+              </div>
+            )}
+
+            {!serverSearchState.active && (visibleCount < filteredProfiles.length || hasMoreProfiles || isFetchingMore) && (
               <div ref={loadMoreRef} className="mt-6 min-h-[24px] flex justify-center">
                 {isFetchingMore && (
                   <span className="px-4 py-2 rounded-full surface-subtle text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
@@ -856,6 +1104,22 @@ export default function HomePage({
             )}
           </section>
         </div>
+
+        <AdvancedFilterModal
+          isOpen={advancedFiltersOpen}
+          onClose={() => setAdvancedFiltersOpen(false)}
+          initialFilters={appliedFilters}
+          onApply={(nextFilters) => setAppliedFilters(nextFilters)}
+          userTier={userTier}
+          totalResults={serverSearchState.active ? serverSearchState.total : filteredProfiles.length}
+          onRequireUpgrade={(requiredPlan, featureKey) => {
+            setAdvancedFiltersOpen(false);
+            onOpenUpgradeModal?.('advancedFilters', {
+              requiredPlan,
+              lockedFilters: featureKey ? [featureKey] : [],
+            });
+          }}
+        />
       </div>
     );
   }
@@ -864,7 +1128,7 @@ export default function HomePage({
     <div className="flex-1 flex flex-col">
       {/* NEW CLEAN HERO SECTION */}
       <section id="top" className="py-12 sm:py-16 lg:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="max-w-[90%] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold leading-[1.08] tracking-tight">
               {t('heroNewTitle')}
@@ -1825,6 +2089,16 @@ export default function HomePage({
                     className="pl-9 pr-3.5 py-2 rounded-xl input-surface text-sm w-48 sm:w-56"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setAdvancedFiltersOpen(true)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                    activeFilterChips.length > 0 ? 'btn-primary border-transparent' : 'btn-secondary'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Filters{activeFilterChips.length ? ` (${activeFilterChips.length})` : ''}</span>
+                </button>
                 <div className="flex flex-wrap gap-1.5">
                   {filterChips.map((c) => (
                     <button

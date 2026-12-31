@@ -246,10 +246,13 @@ export const useAppStore = create((set, get) => ({
         if (meRes.data.user.themePreference) {
           patch.themePreference = meRes.data.user.themePreference;
         }
-        if (meRes.data.user.subscriptionTier) {
+        if (meRes.data.user.subscriptionTier || meRes.data.user.subscription) {
+          const rawT = String(meRes.data.user.subscription?.tier || meRes.data.user.subscriptionTier || 'free').toLowerCase();
+          const normT = rawT === 'silver' ? 'basic' : rawT === 'platinum' ? 'premium' : rawT;
           patch.subscription = {
-            currentTier: meRes.data.user.subscriptionTier,
-            isDemoPlan: true,
+            ...(meRes.data.user.subscription || {}),
+            currentTier: normT,
+            isDemoPlan: Boolean(meRes.data.user.subscriptionTier && normT !== 'free'),
           };
         }
       }
@@ -436,8 +439,9 @@ export const useAppStore = create((set, get) => ({
       set({ toastMessage: 'Interest already sent to this profile' });
       return { ok: true };
     }
-    const tier = String(get().subscription?.currentTier || 'free').toLowerCase();
-    const dailyLimit = tier === 'free' ? 5 : tier === 'silver' ? 30 : Infinity;
+    const rawT = String(get().subscription?.currentTier || 'free').toLowerCase();
+    const tier = rawT === 'silver' ? 'basic' : rawT === 'platinum' ? 'premium' : rawT;
+    const dailyLimit = tier === 'free' ? 20 : Infinity;
     if (Number.isFinite(dailyLimit)) {
       const dayStart = new Date();
       dayStart.setUTCHours(0, 0, 0, 0);
@@ -446,9 +450,9 @@ export const useAppStore = create((set, get) => ({
       ).length;
       if (usedToday >= dailyLimit) {
         set({
-          toastMessage: `Your ${tier} plan allows ${dailyLimit} interests/day. Upgrade to continue.`,
+          toastMessage: `Your Free plan allows ${dailyLimit} Likes/day. Upgrade to Basic (₹49) for Unlimited Likes.`,
         });
-        return { upgradeRequired: true, requiredPlan: tier === 'free' ? 'silver' : 'gold' };
+        return { upgradeRequired: true, requiredPlan: 'basic' };
       }
     }
     const now = new Date().toISOString();
@@ -513,28 +517,19 @@ export const useAppStore = create((set, get) => ({
   },
 
   sendSuperLike: (profileId, note) => {
-    const tier = String(get().subscription?.currentTier || 'free').toLowerCase();
+    const rawT = String(get().subscription?.currentTier || 'free').toLowerCase();
+    const tier = rawT === 'silver' ? 'basic' : rawT === 'platinum' ? 'premium' : rawT;
     if (tier === 'free') {
-      set({ toastMessage: 'Super Like requires Silver, Gold, or Premium membership.' });
-      return { upgradeRequired: true, requiredPlan: 'silver' };
+      set({ toastMessage: 'Super Like requires Basic, Gold, or Premium membership.' });
+      return { upgradeRequired: true, requiredPlan: 'basic' };
     }
-    const superLimit = tier === 'silver' ? 3 : tier === 'gold' ? 5 : Infinity;
-    if (Number.isFinite(superLimit)) {
-      const dayStart = new Date();
-      dayStart.setUTCHours(0, 0, 0, 0);
-      const usedToday = get().interests.filter(
-        (item) =>
-          item.direction === 'sent' &&
-          item.isSuperLike &&
-          item.createdAt &&
-          new Date(item.createdAt) >= dayStart,
-      ).length;
-      if (usedToday >= superLimit) {
-        set({
-          toastMessage: `Daily limit of ${superLimit} Super Likes reached on ${tier} plan.`,
-        });
-        return { upgradeRequired: true, requiredPlan: tier === 'silver' ? 'gold' : 'premium' };
-      }
+    const superLimit = tier === 'basic' ? 5 : tier === 'gold' ? 20 : 50;
+    const superUsed = get().subscription?.usage?.superLikes?.used;
+    if (typeof superUsed === 'number' && superUsed >= superLimit) {
+      set({
+        toastMessage: `Monthly limit of ${superLimit} Super Likes reached on ${tier} plan.`,
+      });
+      return { upgradeRequired: true, requiredPlan: tier === 'basic' ? 'gold' : 'premium' };
     }
 
     const currentShortlist = get().shortlistedIds;

@@ -9,8 +9,10 @@ export default function MembershipPage({
   plansError = false,
   onRetryPlans,
   userPlan = 'Free',
+  subscription = null,
   onOpenPlanModal,
   onCancelPlan,
+  onActivateBoost,
   isCancellingPlan = false,
 }) {
   const { t } = useLanguage();
@@ -20,7 +22,8 @@ export default function MembershipPage({
   const [couponError, setCouponError] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
-  const normalizedPlan = String(userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
+  const rawNorm = String(subscription?.tier || userPlan || 'Free').toLowerCase().replace(/\s+plan$/, '');
+  const normalizedPlan = rawNorm === 'silver' ? 'basic' : rawNorm === 'platinum' ? 'premium' : rawNorm;
   const activePlanObj = plans.find(
     (p) => String(p.id || p.name || '').toLowerCase() === normalizedPlan
   );
@@ -205,10 +208,13 @@ export default function MembershipPage({
             const isActive = normalizedPlan === planId;
             const isPaidActive = isActive && normalizedPlan !== 'free';
             const isFreePlan = planMonthly <= 0 || planId === 'free';
+            const isRecommended = Boolean(plan.recommended || plan.highlight || planId === 'gold');
             const isLowerPaidTier =
               hasPaidPlan && !isActive && !isFreePlan && planMonthly < activeMonthlyPrice;
+            const isHigherPaidTier =
+              hasPaidPlan && !isActive && !isFreePlan && planMonthly > activeMonthlyPrice;
             const isBlockedByActivePaid =
-              hasPaidPlan && !isActive && (isFreePlan || !isLowerPaidTier);
+              hasPaidPlan && !isActive && isFreePlan;
 
             const isDisabled =
               (isActive && isFreePlan) ||
@@ -235,9 +241,9 @@ export default function MembershipPage({
                   ? `Active: ${activePlanObj?.name || userPlan}`
                   : isLowerPaidTier
                     ? `Included in ${activePlanObj?.name || 'Active Plan'}`
-                    : hasPaidPlan
-                      ? `Cancel ${activePlanObj?.name || 'Active Plan'} first`
-                      : `Upgrade to ${plan.name}`;
+                    : isHigherPaidTier
+                      ? `Upgrade to ${plan.name}`
+                      : `Choose ${plan.name}`;
 
             return (
               <article
@@ -245,7 +251,7 @@ export default function MembershipPage({
                 className={`surface-card rounded-3xl p-5 sm:p-6 flex flex-col relative transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
                   isActive
                     ? 'ring-2 ring-emerald-500 shadow-md'
-                    : plan.highlight
+                    : isRecommended
                       ? 'ring-2 ring-amber-400 shadow-md'
                       : ''
                 }`}
@@ -255,14 +261,14 @@ export default function MembershipPage({
                     <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 inline-flex items-center gap-1">
                       <Check className="w-3 h-3" /> Active Plan
                     </span>
-                  ) : plan.badge ? (
+                  ) : (plan.badge || isRecommended) ? (
                     <span
                       className={`px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 ${
-                        plan.highlight ? 'btn-gold' : 'badge-verified'
+                        isRecommended ? 'btn-gold' : 'badge-verified'
                       }`}
                     >
-                      {plan.highlight && <Sparkles className="w-3 h-3" />}
-                      {plan.badge}
+                      {isRecommended && <Sparkles className="w-3 h-3" />}
+                      {plan.badge || 'Recommended'}
                     </span>
                   ) : (
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold surface-subtle" style={{ color: 'var(--text-muted)' }}>
@@ -339,12 +345,24 @@ export default function MembershipPage({
               Current Membership: {activePlanObj?.name || userPlan || 'Free'}
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {activePlanObj?.subtitle || 'Upgrade anytime for priority matching & unlimited contacts.'}
+              {subscription?.expiresAt
+                ? `Valid until ${new Date(subscription.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : activePlanObj?.subtitle || 'Upgrade anytime for unlimited likes, Super Likes & advanced filters.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {(subscription?.usage?.boosts?.remaining ?? 0) > 0 && onActivateBoost && (
+              <button
+                type="button"
+                onClick={onActivateBoost}
+                className="px-3.5 py-1.5 rounded-xl btn-gold text-xs font-bold inline-flex items-center gap-1"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Activate Boost ({subscription.usage.boosts.remaining} left)
+              </button>
+            )}
             <span className="px-3 py-1 rounded-full badge-verified text-[11px] font-semibold">
-              Active
+              {subscription?.status ? subscription.status.toUpperCase() : 'ACTIVE'}
             </span>
             <span className="text-[11px] inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
@@ -352,26 +370,38 @@ export default function MembershipPage({
             </span>
           </div>
         </div>
-        {activePlanObj?.limits && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
-            <div className="surface-subtle rounded-xl p-3">
-              <div style={{ color: 'var(--text-muted)' }}>Daily Interests</div>
-              <div className="font-bold mt-0.5">{activePlanObj.limits.dailyInterests}</div>
-            </div>
-            <div className="surface-subtle rounded-xl p-3">
-              <div style={{ color: 'var(--text-muted)' }}>Profile Boost</div>
-              <div className="font-bold mt-0.5">{activePlanObj.limits.profileBoost}</div>
-            </div>
-            <div className="surface-subtle rounded-xl p-3">
-              <div style={{ color: 'var(--text-muted)' }}>Direct Chat</div>
-              <div className="font-bold mt-0.5">{activePlanObj.limits.directChat ? 'Unlocked' : 'Locked'}</div>
-            </div>
-            <div className="surface-subtle rounded-xl p-3">
-              <div style={{ color: 'var(--text-muted)' }}>View Contacts</div>
-              <div className="font-bold mt-0.5">{activePlanObj.limits.viewContacts ? 'Included' : 'Upgrade'}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-xs">
+          <div className="surface-subtle rounded-xl p-3">
+            <div style={{ color: 'var(--text-muted)' }}>Daily Likes</div>
+            <div className="font-bold mt-0.5">
+              {subscription?.usage?.dailyLikes?.allowed === null
+                ? 'Unlimited'
+                : `${subscription?.usage?.dailyLikes?.remaining ?? 20} / ${subscription?.usage?.dailyLikes?.allowed ?? 20} left`}
             </div>
           </div>
-        )}
+          <div className="surface-subtle rounded-xl p-3">
+            <div style={{ color: 'var(--text-muted)' }}>Monthly Super Likes</div>
+            <div className="font-bold mt-0.5">
+              {subscription?.usage?.superLikes
+                ? `${subscription.usage.superLikes.remaining} / ${subscription.usage.superLikes.allowed} left`
+                : `${activePlanObj?.limits?.monthlySuperLikes ?? 0} / mo`}
+            </div>
+          </div>
+          <div className="surface-subtle rounded-xl p-3">
+            <div style={{ color: 'var(--text-muted)' }}>Monthly Boosts</div>
+            <div className="font-bold mt-0.5">
+              {subscription?.usage?.boosts
+                ? `${subscription.usage.boosts.remaining} / ${subscription.usage.boosts.allowed} left`
+                : `${activePlanObj?.limits?.monthlyBoosts ?? 0} / mo`}
+            </div>
+          </div>
+          <div className="surface-subtle rounded-xl p-3">
+            <div style={{ color: 'var(--text-muted)' }}>Filter Level</div>
+            <div className="font-bold mt-0.5 uppercase">
+              {subscription?.limits?.filterLevel || activePlanObj?.limits?.filterLevel || normalizedPlan}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

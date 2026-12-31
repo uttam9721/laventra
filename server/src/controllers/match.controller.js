@@ -10,19 +10,25 @@ const {
   getCandidateSerializationOptions,
   serializeCandidate,
 } = require('../services/match.service');
-
-const escapeRegex = (value) => String(value).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const {
+  consumeDailyLike,
+  syncAndEvaluateSubscription,
+} = require('../services/subscription.service');
+const {
+  buildAdvancedProfileQuery,
+  SEARCH_PROJECTION,
+} = require('../services/searchFilter.service');
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
-  const userProfile = await Profile.findOne({ userId: req.user._id });
+  const userProfile = await Profile.findOne({ userId: req.user._id }).lean();
   const [excluded, shortlistedRows, sentInterestRows, hiddenUsers] = await Promise.all([
     SkipBlock.find({
       userId: req.user._id,
       action: { $in: ['skip', 'block'] },
-    }).select('profileId'),
-    Shortlist.find({ userId: req.user._id }).select('profileId'),
-    Interest.find({ userId: req.user._id, direction: 'sent' }).select('profileId'),
-    User.find({ 'privacy.profileVisible': false }).select('_id'),
+    }).select('profileId').lean(),
+    Shortlist.find({ userId: req.user._id }).select('profileId').lean(),
+    Interest.find({ userId: req.user._id, direction: 'sent' }).select('profileId').lean(),
+    User.find({ 'privacy.profileVisible': false }).select('_id').lean(),
   ]);
 
   const excludedIdSet = new Set([
@@ -35,19 +41,29 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
 
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+  const skip = (page - 1) * limit;
 
   const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
-  const candidates = await Profile.find({
+  const discoverFilter = {
     _id: { $nin: excludedIds },
     userId: { $nin: [req.user._id, ...hiddenUserIds] },
     isDemoSeed: { $ne: true },
     gender: targetGender,
     onboardingCompleted: true,
-  });
+    'privacySettings.profileVisibility': { $ne: 'Private' },
+  };
+
+  const [candidates, total] = await Promise.all([
+    Profile.find(discoverFilter, SEARCH_PROJECTION)
+      .sort({ boostedUntil: -1, lastActiveAt: -1, createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Profile.countDocuments(discoverFilter),
+  ]);
 
   const userCity = String(userProfile?.city || '').trim().toLowerCase();
   const userState = String(userProfile?.state || '').trim().toLowerCase();
-
   const privacyCtx = await loadPrivacyContext(candidates, req.user);
 
   const items = candidates
@@ -74,17 +90,14 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
         _locationRank: locationRank,
       };
     })
-    .sort((a, b) => (b._locationRank - a._locationRank) || (b.matchPercentage - a.matchPercentage))
+    .sort((a, b) => (Number(b.isBoosted) - Number(a.isBoosted)) || (b._locationRank - a._locationRank) || (b.matchPercentage - a.matchPercentage))
     .map(({ _locationRank, ...rest }) => rest);
 
-  const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
-  const skip = (page - 1) * limit;
-  const paginated = items.slice(skip, skip + limit);
 
   res.status(200).json({
     success: true,
-    data: paginated,
+    data: items,
     pagination: {
       page,
       limit,
@@ -97,112 +110,91 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
 });
 
 const searchProfiles = asyncHandler(async (req, res) => {
-  const userProfile = await Profile.findOne({ userId: req.user._id });
-  const [blocked, hiddenUsers] = await Promise.all([SkipBlock.find({
-    userId: req.user._id,
-    action: 'block',
-  }).select('profileId'), User.find({ 'privacy.profileVisible': false }).select('_id')]);
+  const [{ snapshot }, userProfile, blocked, hiddenUsers] = await Promise.all([
+    syncAndEvaluateSubscription(req.user._id),
+    Profile.findOne({ userId: req.user._id }).lean(),
+    SkipBlock.find({ userId: req.user._id, action: 'block' }).select('profileId').lean(),
+    User.find({ 'privacy.profileVisible': false }).select('_id').lean(),
+  ]);
+
   const blockedIds = blocked.map((b) => b.profileId);
   const hiddenUserIds = hiddenUsers.map((user) => user._id);
 
-  const {
-    query,
-    city,
-    religion,
-    community,
-    ageMin,
-    ageMax,
-    heightMinInches,
-    heightMaxInches,
-    education,
-    profession,
-    maritalStatus,
-    verifiedOnly,
-  } = req.query;
-
-  const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
-  const filter = {
-    _id: { $nin: blockedIds },
-    userId: { $nin: [req.user._id, ...hiddenUserIds] },
-    isDemoSeed: { $ne: true },
-    gender: targetGender,
-    onboardingCompleted: true,
-  };
-
-  if (religion && religion !== 'All') filter.religion = religion;
-  if (maritalStatus && maritalStatus !== 'All') filter.maritalStatus = maritalStatus;
-  if (city) filter.city = new RegExp(escapeRegex(city.trim()), 'i');
-  if (community) filter.community = new RegExp(escapeRegex(community.trim()), 'i');
-  if (education && education.toLowerCase() !== 'any') {
-    filter.education = new RegExp(escapeRegex(education.trim()), 'i');
-  }
-  if (profession) filter.profession = new RegExp(escapeRegex(profession.trim()), 'i');
-  if (verifiedOnly === 'true') filter.verificationStatus = 'verified';
-
-  if (ageMin || ageMax) {
-    const minAge = Number(ageMin);
-    const maxAge = Number(ageMax);
-    filter.age = {};
-    if (Number.isFinite(minAge)) filter.age.$gte = Math.max(18, Math.min(90, minAge));
-    if (Number.isFinite(maxAge)) filter.age.$lte = Math.max(18, Math.min(90, maxAge));
+  let likedMeUserIds = null;
+  if (String(req.query.likedMeOnly) === 'true' && userProfile) {
+    const [incomingShortlists, incomingInterests] = await Promise.all([
+      Shortlist.find({ profileId: userProfile._id }).select('userId').lean(),
+      Interest.find({ targetUserId: req.user._id, status: { $ne: 'declined' } }).select('userId').lean(),
+    ]);
+    likedMeUserIds = Array.from(
+      new Set([
+        ...incomingShortlists.map((s) => s.userId),
+        ...incomingInterests.map((i) => i.userId),
+      ]),
+    );
   }
 
-  if (heightMinInches || heightMaxInches) {
-    filter.heightInches = {};
-    const minHeight = Number(heightMinInches);
-    const maxHeight = Number(heightMaxInches);
-    if (Number.isFinite(minHeight)) filter.heightInches.$gte = Math.max(48, Math.min(96, minHeight));
-    if (Number.isFinite(maxHeight)) filter.heightInches.$lte = Math.max(48, Math.min(96, maxHeight));
-  }
-
-  if (query && query.trim()) {
-    const rx = new RegExp(escapeRegex(query.trim()), 'i');
-    filter.$or = [
-      { fullName: rx },
-      { city: rx },
-      { state: rx },
-      { profession: rx },
-      { community: rx },
-      { religion: rx },
-      { education: rx },
-    ];
-  }
+  const { mongoFilter, mongoSort } = buildAdvancedProfileQuery({
+    queryParams: req.query,
+    userTier: snapshot.tier,
+    reqUserId: req.user._id,
+    userProfile,
+    excludedProfileIds: blockedIds,
+    hiddenUserIds,
+    likedMeUserIds,
+  });
 
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+  const skip = (page - 1) * limit;
 
-  const [docs, shortlistedRows] = await Promise.all([
-    Profile.find(filter),
-    Shortlist.find({ userId: req.user._id }).select('profileId'),
+  const [docs, total, shortlistedRows] = await Promise.all([
+    Profile.find(mongoFilter, SEARCH_PROJECTION)
+      .sort(mongoSort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Profile.countDocuments(mongoFilter),
+    Shortlist.find({ userId: req.user._id }).select('profileId').lean(),
   ]);
+
   const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
   const privacyCtx = await loadPrivacyContext(docs, req.user);
-  const items = docs
-    .map((doc) => {
-      const serialized = serializeCandidate(
-        doc,
-        userProfile,
-        getCandidateSerializationOptions(doc, privacyCtx),
-      );
-      const isLiked = shortlistedSet.has(serialized.id);
-      return { ...serialized, liked: isLiked, isShortlisted: isLiked };
-    })
-    .sort((a, b) => b.matchPercentage - a.matchPercentage);
+  const minCompatibility = Number(req.query.minCompatibility);
 
-  const total = items.length;
+  let items = docs.map((doc) => {
+    const serialized = serializeCandidate(
+      doc,
+      userProfile,
+      getCandidateSerializationOptions(doc, privacyCtx),
+    );
+    const isLiked = shortlistedSet.has(serialized.id);
+    return { ...serialized, liked: isLiked, isShortlisted: isLiked };
+  });
+
+  if (snapshot.tier === 'premium' && Number.isFinite(minCompatibility) && minCompatibility > 0) {
+    items = items.filter((item) => item.matchPercentage >= minCompatibility);
+  }
+
+  if (String(req.query.sortBy || '').toLowerCase() === 'compatibility') {
+    items.sort((a, b) => b.matchPercentage - a.matchPercentage);
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / limit));
-  const skip = (page - 1) * limit;
-  const paginated = items.slice(skip, skip + limit);
 
   res.status(200).json({
     success: true,
-    data: paginated,
+    data: items,
     pagination: {
       page,
       limit,
       total,
       totalPages,
       hasMore: page < totalPages,
+    },
+    meta: {
+      tier: snapshot.tier,
+      appliedFilterLevel: snapshot.limits.filterLevel,
     },
     timestamp: new Date().toISOString(),
   });
@@ -400,11 +392,12 @@ const toggleShortlist = asyncHandler(async (req, res) => {
     return res.status(200).json({
       success: true,
       data: { shortlisted: false, profileId },
-      message: 'Removed from shortlist',
+      message: 'Removed from liked profiles',
       timestamp: new Date().toISOString(),
     });
   }
 
+  const subscriptionSnapshot = await consumeDailyLike(req.user._id);
   await Shortlist.create({ userId: req.user._id, profileId });
 
   const targetProfile = await Profile.findById(profileId).select('userId').lean();
@@ -418,8 +411,12 @@ const toggleShortlist = asyncHandler(async (req, res) => {
 
   return res.status(201).json({
     success: true,
-    data: { shortlisted: true, profileId },
-    message: 'Added to shortlist',
+    data: {
+      shortlisted: true,
+      profileId,
+      usage: subscriptionSnapshot.usage,
+    },
+    message: 'Added to liked profiles',
     timestamp: new Date().toISOString(),
   });
 });

@@ -24,7 +24,7 @@ function calculateAgeFromDob(dob) {
 }
 
 function calculateMatchPercentage(candidate, userProfile) {
-  let score = 62;
+  let score = 58;
   if (!userProfile) return score;
 
   if (
@@ -32,9 +32,9 @@ function calculateMatchPercentage(candidate, userProfile) {
     userProfile.partnerReligion !== 'Any' &&
     userProfile.partnerReligion === candidate.religion
   ) {
-    score += 14;
-  } else if (userProfile.religion && userProfile.religion === candidate.religion) {
     score += 10;
+  } else if (userProfile.religion && userProfile.religion === candidate.religion) {
+    score += 6;
   }
 
   if (
@@ -60,11 +60,35 @@ function calculateMatchPercentage(candidate, userProfile) {
     score += 8;
   }
 
+  // Shared interests / hobbies boost
+  const myInts = new Set(
+    [...(userProfile.interests || []), ...(userProfile.hobbies || [])]
+      .map((s) => String(s).trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const candInts = [...(candidate.interests || []), ...(candidate.hobbies || [])]
+    .map((s) => String(s).trim().toLowerCase())
+    .filter(Boolean);
+  const sharedCount = candInts.filter((i) => myInts.has(i)).length;
+  score += Math.min(10, sharedCount * 3);
+
+  // Lifestyle alignment
+  if (userProfile.diet && candidate.diet && userProfile.diet === candidate.diet) score += 3;
+  if (userProfile.smoking && candidate.smoking && userProfile.smoking === candidate.smoking) score += 2;
+  if (userProfile.drinking && candidate.drinking && userProfile.drinking === candidate.drinking) score += 2;
+  if (
+    userProfile.relationshipGoal &&
+    candidate.relationshipGoal &&
+    userProfile.relationshipGoal === candidate.relationshipGoal
+  ) {
+    score += 5;
+  }
+
   if (candidate.verificationStatus === 'verified') {
     score += 4;
   }
 
-  return Math.min(98, Math.max(60, score));
+  return Math.min(99, Math.max(58, score));
 }
 
 async function loadPrivacyContext(docs = [], viewerUser = null, forceMutual = false) {
@@ -141,13 +165,16 @@ function serializeCandidate(doc, userProfile, options = {}) {
   }
 
   const hidePhoneNumber = ownerUser?.privacy?.hidePhoneNumber ?? true;
-  const canViewPhoneOnPlan = ['silver', 'gold', 'premium'].includes(String(viewerTier).toLowerCase());
+  const canViewPhoneOnPlan = ['basic', 'silver', 'gold', 'premium'].includes(String(viewerTier).toLowerCase());
   const phoneVisible = Boolean(
     isOwnProfile ||
       hidePhoneNumber === false ||
       (isMutualMatch && canViewPhoneOnPlan),
   );
   const rawPhone = doc.phone || (ownerUser?.phone ? `${ownerUser.dialCode || '+91'} ${ownerUser.phone}` : '');
+
+  const showIncome = doc.privacySettings?.showIncome ?? false;
+  const isBoosted = Boolean(doc.boostedUntil && new Date(doc.boostedUntil).getTime() > Date.now());
 
   return {
     id: String(doc._id),
@@ -158,16 +185,19 @@ function serializeCandidate(doc, userProfile, options = {}) {
     religion: doc.religion,
     community: doc.community,
     motherTongue: doc.motherTongue,
+    languages: doc.languages || [],
     manglik: doc.manglik,
     city: doc.city,
     state: doc.state || '',
+    country: doc.country || 'India',
     profession: doc.profession,
     companyOrUnit: doc.companyOrUnit || '',
     education: doc.education,
-    annualIncome: doc.annualIncome,
+    ...(isOwnProfile || showIncome ? { annualIncome: doc.annualIncome } : {}),
     height: doc.height,
     heightInches: doc.heightInches || heightToInches(doc.height),
     maritalStatus: doc.maritalStatus,
+    relationshipGoal: doc.relationshipGoal || '',
     familyType: doc.familyType,
     familyStatus: doc.familyStatus,
     siblings: doc.siblings,
@@ -175,11 +205,13 @@ function serializeCandidate(doc, userProfile, options = {}) {
     smoking: doc.smoking,
     drinking: doc.drinking,
     hobbies: doc.hobbies || [],
+    interests: doc.interests || doc.hobbies || [],
     bio: doc.aboutMe,
     partnerSummary: doc.partnerSummary || '',
     verified: doc.verificationStatus === 'verified',
     online: Boolean(doc.online),
     lastActive: doc.lastActive || 'Active recently',
+    isBoosted,
     photos: photosLocked ? [] : doc.photos || [],
     photosLocked,
     photoPrivacy,

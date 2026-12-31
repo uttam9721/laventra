@@ -1,6 +1,7 @@
 const express = require('express');
 const matchController = require('../controllers/match.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
+const { requireTier } = require('../services/subscription.service');
 const { validate } = require('../middlewares/validate.middleware');
 const { reportSchema } = require('../validators/interaction.validator');
 
@@ -12,10 +13,10 @@ router.get('/discover', matchController.getDiscoverFeed);
 router.get('/search', matchController.searchProfiles);
 router.get('/mutual', matchController.getMutualMatches);
 router.get('/shortlist', matchController.getShortlist);
-router.get('/who-liked-me', matchController.getWhoLikedMe);
+router.get('/who-liked-me', requireTier('gold', 'See Who Likes You'), matchController.getWhoLikedMe);
 router.post('/shortlist/:id', matchController.toggleShortlist);
 router.post('/skip/:id', matchController.skipProfile);
-router.delete('/skip', matchController.resetSkipped);
+router.delete('/skip', requireTier('basic', 'Unlimited Rewind'), matchController.resetSkipped);
 router.get('/blocked', matchController.getBlockedProfiles);
 router.get('/reported', matchController.getReportedProfiles);
 router.get('/photo-requests', matchController.getPhotoRequests);

@@ -13,6 +13,8 @@ const {
 const router = express.Router();
 
 router.get('/subscriptions/plans', subNotifController.getPlans);
+router.get('/subscriptions/me', requireAuth, subNotifController.getMySubscription);
+router.post('/subscriptions/boost', requireAuth, paymentLimiter, subNotifController.activateBoost);
 router.post(
   '/subscriptions/validate-coupon',
   requireAuth,

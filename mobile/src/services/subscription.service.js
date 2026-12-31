@@ -15,6 +15,24 @@ export const subscriptionService = {
     };
   },
 
+  async getMe() {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/subscriptions/me');
+    }
+    return {
+      success: true,
+      data: { tier: 'free', status: 'free' },
+      timestamp: new Date().toISOString(),
+    };
+  },
+
+  async activateBoost() {
+    if (!ENV.USE_MOCK_API) {
+      return apiClient.request('/subscriptions/boost', { method: 'POST' });
+    }
+    return { success: true, data: { boostedUntil: new Date(Date.now() + 1800000).toISOString() } };
+  },
+
   async validateCoupon(code, tier = 'gold', billing = 'monthly') {
     if (!ENV.USE_MOCK_API) {
       return apiClient.request('/subscriptions/validate-coupon', {

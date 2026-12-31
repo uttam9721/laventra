@@ -4,6 +4,10 @@ const { logger } = require('../config/logger');
 const { ApiError } = require('../middlewares/error.middleware');
 const Payment = require('../models/Payment.model');
 const User = require('../models/User.model');
+const {
+  activateSubscriptionForUser,
+  normalizeTier,
+} = require('./subscription.service');
 
 const CASHFREE_API_VERSION = '2023-08-01';
 
@@ -32,7 +36,7 @@ function sanitizeCustomerPhone(user) {
  * Creates a Cashfree PG Order (returns payment_session_id & order_id).
  * Falls back cleanly to a local test order in development when CASHFREE_APP_ID / CASHFREE_SECRET_KEY are empty.
  */
-async function createPaymentIntent({ user, plan, billing = 'monthly', amountOverrideInr = null }) {
+async function createPaymentIntent({ user, plan, billing = 'monthly', amountOverrideInr = null, couponCode = null }) {
   const baseAmountInr =
     plan.priceMonthlyInr <= 0
       ? 0
@@ -99,12 +103,14 @@ async function createPaymentIntent({ user, plan, billing = 'monthly', amountOver
 
     await Payment.create({
       userId: user._id,
-      tier: plan.id,
+      tier: normalizeTier(plan.id),
+      billing,
       amountInr: effectiveAmountInr,
       currency: 'INR',
       orderId: data.order_id || orderId,
       cfOrderId: data.cf_order_id ? String(data.cf_order_id) : undefined,
       paymentSessionId: data.payment_session_id,
+      ...(couponCode ? { couponCode: String(couponCode).trim().toUpperCase() } : {}),
       status: 'requires_payment_method',
       mode: 'cashfree_live',
     });
@@ -146,11 +152,13 @@ async function createPaymentIntent({ user, plan, billing = 'monthly', amountOver
 
   await Payment.create({
     userId: user._id,
-    tier: plan.id,
+    tier: normalizeTier(plan.id),
+    billing,
     amountInr: effectiveAmountInr,
     currency: 'INR',
     orderId: testOrderId,
     paymentSessionId: testSessionId,
+    ...(couponCode ? { couponCode: String(couponCode).trim().toUpperCase() } : {}),
     status: 'requires_payment_method',
     mode: 'cashfree_test_fallback',
   });
@@ -180,15 +188,18 @@ async function createPaymentIntent({ user, plan, billing = 'monthly', amountOver
  * Verifies a Cashfree order and activates the user's membership tier in MongoDB.
  */
 async function confirmPaymentAndActivate({ userId, tier, orderId }) {
-  if (tier === 'free') {
-    const user = await User.findByIdAndUpdate(
+  const normalizedTier = normalizeTier(tier);
+  if (normalizedTier === 'free') {
+    const { snapshot } = await activateSubscriptionForUser({
       userId,
-      { $set: { subscriptionTier: 'free', subscriptionActivatedAt: new Date() } },
-      { new: true },
-    );
+      tier: 'free',
+      billing: 'monthly',
+    });
     return {
-      currentTier: user.subscriptionTier,
-      activatedAt: user.subscriptionActivatedAt.toISOString(),
+      currentTier: snapshot.tier,
+      activatedAt: snapshot.activatedAt,
+      expiresAt: snapshot.expiresAt,
+      subscription: snapshot,
       paymentStatus: 'succeeded',
       isDemoPlan: true,
     };
@@ -197,6 +208,28 @@ async function confirmPaymentAndActivate({ userId, tier, orderId }) {
   const payment = await Payment.findOne({ orderId, userId });
   if (!payment) {
     throw new ApiError(404, 'PAYMENT_NOT_FOUND', 'Payment order record not found');
+  }
+
+  // Idempotent return if this order was already verified and activated
+  if (payment.status === 'succeeded') {
+    const existingUser = await User.findById(userId);
+    const { snapshot } = await activateSubscriptionForUser({
+      userId,
+      tier: normalizeTier(payment.tier || normalizedTier),
+      billing: payment.billing || 'monthly',
+    });
+    return {
+      currentTier: existingUser?.subscriptionTier || snapshot.tier,
+      activatedAt: snapshot.activatedAt,
+      expiresAt: snapshot.expiresAt,
+      subscription: snapshot,
+      orderId: payment.orderId,
+      paymentIntentId: payment.orderId,
+      paymentStatus: 'succeeded',
+      mode: payment.mode,
+      isDemoPlan: payment.mode !== 'cashfree_live',
+      alreadyProcessed: true,
+    };
   }
 
   if (env.hasCashfree && payment.mode === 'cashfree_live') {
@@ -214,7 +247,12 @@ async function confirmPaymentAndActivate({ userId, tier, orderId }) {
     }
 
     const orderStatus = String(orderData.order_status || '').toUpperCase();
+    payment.gatewayStatus = orderStatus;
     if (orderStatus !== 'PAID') {
+      if (['EXPIRED', 'TERMINATED', 'CANCELLED', 'FAILED'].includes(orderStatus)) {
+        payment.status = 'failed';
+        await payment.save();
+      }
       throw new ApiError(
         400,
         'PAYMENT_NOT_COMPLETED',
@@ -224,36 +262,22 @@ async function confirmPaymentAndActivate({ userId, tier, orderId }) {
     payment.status = 'succeeded';
   } else {
     payment.status = 'succeeded';
+    payment.gatewayStatus = 'PAID';
   }
 
   await payment.save();
 
-  let user = await User.findOneAndUpdate(
-    { _id: userId, subscriptionTier: 'free' },
-    {
-      $set: {
-        subscriptionTier: tier,
-        subscriptionActivatedAt: new Date(),
-      },
-      $unset: { subscriptionCanceledAt: 1 },
-    },
-    { new: true },
-  );
-
-  if (!user) {
-    user = await User.findById(userId);
-    if (!user || String(user.subscriptionTier || 'free').toLowerCase() !== tier) {
-      throw new ApiError(
-        409,
-        'ACTIVE_MEMBERSHIP_EXISTS',
-        'Another paid membership became active. Contact support to review this payment.',
-      );
-    }
-  }
+  const { snapshot } = await activateSubscriptionForUser({
+    userId,
+    tier: normalizeTier(payment.tier || normalizedTier),
+    billing: payment.billing || 'monthly',
+  });
 
   return {
-    currentTier: user.subscriptionTier,
-    activatedAt: user.subscriptionActivatedAt.toISOString(),
+    currentTier: snapshot.tier,
+    activatedAt: snapshot.activatedAt,
+    expiresAt: snapshot.expiresAt,
+    subscription: snapshot,
     orderId: payment.orderId,
     paymentIntentId: payment.orderId,
     paymentStatus: payment.status,
@@ -290,29 +314,35 @@ async function handleCashfreeWebhook(rawBody, signature, timestamp) {
   const orderTags = event?.data?.order?.order_tags || {};
 
   if (eventType === 'PAYMENT_SUCCESS_WEBHOOK' && orderId) {
+    const existing = await Payment.findOne({ orderId });
+    if (existing?.status === 'succeeded' && existing?.webhookProcessedAt) {
+      return { received: true, type: eventType, duplicate: true };
+    }
+
     const payment = await Payment.findOneAndUpdate(
       { orderId },
-      { $set: { status: 'succeeded' } },
+      { $set: { status: 'succeeded', gatewayStatus: 'PAID', webhookProcessedAt: new Date() } },
       { new: true },
     );
     const userId = orderTags.userId || payment?.userId;
-    const tier = orderTags.tier || payment?.tier;
-    if (userId && tier) {
-      await User.findOneAndUpdate(
-        { _id: userId, subscriptionTier: 'free' },
-        {
-          $set: { subscriptionTier: tier, subscriptionActivatedAt: new Date() },
-          $unset: { subscriptionCanceledAt: 1 },
-        },
-      );
+    const tier = normalizeTier(orderTags.tier || payment?.tier);
+    const billing = orderTags.billing || payment?.billing || 'monthly';
+    if (userId && tier && tier !== 'free') {
+      await activateSubscriptionForUser({ userId, tier, billing });
     }
   } else if (
     (eventType === 'PAYMENT_FAILED_WEBHOOK' || eventType === 'PAYMENT_USER_DROPPED_WEBHOOK') &&
     orderId
   ) {
     await Payment.findOneAndUpdate(
-      { orderId },
-      { $set: { status: 'failed' } },
+      { orderId, status: { $ne: 'succeeded' } },
+      {
+        $set: {
+          status: 'failed',
+          gatewayStatus: eventType === 'PAYMENT_USER_DROPPED_WEBHOOK' ? 'DROPPED' : 'FAILED',
+          webhookProcessedAt: new Date(),
+        },
+      },
     );
   }
 

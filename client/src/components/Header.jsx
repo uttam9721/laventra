@@ -28,7 +28,7 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-30 surface-card border-x-0 border-t-0 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[95%] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {isAuthenticated && (
             <button

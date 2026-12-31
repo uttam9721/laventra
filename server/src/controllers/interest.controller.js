@@ -10,6 +10,10 @@ const {
   getCandidateSerializationOptions,
   serializeCandidate,
 } = require("../services/match.service");
+const {
+  consumeDailyLike,
+  consumeSuperLike,
+} = require("../services/subscription.service");
 
 function serializeInterestProfile(profile, privacyCtx = null) {
   if (!profile) return null;
@@ -52,49 +56,6 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
     throw new ApiError(404, "PROFILE_NOT_FOUND", "Target profile not found");
   }
 
-  const tier = String(req.user.subscriptionTier || 'free').toLowerCase();
-  if (isSuperLike) {
-    if (tier === 'free') {
-      throw new ApiError(
-        403,
-        'PLAN_UPGRADE_REQUIRED',
-        'Super Like requires Silver, Gold, or Premium membership.',
-        undefined,
-        { feature: 'superLike', requiredPlan: 'silver' },
-      );
-    }
-    const superLimit = tier === 'silver' ? 3 : tier === 'gold' ? 5 : Infinity;
-    if (Number.isFinite(superLimit)) {
-      const dayStart = new Date();
-      dayStart.setUTCHours(0, 0, 0, 0);
-      const superUsedToday = await Interest.countDocuments({
-        userId: req.user._id,
-        direction: 'sent',
-        isSuperLike: true,
-        createdAt: { $gte: dayStart },
-      });
-      if (superUsedToday >= superLimit) {
-        throw new ApiError(
-          429,
-          'PLAN_LIMIT_EXCEEDED',
-          `You have reached your ${superLimit} daily Super Likes on the ${tier} plan.`,
-          undefined,
-          {
-            feature: 'superLike',
-            used: superUsedToday,
-            limit: superLimit,
-            requiredPlan: tier === 'silver' ? 'gold' : 'premium',
-          },
-        );
-      }
-    }
-    await Shortlist.findOneAndUpdate(
-      { userId: req.user._id, profileId: targetProfileId },
-      { $setOnInsert: { userId: req.user._id, profileId: targetProfileId } },
-      { upsert: true },
-    );
-  }
-
   const existing = await Interest.findOne({
     userId: req.user._id,
     profileId: targetProfileId,
@@ -102,7 +63,9 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
   });
   if (existing) {
     if (isSuperLike && !existing.isSuperLike) {
+      await consumeSuperLike(req.user._id, Boolean(note?.trim()));
       existing.isSuperLike = true;
+      if (note?.trim()) existing.note = note.trim();
       await existing.save();
     }
     return res.status(200).json({
@@ -122,25 +85,15 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
     });
   }
 
-  const dailyLimit = tier === 'free' ? 5 : tier === 'silver' ? 30 : Infinity;
-  if (!isSuperLike && Number.isFinite(dailyLimit)) {
-    const dayStart = new Date();
-    dayStart.setUTCHours(0, 0, 0, 0);
-    const usedToday = await Interest.countDocuments({
-      userId: req.user._id,
-      direction: 'sent',
-      createdAt: { $gte: dayStart },
-    });
-    if (usedToday >= dailyLimit) {
-      const requiredPlan = tier === 'free' ? 'silver' : 'gold';
-      throw new ApiError(
-        429,
-        'PLAN_LIMIT_EXCEEDED',
-        `You have reached your ${dailyLimit} daily interests on the ${tier} plan.`,
-        undefined,
-        { feature: 'dailyInterests', used: usedToday, limit: dailyLimit, requiredPlan },
-      );
-    }
+  if (isSuperLike) {
+    await consumeSuperLike(req.user._id, Boolean(note?.trim()));
+    await Shortlist.findOneAndUpdate(
+      { userId: req.user._id, profileId: targetProfileId },
+      { $setOnInsert: { userId: req.user._id, profileId: targetProfileId } },
+      { upsert: true },
+    );
+  } else {
+    await consumeDailyLike(req.user._id);
   }
 
   const myProfile = await Profile.findOne({ userId: req.user._id });

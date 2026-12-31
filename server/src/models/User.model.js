@@ -24,8 +24,41 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       default: 'free',
     },
+    subscriptionStatus: {
+      type: String,
+      enum: ['free', 'active', 'expired', 'cancelled'],
+      default: 'free',
+    },
+    subscriptionBilling: {
+      type: String,
+      enum: ['monthly', 'weekly', 'annual'],
+      default: 'monthly',
+    },
     subscriptionActivatedAt: { type: Date },
+    subscriptionExpiresAt: { type: Date },
     subscriptionCanceledAt: { type: Date },
+    subscriptionUsage: {
+      dailyLikesCount: { type: Number, default: 0, min: 0 },
+      dailyLikesResetAt: { type: Date, default: Date.now },
+      cycleStartAt: { type: Date, default: Date.now },
+      cycleEndAt: { type: Date },
+      superLikesUsed: { type: Number, default: 0, min: 0 },
+      boostsUsed: { type: Number, default: 0, min: 0 },
+      history: {
+        type: [
+          new mongoose.Schema(
+            {
+              action: { type: String, required: true },
+              tier: { type: String },
+              at: { type: Date, default: Date.now },
+              meta: { type: mongoose.Schema.Types.Mixed },
+            },
+            { _id: false },
+          ),
+        ],
+        default: [],
+      },
+    },
     privacy: {
       profileVisible: { type: Boolean, default: true },
       photoPrivacy: {

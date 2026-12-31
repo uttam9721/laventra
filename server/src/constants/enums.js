@@ -9,7 +9,7 @@ const DIET_OPTIONS = ['Vegetarian', 'Non-Vegetarian', 'Eggetarian', 'Jain'];
 const HABIT_OPTIONS = ['No', 'Occasionally', 'Yes'];
 const VERIFICATION_STATUSES = ['unverified', 'pending', 'verified', 'rejected'];
 const INTEREST_STATUSES = ['pending', 'accepted', 'declined'];
-const MEMBERSHIP_TIERS = ['free', 'silver', 'gold', 'premium'];
+const MEMBERSHIP_TIERS = ['free', 'basic', 'gold', 'premium'];
 const NOTIFICATION_TYPES = [
   'new_interest',
   'accepted_interest',

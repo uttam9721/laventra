@@ -96,7 +96,14 @@ const profileSchema = new mongoose.Schema(
       profileVisibility: { type: String, enum: ['Public', 'Private', 'Matches Only'], default: 'Public' },
     },
     profileCompletion: { type: Number, default: 0, min: 0, max: 100 },
-    lastActiveAt: { type: Date },
+    lastActiveAt: { type: Date, index: true },
+    boostedUntil: { type: Date, index: true },
+    subscriptionTier: { type: String, default: 'free', index: true },
+    annualIncomeMinLpa: { type: Number, index: true },
+    location: {
+      type: { type: String, enum: ['Point'], default: 'Point' },
+      coordinates: { type: [Number], default: [77.209, 28.6139] },
+    },
     aboutMe: { type: String, trim: true, default: '' },
     partnerAgeMin: { type: Number, min: 18, max: 75, default: 22 },
     partnerAgeMax: { type: Number, min: 18, max: 80, default: 32 },
@@ -131,6 +138,9 @@ const profileSchema = new mongoose.Schema(
 );
 
 profileSchema.index({ gender: 1, religion: 1, city: 1, age: 1 });
-profileSchema.index({ onboardingCompleted: 1 });
+profileSchema.index({ onboardingCompleted: 1, gender: 1, age: 1 });
+profileSchema.index({ verificationStatus: 1, lastActiveAt: -1 });
+profileSchema.index({ boostedUntil: -1, subscriptionTier: 1 });
+profileSchema.index({ location: '2dsphere' });
 
 module.exports = mongoose.model('Profile', profileSchema);

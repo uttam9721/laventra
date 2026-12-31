@@ -291,33 +291,53 @@ export function PlanModal({
 export function PlanAccessModal({
   plans = [],
   currentPlan = 'free',
-  feature = 'directChat',
+  feature = 'advancedFilters',
   limit,
   used,
   onRetryPlans,
   onChoosePlan,
   onClose,
 }) {
-  const isInterestLimit = feature === 'dailyInterests';
+  const isLikeLimit = feature === 'dailyInterests' || feature === 'dailyLikes';
   const normalizedCurrentPlan = String(currentPlan || 'free').toLowerCase();
   const hasPaidPlan = normalizedCurrentPlan !== 'free';
+  const currentPlanObj = plans.find((p) => String(p.id || p.tier || '').toLowerCase() === normalizedCurrentPlan);
+  const currentMonthly = Number(currentPlanObj?.monthly ?? currentPlanObj?.priceMonthlyInr ?? 0);
+
+  const featureTitles = {
+    dailyLikes: 'Daily Like limit reached',
+    dailyInterests: 'Daily Like limit reached',
+    superLike: 'Unlock Super Likes',
+    superLikeMessage: 'Send a message with Super Like',
+    profileBoost: 'Boost your profile visibility',
+    advancedFilters: 'Unlock Advanced Search Filters',
+    profileVisitors: 'See who viewed your profile',
+    whoLikedMe: 'See Who Likes You',
+  };
+  const featureDescriptions = {
+    dailyLikes: `You have used ${used ?? limit ?? 20} of your ${limit ?? 20} daily Likes on the Free plan. Upgrade to Basic (₹49/mo) for Unlimited Likes.`,
+    dailyInterests: `You have used ${used ?? limit ?? 20} of your ${limit ?? 20} daily Likes. Upgrade to Basic (₹49/mo) for Unlimited Likes.`,
+    superLike: 'Stand out with Super Likes! Basic includes 5/mo, Gold includes 20/mo, and Premium includes 50/mo.',
+    superLikeMessage: 'Attaching a personal message with your Super Like is exclusive to Premium (₹149/mo).',
+    profileBoost: 'Get seen by more singles! Gold includes 1 Boost/mo and Premium includes 3 Boosts/mo.',
+    advancedFilters: 'Upgrade your plan to unlock height, education, profession, lifestyle, distance, and compatibility filters.',
+    profileVisitors: 'See who visited your profile with Basic (₹49/mo) or higher.',
+    whoLikedMe: 'See everyone who already liked your profile with Gold (₹99/mo) or Premium (₹149/mo).',
+  };
+
   return (
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 max-h-[calc(100dvh-2rem)] overflow-y-auto">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--brand-soft)', color: 'var(--brand-primary)' }}>
-            {isInterestLimit ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+            {isLikeLimit ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
           </div>
           <div>
             <h3 className="font-serif-brand text-xl sm:text-2xl font-bold">
-              {isInterestLimit ? 'Daily interest limit reached' : 'Unlock Chat & Super Chat'}
+              {featureTitles[feature] || 'Upgrade Your Plan'}
             </h3>
             <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              {isInterestLimit
-                ? `You have used ${used ?? limit ?? 'all'} of your ${limit ?? ''} daily interests. Upgrade to continue connecting today.`
-                : hasPaidPlan
-                  ? `Your ${currentPlan} membership is active. Cancel it before choosing another plan. Only one paid plan can be active at a time.`
-                  : 'Chat is available on Silver and above after a mutual acceptance. Only one paid plan can be active at a time.'}
+              {featureDescriptions[feature] || 'Upgrade to unlock premium dating features and advanced search filters.'}
             </p>
           </div>
         </div>
@@ -330,11 +350,14 @@ export function PlanAccessModal({
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {plans.map((plan) => {
             const id = String(plan.id || plan.tier || '').toLowerCase();
+            const planMonthly = Number(plan.monthly ?? plan.priceMonthlyInr ?? 0);
             const active = id === normalizedCurrentPlan;
-            const blockedByActivePlan = hasPaidPlan && !active && id !== 'free';
+            const isHigherTier = planMonthly > currentMonthly;
+            const isRecommended = Boolean(plan.recommended || plan.highlight || id === 'gold');
+            const blockedByActivePlan = hasPaidPlan && !active && !isHigherTier && id !== 'free';
             return (
-              <article key={id} className={`surface-card rounded-2xl p-4 flex flex-col min-w-0 ${plan.highlight ? 'ring-2 ring-amber-400' : ''}`}>
-                {plan.badge && <span className={`self-start mb-2 px-2.5 py-1 rounded-full text-[10px] font-bold ${plan.highlight ? 'btn-gold' : 'badge-verified'}`}>{plan.badge}</span>}
+              <article key={id} className={`surface-card rounded-2xl p-4 flex flex-col min-w-0 ${isRecommended ? 'ring-2 ring-amber-400' : ''}`}>
+                {(plan.badge || isRecommended) && <span className={`self-start mb-2 px-2.5 py-1 rounded-full text-[10px] font-bold ${isRecommended ? 'btn-gold' : 'badge-verified'}`}>{plan.badge || 'Recommended'}</span>}
                 <div className="flex items-start justify-between gap-2">
                   <h4 className="font-serif-brand text-lg font-bold">{plan.name}</h4>
                   <div className="text-right shrink-0">
@@ -352,7 +375,7 @@ export function PlanAccessModal({
                   ))}
                 </ul>
                 <button type="button" disabled={active || blockedByActivePlan} onClick={() => onChoosePlan(id)} className={`w-full min-h-10 px-2 py-2 rounded-xl text-xs font-bold disabled:cursor-default ${active || blockedByActivePlan ? 'btn-secondary' : 'btn-primary'}`}>
-                  {active ? 'Active plan' : blockedByActivePlan ? 'Cancel current plan first' : hasPaidPlan && id === 'free' ? 'Cancel current plan' : `Choose ${plan.name}`}
+                  {active ? 'Active plan' : blockedByActivePlan ? 'Included in plan' : hasPaidPlan && id === 'free' ? 'Cancel current plan' : isHigherTier ? `Upgrade to ${plan.name}` : `Choose ${plan.name}`}
                 </button>
               </article>
             );

@@ -11,17 +11,8 @@ const {
   serializeCandidate,
 } = require('../services/match.service');
 
-function assertChatPlan(user) {
-  const tier = String(user.subscriptionTier || 'free').toLowerCase();
-  if (tier === 'free') {
-    throw new ApiError(
-      403,
-      'PLAN_UPGRADE_REQUIRED',
-      'Chat is available with Silver and higher plans after a mutual match.',
-      undefined,
-      { feature: 'directChat', requiredPlan: 'silver' },
-    );
-  }
+function assertChatPlan() {
+  // Free users are allowed to chat after a mutual match (enforced by assertChatAccess).
 }
 
 async function assertChatAccess(userId, profile) {

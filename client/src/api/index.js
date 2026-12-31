@@ -169,6 +169,8 @@ export const chatsApi = {
 
 export const subscriptionsApi = {
   getPlans: () => apiRequest('/subscriptions/plans', { auth: false }),
+  getMe: () => apiRequest('/subscriptions/me'),
+  activateBoost: () => apiRequest('/subscriptions/boost', { method: 'POST' }),
   validateCoupon: (code, tier = 'gold', billing = 'monthly') =>
     apiRequest('/subscriptions/validate-coupon', {
       method: 'POST',

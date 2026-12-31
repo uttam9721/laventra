@@ -16,6 +16,7 @@ const {
   verifyRefreshToken,
 } = require('../services/token.service');
 const twilioService = require('../services/twilio.service');
+const { syncAndEvaluateSubscription } = require('../services/subscription.service');
 
 const sendOtp = asyncHandler(async (req, res) => {
   const { dialCode = '+91', phone, intent, email } = req.body;
@@ -168,20 +169,27 @@ const logout = asyncHandler(async (req, res) => {
 });
 
 const getMe = asyncHandler(async (req, res) => {
-  const profile = await Profile.findOne({ userId: req.user._id });
+  const [{ user: freshUser, snapshot }, profile] = await Promise.all([
+    syncAndEvaluateSubscription(req.user._id),
+    Profile.findOne({ userId: req.user._id }),
+  ]);
   res.status(200).json({
     success: true,
     data: {
       user: {
-        id: String(req.user._id),
-        phone: req.user.phone,
-        dialCode: req.user.dialCode,
-        subscriptionTier: req.user.subscriptionTier,
-        subscriptionActivatedAt: req.user.subscriptionActivatedAt,
-        subscriptionCanceledAt: req.user.subscriptionCanceledAt,
-        privacy: req.user.privacy,
-        notificationPrefs: req.user.notificationPrefs,
-        themePreference: req.user.themePreference,
+        id: String(freshUser._id),
+        phone: freshUser.phone,
+        dialCode: freshUser.dialCode,
+        subscriptionTier: snapshot.tier,
+        subscriptionStatus: snapshot.status,
+        subscriptionBilling: snapshot.billing,
+        subscriptionActivatedAt: snapshot.activatedAt,
+        subscriptionExpiresAt: snapshot.expiresAt,
+        subscriptionCanceledAt: snapshot.canceledAt,
+        subscription: snapshot,
+        privacy: freshUser.privacy,
+        notificationPrefs: freshUser.notificationPrefs,
+        themePreference: freshUser.themePreference,
       },
       profile,
       devMode: !env.hasTwilioVerify && !env.hasTwilioSms,

@@ -6,112 +6,24 @@ const Payment = require('../models/Payment.model');
 const Profile = require('../models/Profile.model');
 const User = require('../models/User.model');
 const cashfreeService = require('../services/cashfree.service');
+const {
+  PLAN_DEFINITIONS,
+  activateSubscriptionForUser,
+  consumeProfileBoost,
+  normalizeTier,
+  syncAndEvaluateSubscription,
+} = require('../services/subscription.service');
 
-const MEMBERSHIP_PLANS = [
-  {
-    id: 'free',
-    name: 'Free',
-    tagline: 'Begin your rishta journey',
-    priceWeeklyInr: 0,
-    priceMonthlyInr: 0,
-    priceLabel: '₹0',
-    durationLabel: 'Forever',
-    accentColor: '#7A6A80',
-    features: [
-      'Create verified matrimonial profile',
-      'Browse daily curated matches',
-      'Send up to 5 interests per day',
-      'Shortlist favorite profiles',
-    ],
-    limits: {
-      dailyInterests: '5 / day',
-      viewContacts: false,
-      directChat: false,
-      profileBoost: 'Standard',
-      dedicatedAdvisor: false,
-    },
-  },
-  {
-    id: 'silver',
-    name: 'Silver',
-    tagline: 'Connect with serious families',
-    priceWeeklyInr: 19,
-    priceMonthlyInr: 49,
-    priceLabel: '₹49',
-    durationLabel: 'per month',
-    accentColor: '#64748B',
-    features: [
-      'Send up to 30 interests per day',
-      'Direct chat & Super Chat after mutual acceptance',
-      'View verified phone numbers (up to 15)',
-      'Priority listing in search results',
-    ],
-    limits: {
-      dailyInterests: '30 / day',
-      viewContacts: true,
-      directChat: true,
-      profileBoost: '2x Boost',
-      dedicatedAdvisor: false,
-    },
-  },
-  {
-    id: 'gold',
-    name: 'Gold',
-    tagline: 'Most loved by modern families',
-    priceWeeklyInr: 35,
-    priceMonthlyInr: 99,
-    priceLabel: '₹99',
-    durationLabel: 'per month',
-    badge: 'Most Popular',
-    accentColor: '#E8A317',
-    features: [
-      'Unlimited interests & personalized notes',
-      'Unlimited Chat & Super Chat after matching',
-      'Unlimited verified phone & family contacts',
-      '5x weekly profile spotlight in Discover',
-      'See who viewed & shortlisted your profile',
-    ],
-    limits: {
-      dailyInterests: 'Unlimited',
-      viewContacts: true,
-      directChat: true,
-      profileBoost: '5x Spotlight',
-      dedicatedAdvisor: false,
-    },
-  },
-  {
-    id: 'premium',
-    name: 'Premium',
-    tagline: 'Concierge-guided matchmaking',
-    priceWeeklyInr: 69,
-    priceMonthlyInr: 199,
-    priceLabel: '₹199',
-    durationLabel: 'per month',
-    badge: 'Assisted VIP',
-    accentColor: '#C2185B',
-    features: [
-      'Everything in Gold membership',
-      'Dedicated Relationship Manager',
-      'Handpicked weekly family introductions',
-      'Top Gold-Verified profile badge & 10x boost',
-    ],
-    limits: {
-      dailyInterests: 'Unlimited',
-      viewContacts: true,
-      directChat: true,
-      profileBoost: '10x Priority',
-      dedicatedAdvisor: true,
-    },
-  },
-];
+const MEMBERSHIP_PLANS = PLAN_DEFINITIONS;
 
-function rejectSecondActivePlan(user) {
-  const activeTier = String(user.subscriptionTier || 'free').toLowerCase();
-  if (activeTier !== 'free') {
+function rejectSameActivePlan(user, targetTier) {
+  const activeTier = normalizeTier(user.subscriptionTier);
+  const normalizedTarget = normalizeTier(targetTier);
+  if (activeTier !== 'free' && activeTier === normalizedTarget) {
     throw new ApiError(
       409,
       'ACTIVE_MEMBERSHIP_EXISTS',
-      'Only one paid membership can be active. Cancel your current plan before purchasing another.',
+      `You already have an active ${activeTier.toUpperCase()} membership.`,
       undefined,
       { activeTier },
     );
@@ -246,11 +158,31 @@ const validateCoupon = asyncHandler(async (req, res) => {
   });
 });
 
+const getMySubscription = asyncHandler(async (req, res) => {
+  const { snapshot } = await syncAndEvaluateSubscription(req.user._id);
+  res.status(200).json({
+    success: true,
+    data: snapshot,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const activateBoost = asyncHandler(async (req, res) => {
+  const result = await consumeProfileBoost(req.user._id);
+  res.status(200).json({
+    success: true,
+    data: result,
+    message: 'Profile Boost activated for 30 minutes!',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 const createCashfreeOrder = asyncHandler(async (req, res) => {
   const { tier, billing = 'monthly', couponCode } = req.body;
-  rejectSecondActivePlan(req.user);
+  const normalizedTier = normalizeTier(tier);
+  rejectSameActivePlan(req.user, normalizedTier);
   const allPlans = await getDynamicPlans({ includeHidden: true });
-  const plan = allPlans.find((p) => p.id === tier);
+  const plan = allPlans.find((p) => normalizeTier(p.id) === normalizedTier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
   }
@@ -268,6 +200,7 @@ const createCashfreeOrder = asyncHandler(async (req, res) => {
     plan,
     billing,
     amountOverrideInr,
+    couponCode,
   });
 
   res.status(201).json({
@@ -282,30 +215,21 @@ const createCashfreeOrder = asyncHandler(async (req, res) => {
 
 const confirmCashfreePayment = asyncHandler(async (req, res) => {
   const { tier, paymentIntentId, orderId } = req.body;
+  const normalizedTier = normalizeTier(tier);
   const resolvedOrderId = orderId || paymentIntentId;
-  if (tier === 'free' && String(req.user.subscriptionTier || 'free').toLowerCase() !== 'free') {
+  if (normalizedTier === 'free' && normalizeTier(req.user.subscriptionTier) !== 'free') {
     throw new ApiError(409, 'USE_CANCELLATION_FLOW', 'Confirm membership cancellation before switching to Free.');
-  }
-  const activeTier = String(req.user.subscriptionTier || 'free').toLowerCase();
-  if (activeTier !== 'free') {
-    const confirmedPayment = await Payment.findOne({
-      userId: req.user._id,
-      tier,
-      orderId: resolvedOrderId,
-      status: { $in: ['succeeded', 'processing'] },
-    }).select('_id');
-    if (!(activeTier === tier && confirmedPayment)) rejectSecondActivePlan(req.user);
   }
   const result = await cashfreeService.confirmPaymentAndActivate({
     userId: req.user._id,
-    tier,
+    tier: normalizedTier,
     orderId: resolvedOrderId,
   });
 
   res.status(200).json({
     success: true,
     data: result,
-    message: `${tier.toUpperCase()} membership activated via Cashfree`,
+    message: `${normalizedTier.toUpperCase()} membership activated via Cashfree`,
     timestamp: new Date().toISOString(),
   });
 });
@@ -340,8 +264,9 @@ const cashfreeWebhook = asyncHandler(async (req, res) => {
 
 const selectPlan = asyncHandler(async (req, res) => {
   const { tier, billing = 'monthly' } = req.body;
-  const currentTier = String(req.user.subscriptionTier || 'free').toLowerCase();
-  if (tier === 'free') {
+  const normalizedTier = normalizeTier(tier);
+  const currentTier = normalizeTier(req.user.subscriptionTier);
+  if (normalizedTier === 'free') {
     if (currentTier === 'free') {
       return res.status(200).json({
         success: true,
@@ -354,9 +279,17 @@ const selectPlan = asyncHandler(async (req, res) => {
     const canceledAt = new Date();
     const user = await User.findByIdAndUpdate(
       req.user._id,
-      { $set: { subscriptionTier: 'free', subscriptionCanceledAt: canceledAt } },
+      {
+        $set: {
+          subscriptionTier: 'free',
+          subscriptionStatus: 'cancelled',
+          subscriptionCanceledAt: canceledAt,
+        },
+        $unset: { subscriptionExpiresAt: 1 },
+      },
       { new: true },
     );
+    await Profile.updateOne({ userId: req.user._id }, { $set: { subscriptionTier: 'free' } });
     return res.status(200).json({
       success: true,
       data: {
@@ -370,43 +303,25 @@ const selectPlan = asyncHandler(async (req, res) => {
       timestamp: new Date().toISOString(),
     });
   }
-  rejectSecondActivePlan(req.user);
+  rejectSameActivePlan(req.user, normalizedTier);
   const allPlans = await getDynamicPlans({ includeHidden: true });
-  const plan = allPlans.find((p) => p.id === tier);
+  const plan = allPlans.find((p) => normalizeTier(p.id) === normalizedTier);
   if (!plan) {
     throw new ApiError(404, 'PLAN_NOT_FOUND', 'Membership plan not found');
   }
-  const amountInr =
-    plan.priceMonthlyInr <= 0
-      ? 0
-      : billing === 'weekly'
-        ? (plan.priceWeeklyInr ?? Math.max(1, Math.round(plan.priceMonthlyInr * 0.35)))
-        : billing === 'annual'
-          ? Math.round(plan.priceMonthlyInr * 0.8) * 12
-          : plan.priceMonthlyInr;
+  const amountInr = computePlanAmountInr(plan, billing);
 
-  const user = await User.findOneAndUpdate(
-    { _id: req.user._id, subscriptionTier: 'free' },
-    {
-      $set: {
-        subscriptionTier: tier,
-        subscriptionActivatedAt: new Date(),
-      },
-      $unset: { subscriptionCanceledAt: 1 },
-    },
-    { new: true },
-  );
-
-  if (!user) {
-    const latestUser = await User.findById(req.user._id).select('subscriptionTier');
-    if (latestUser) rejectSecondActivePlan(latestUser);
-    throw new ApiError(409, 'PLAN_SELECTION_CONFLICT', 'Your membership changed. Refresh and try again.');
-  }
+  const { snapshot } = await activateSubscriptionForUser({
+    userId: req.user._id,
+    tier: normalizedTier,
+    billing,
+  });
 
   if (amountInr > 0) {
     await Payment.create({
       userId: req.user._id,
-      tier,
+      tier: normalizedTier,
+      billing,
       amountInr,
       currency: 'INR',
       orderId: `plan_${req.user._id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -418,19 +333,21 @@ const selectPlan = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      currentTier: user.subscriptionTier,
+      currentTier: snapshot.tier,
       billing,
       amountInr,
-      activatedAt: user.subscriptionActivatedAt.toISOString(),
+      activatedAt: snapshot.activatedAt,
+      expiresAt: snapshot.expiresAt,
+      subscription: snapshot,
       isDemoPlan: true,
     },
-    message: `${tier.toUpperCase()} (${billing}) plan activated`,
+    message: `${normalizedTier.toUpperCase()} (${billing}) plan activated`,
     timestamp: new Date().toISOString(),
   });
 });
 
 const cancelSubscription = asyncHandler(async (req, res) => {
-  const tier = String(req.user.subscriptionTier || 'free').toLowerCase();
+  const tier = normalizeTier(req.user.subscriptionTier);
   if (tier === 'free') {
     throw new ApiError(409, 'NO_ACTIVE_MEMBERSHIP', 'There is no paid membership to cancel.');
   }
@@ -439,10 +356,16 @@ const cancelSubscription = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(
     req.user._id,
     {
-      $set: { subscriptionTier: 'free', subscriptionCanceledAt: canceledAt },
+      $set: {
+        subscriptionTier: 'free',
+        subscriptionStatus: 'cancelled',
+        subscriptionCanceledAt: canceledAt,
+      },
+      $unset: { subscriptionExpiresAt: 1 },
     },
     { new: true },
   );
+  await Profile.updateOne({ userId: req.user._id }, { $set: { subscriptionTier: 'free' } });
 
   res.status(200).json({
     success: true,
@@ -523,6 +446,8 @@ const clearNotifications = asyncHandler(async (req, res) => {
 module.exports = {
   MEMBERSHIP_PLANS,
   getPlans,
+  getMySubscription,
+  activateBoost,
   validateCoupon,
   createCashfreeOrder,
   confirmCashfreePayment,
