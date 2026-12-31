@@ -6,6 +6,7 @@ const { env } = require('./config/env');
 const { logger } = require('./config/logger');
 const Payment = require('./models/Payment.model');
 const { registerChatSocket } = require('./sockets/chat.socket');
+const { startSubscriptionExpiryScheduler } = require('./jobs/subscriptionExpiry.job');
 
 async function bootstrap() {
   await connectDB();
@@ -24,6 +25,7 @@ async function bootstrap() {
 
   app.set('io', io);
   registerChatSocket(io);
+  startSubscriptionExpiryScheduler();
 
   server.listen(env.PORT, '0.0.0.0', () => {
     logger.info(`LAVENTRA API listening on http://0.0.0.0:${env.PORT}/api/v1`);

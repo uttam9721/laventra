@@ -104,6 +104,8 @@ const profileSchema = new mongoose.Schema(
       type: { type: String, enum: ['Point'], default: 'Point' },
       coordinates: { type: [Number], default: [77.209, 28.6139] },
     },
+    locationVisible: { type: Boolean, default: true },
+    locationUpdatedAt: { type: Date },
     aboutMe: { type: String, trim: true, default: '' },
     partnerAgeMin: { type: Number, min: 18, max: 75, default: 22 },
     partnerAgeMax: { type: Number, min: 18, max: 80, default: 32 },

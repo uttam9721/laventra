@@ -14,6 +14,7 @@ const {
   consumeDailyLike,
   consumeSuperLike,
 } = require("../services/subscription.service");
+const { sendNotificationToUser } = require("../services/fcm.service");
 
 function serializeInterestProfile(profile, privacyCtx = null) {
   if (!profile) return null;
@@ -248,6 +249,36 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
         profileId: String(myProfile._id),
         type: "interest",
       });
+    }
+
+    const senderName = myProfile.fullName || "Someone";
+    if (isSuperLike) {
+      sendNotificationToUser({
+        userId: profile.userId,
+        category: "SUPER_LIKE",
+        title: "New Super Like ❤️",
+        body: `${senderName} sent you a Super Like!`,
+        channelId: "laventra_social",
+        data: {
+          type: "SUPER_LIKE",
+          senderProfileId: String(myProfile._id),
+          route: `/app/matches?profileId=${String(myProfile._id)}`,
+        },
+      }).catch(() => {});
+    } else {
+      sendNotificationToUser({
+        userId: profile.userId,
+        category: "SEND_INTEREST",
+        title: "New Interest 💌",
+        body: `${senderName} is interested in your profile!`,
+        channelId: "laventra_social",
+        data: {
+          type: "SEND_INTEREST",
+          senderProfileId: String(myProfile._id),
+          interestId: String(created._id),
+          route: `/app/interests?profileId=${String(myProfile._id)}`,
+        },
+      }).catch(() => {});
     }
   }
 

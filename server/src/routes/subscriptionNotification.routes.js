@@ -50,5 +50,9 @@ router.get('/notifications', requireAuth, subNotifController.listNotifications);
 router.patch('/notifications/read-all', requireAuth, subNotifController.markAllRead);
 router.patch('/notifications/:id/read', requireAuth, subNotifController.markNotificationRead);
 router.delete('/notifications', requireAuth, subNotifController.clearNotifications);
+router.post('/notifications/fcm-token', requireAuth, subNotifController.registerFcmToken);
+router.delete('/notifications/fcm-token', requireAuth, subNotifController.removeFcmToken);
+router.get('/notifications/preferences', requireAuth, subNotifController.getNotificationPreferences);
+router.patch('/notifications/preferences', requireAuth, subNotifController.updateNotificationPreferences);
 
 module.exports = router;

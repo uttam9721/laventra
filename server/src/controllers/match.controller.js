@@ -13,9 +13,11 @@ const {
 const {
   consumeDailyLike,
   syncAndEvaluateSubscription,
+  getAdminPlanLimitOverrides,
 } = require('../services/subscription.service');
 const {
   buildAdvancedProfileQuery,
+  resolveCityCoordinates,
   SEARCH_PROJECTION,
 } = require('../services/searchFilter.service');
 
@@ -731,9 +733,170 @@ const respondPhotoAccess = asyncHandler(async (req, res) => {
   });
 });
 
+const getNearbyUsers = asyncHandler(async (req, res) => {
+  const { snapshot } = await syncAndEvaluateSubscription(req.user._id);
+  const overrides = await getAdminPlanLimitOverrides(snapshot.tier);
+  const defaultMaxKmByTier = { free: 25, basic: 50, gold: 100, premium: 100 };
+  const tierMaxKm = Number(overrides?.nearbyMaxKm || defaultMaxKmByTier[snapshot.tier] || 100);
+
+  const requestedKm = Number(req.query.distanceKm || req.query.radiusKm || 25);
+  const allowedDistances = [5, 10, 25, 50, 100];
+  const validKm = allowedDistances.includes(requestedKm) ? requestedKm : 25;
+  const effectiveMaxKm = Math.min(validKm, tierMaxKm);
+
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const myProfile = await Profile.findOne({ userId: req.user._id }).lean();
+  let centerCoords = null;
+
+  const qLat = req.query.lat !== undefined ? Number(req.query.lat) : null;
+  const qLng = req.query.lng !== undefined ? Number(req.query.lng) : null;
+  if (
+    qLat !== null &&
+    qLng !== null &&
+    Number.isFinite(qLat) &&
+    Number.isFinite(qLng) &&
+    qLat >= -90 &&
+    qLat <= 90 &&
+    qLng >= -180 &&
+    qLng <= 180 &&
+    !(qLat === 0 && qLng === 0)
+  ) {
+    centerCoords = [qLng, qLat];
+  } else if (
+    Array.isArray(myProfile?.location?.coordinates) &&
+    myProfile.location.coordinates.length === 2 &&
+    !(myProfile.location.coordinates[0] === 0 && myProfile.location.coordinates[1] === 0)
+  ) {
+    centerCoords = myProfile.location.coordinates;
+  } else if (req.query.city || myProfile?.city) {
+    const resolved = resolveCityCoordinates(req.query.city || myProfile?.city);
+    if (resolved) {
+      centerCoords = resolved;
+    }
+  }
+
+  if (!centerCoords) {
+    return res.status(200).json({
+      success: true,
+      data: {
+        items: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 1,
+        radiusKm: effectiveMaxKm,
+        tierMaxKm,
+        requiresLocation: true,
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  const [excluded, blockedMeProfiles, shortlistedRows, hiddenOrSuspendedUsers] = await Promise.all([
+    SkipBlock.find({ userId: req.user._id, action: { $in: ['skip', 'block'] } }).select('profileId').lean(),
+    myProfile
+      ? SkipBlock.find({ profileId: myProfile._id, action: 'block' }).select('userId').lean()
+      : Promise.resolve([]),
+    Shortlist.find({ userId: req.user._id }).select('profileId').lean(),
+    User.find({ $or: [{ 'privacy.profileVisible': false }, { isSuspended: true }] }).select('_id').lean(),
+  ]);
+
+  const excludedProfileIds = excluded.map((e) => e.profileId);
+  const excludedUserIds = [
+    req.user._id,
+    ...hiddenOrSuspendedUsers.map((u) => u._id),
+    ...blockedMeProfiles.map((b) => b.userId),
+  ];
+  const shortlistedSet = new Set(shortlistedRows.map((s) => String(s.profileId)));
+
+  const matchQuery = {
+    isDemoSeed: { $ne: true },
+    locationVisible: { $ne: false },
+    'privacySettings.profileVisibility': { $ne: 'Private' },
+    userId: { $nin: excludedUserIds },
+    _id: { $nin: excludedProfileIds },
+    'location.coordinates': { $exists: true, $ne: [0, 0] },
+  };
+
+  if (myProfile?.gender) {
+    matchQuery.gender = myProfile.gender === 'Male' ? 'Female' : 'Male';
+  }
+
+  const now = new Date();
+  const pipeline = [
+    {
+      $geoNear: {
+        near: { type: 'Point', coordinates: centerCoords },
+        distanceField: 'distanceMeters',
+        maxDistance: effectiveMaxKm * 1000,
+        spherical: true,
+        query: matchQuery,
+      },
+    },
+    {
+      $addFields: {
+        isBoostActive: {
+          $cond: [{ $gt: ['$boostedUntil', now] }, 1, 0],
+        },
+      },
+    },
+    {
+      $sort: {
+        isBoostActive: -1,
+        distanceMeters: 1,
+        _id: 1,
+      },
+    },
+    {
+      $facet: {
+        metadata: [{ $count: 'total' }],
+        data: [{ $skip: skip }, { $limit: limit }],
+      },
+    },
+  ];
+
+  const aggResult = await Profile.aggregate(pipeline);
+  const total = aggResult?.[0]?.metadata?.[0]?.total || 0;
+  const docs = aggResult?.[0]?.data || [];
+
+  const privacyCtx = await loadPrivacyContext(docs, req.user);
+  const items = docs.map((doc) => {
+    const serialized = serializeCandidate(doc, myProfile, getCandidateSerializationOptions(doc, privacyCtx));
+    // Never expose exact lat/lng to other users; return rounded KM only
+    delete serialized.location;
+    const km = Math.max(1, Math.round((doc.distanceMeters || 0) / 1000));
+    return {
+      ...serialized,
+      distanceKm: km,
+      distanceLabel: `${km} KM away`,
+      isBoosted: Boolean(doc.boostedUntil && new Date(doc.boostedUntil) > now),
+      shortlisted: shortlistedSet.has(String(doc._id)),
+    };
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      radiusKm: effectiveMaxKm,
+      requestedRadiusKm: validKm,
+      tierMaxKm,
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   getDiscoverFeed,
   searchProfiles,
+  getNearbyUsers,
   getMutualMatches,
   getShortlist,
   getWhoLikedMe,

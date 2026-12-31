@@ -39,6 +39,11 @@ const envSchema = z.object({
     .optional()
     .default(process.env.NODE_ENV === 'production' ? 'false' : 'true')
     .transform((v) => v !== 'false'),
+  FIREBASE_PROJECT_ID: trimmedStr,
+  FIREBASE_CLIENT_EMAIL: trimmedStr,
+  FIREBASE_PRIVATE_KEY: trimmedStr,
+  FIREBASE_SERVICE_ACCOUNT_PATH: trimmedStr,
+  APP_TIMEZONE: z.string().trim().default('Asia/Kolkata'),
 }).superRefine((values, ctx) => {
   if (values.NODE_ENV !== 'production') return;
   for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
@@ -99,5 +104,9 @@ if (
 
 env.twilioConfigError = twilioIssues.length > 0 ? twilioIssues.join(' ') : null;
 env.hasCashfree = Boolean(env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY);
+env.hasFirebase = Boolean(
+  env.FIREBASE_SERVICE_ACCOUNT_PATH ||
+    (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY),
+);
 
 module.exports = { env };

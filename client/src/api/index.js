@@ -74,6 +74,8 @@ export const profilesApi = {
     apiRequest('/profiles/me/settings', { method: 'PATCH', body: settings }),
   recordView: (id) => apiRequest(`/profiles/${id}/view`, { method: 'POST' }),
   getViews: () => apiRequest('/profiles/me/views'),
+  updateLocation: (payload) =>
+    apiRequest('/profiles/me/location', { method: 'POST', body: payload }),
   deleteMe: () => apiRequest('/profiles/me', { method: 'DELETE' }),
 };
 
@@ -87,6 +89,14 @@ export const matchesApi = {
     return apiRequest(`/matches/discover${suffix}`);
   },
   mutual: () => apiRequest('/matches/mutual'),
+  nearby: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest(`/matches/nearby${suffix}`);
+  },
   search: (params = {}) => {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
@@ -214,9 +224,23 @@ export const subscriptionsApi = {
   },
 };
 
+export const boostApi = {
+  activate: () => apiRequest('/boost/activate', { method: 'POST' }),
+  getStatus: () => apiRequest('/boost/status'),
+  getUsage: () => apiRequest('/boost/usage'),
+  getHistory: () => apiRequest('/boost/history'),
+};
+
 export const notificationsApi = {
   list: () => apiRequest('/notifications'),
   readAll: () => apiRequest('/notifications/read-all', { method: 'PATCH' }),
   readOne: (id) => apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }),
   clearAll: () => apiRequest('/notifications', { method: 'DELETE' }),
+  registerFcmToken: (payload) =>
+    apiRequest('/notifications/fcm-token', { method: 'POST', body: payload }),
+  removeFcmToken: (payload) =>
+    apiRequest('/notifications/fcm-token', { method: 'DELETE', body: payload }),
+  getPreferences: () => apiRequest('/notifications/preferences'),
+  updatePreferences: (prefs) =>
+    apiRequest('/notifications/preferences', { method: 'PATCH', body: prefs }),
 };

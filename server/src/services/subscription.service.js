@@ -1,6 +1,12 @@
 const { ApiError } = require('../middlewares/error.middleware');
+const AdminConfig = require('../models/AdminConfig.model');
+const BoostSession = require('../models/BoostSession.model');
 const Profile = require('../models/Profile.model');
 const User = require('../models/User.model');
+const {
+  getDateKeyInTimezone,
+  supersedeOldExpiryReminders,
+} = require('../jobs/subscriptionExpiry.job');
 
 const TIER_RANK = {
   free: 0,
@@ -162,10 +168,21 @@ function getPlanDefinition(tier) {
   return PLAN_DEFINITIONS.find((p) => p.id === normalized) || PLAN_DEFINITIONS[0];
 }
 
-function getNextUtcMidnight(from = new Date()) {
-  const d = new Date(from);
-  d.setUTCHours(24, 0, 0, 0);
-  return d;
+function getNextKolkataMidnightUtc(from = new Date()) {
+  const key = getDateKeyInTimezone(from, 'Asia/Kolkata');
+  const [y, m, d] = key.split('-').map(Number);
+  const nextDay = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return new Date(`${nextDay}T00:00:00.000+05:30`);
+}
+
+async function getAdminPlanLimitOverrides(tier) {
+  try {
+    const cfg = await AdminConfig.findOne({ key: 'default' }).select('plans').lean();
+    const match = (cfg?.plans || []).find((p) => normalizeTier(p.id) === normalizeTier(tier));
+    return match?.limits && typeof match.limits === 'object' ? match.limits : null;
+  } catch {
+    return null;
+  }
 }
 
 function addBillingDuration(from, billing = 'monthly') {
@@ -265,12 +282,18 @@ async function syncAndEvaluateSubscription(userId) {
     updates.subscriptionStatus = 'free';
   }
 
-  const usage = user.subscriptionUsage || {};
+  const usage = user?.subscriptionUsage || {};
 
-  // Daily Likes reset at UTC midnight
-  if (!usage.dailyLikesResetAt || new Date(usage.dailyLikesResetAt).getTime() <= now.getTime()) {
+  // Daily Likes reset at Asia/Kolkata midnight (date-key based)
+  const todayKey = getDateKeyInTimezone(now, 'Asia/Kolkata');
+  if (usage.dailyDateKey !== todayKey || !usage.dailyLikesResetAt || new Date(usage.dailyLikesResetAt).getTime() <= now.getTime()) {
+    updates['subscriptionUsage.dailyDateKey'] = todayKey;
     updates['subscriptionUsage.dailyLikesCount'] = 0;
-    updates['subscriptionUsage.dailyLikesResetAt'] = getNextUtcMidnight(now);
+    updates['subscriptionUsage.dailyInterestsCount'] = 0;
+    updates['subscriptionUsage.dailySuperLikesCount'] = 0;
+    updates['subscriptionUsage.dailyBoostsCount'] = 0;
+    updates['subscriptionUsage.dailyRewindsCount'] = 0;
+    updates['subscriptionUsage.dailyLikesResetAt'] = getNextKolkataMidnightUtc(now);
   }
 
   // Monthly usage reset based on actual subscription billing cycle
@@ -427,7 +450,11 @@ async function consumeSuperLike(userId, hasNote = false) {
  */
 async function consumeProfileBoost(userId) {
   const { snapshot } = await syncAndEvaluateSubscription(userId);
-  const limit = snapshot.limits.monthlyBoosts;
+  const overrides = await getAdminPlanLimitOverrides(snapshot.tier);
+  const limit =
+    overrides && typeof overrides.monthlyBoosts === 'number'
+      ? overrides.monthlyBoosts
+      : snapshot.limits.monthlyBoosts;
 
   if (limit <= 0) {
     throw new ApiError(
@@ -439,7 +466,25 @@ async function consumeProfileBoost(userId) {
     );
   }
 
-  const historyEntry = { action: 'boost', tier: snapshot.tier, at: new Date() };
+  const now = new Date();
+  // Expire any stale boost sessions
+  await BoostSession.updateMany(
+    { userId, status: 'active', expiresAt: { $lte: now } },
+    { $set: { status: 'expired' } },
+  );
+
+  const profile = await Profile.findOne({ userId }).select('boostedUntil');
+  if (profile?.boostedUntil && new Date(profile.boostedUntil).getTime() > now.getTime()) {
+    throw new ApiError(
+      409,
+      'BOOST_ALREADY_ACTIVE',
+      'Your Profile Boost is already active right now.',
+      undefined,
+      { boostedUntil: new Date(profile.boostedUntil).toISOString() },
+    );
+  }
+
+  const historyEntry = { action: 'boost', tier: snapshot.tier, at: now };
   const updated = await User.findOneAndUpdate(
     {
       _id: userId,
@@ -449,7 +494,10 @@ async function consumeProfileBoost(userId) {
       ],
     },
     {
-      $inc: { 'subscriptionUsage.boostsUsed': 1 },
+      $inc: {
+        'subscriptionUsage.boostsUsed': 1,
+        'subscriptionUsage.dailyBoostsCount': 1,
+      },
       $push: { 'subscriptionUsage.history': { $each: [historyEntry], $slice: -50 } },
     },
     { new: true },
@@ -471,12 +519,60 @@ async function consumeProfileBoost(userId) {
     );
   }
 
-  const boostedUntil = new Date(Date.now() + 30 * 60 * 1000);
+  const boostedUntil = new Date(now.getTime() + 30 * 60 * 1000);
   await Profile.updateOne({ userId }, { $set: { boostedUntil } });
+  const session = await BoostSession.create({
+    userId,
+    startedAt: now,
+    expiresAt: boostedUntil,
+    durationMinutes: 30,
+    status: 'active',
+    tierAtActivation: snapshot.tier,
+  });
 
   return {
     snapshot: formatSubscriptionSnapshot(updated),
     boostedUntil: boostedUntil.toISOString(),
+    sessionId: String(session._id),
+  };
+}
+
+/**
+ * Reusable centralized limit checker for daily/cycle features.
+ */
+async function checkSubscriptionLimit(userId, featureType) {
+  const { user, snapshot } = await syncAndEvaluateSubscription(userId);
+  const overrides = await getAdminPlanLimitOverrides(snapshot.tier);
+  const usage = user.subscriptionUsage || {};
+
+  const featureMap = {
+    dailyLikes: {
+      used: Number(usage.dailyLikesCount || 0),
+      limit: overrides?.dailyLikes ?? snapshot.limits.dailyLikes,
+    },
+    dailyInterests: {
+      used: Number(usage.dailyInterestsCount || 0),
+      limit: overrides?.dailyInterests ?? snapshot.limits.dailyLikes,
+    },
+    dailySuperLikes: {
+      used: Number(usage.superLikesUsed || 0),
+      limit: overrides?.monthlySuperLikes ?? snapshot.limits.monthlySuperLikes,
+    },
+    dailyBoosts: {
+      used: Number(usage.boostsUsed || 0),
+      limit: overrides?.monthlyBoosts ?? snapshot.limits.monthlyBoosts,
+    },
+  };
+
+  const entry = featureMap[featureType];
+  if (!entry) return { allowed: true, used: 0, limit: null, remaining: null, tier: snapshot.tier };
+  const allowed = entry.limit === null || entry.limit === undefined || entry.used < entry.limit;
+  return {
+    allowed,
+    used: entry.used,
+    limit: entry.limit,
+    remaining: entry.limit === null || entry.limit === undefined ? null : Math.max(0, entry.limit - entry.used),
+    tier: snapshot.tier,
   };
 }
 
@@ -544,6 +640,9 @@ async function activateSubscriptionForUser({ userId, tier, billing = 'monthly' }
     { $set: { subscriptionTier: normalizedTier } },
   );
 
+  // Supersede any pending 3-day expiry reminders from the previous billing period
+  await supersedeOldExpiryReminders(userId, expiresAt).catch(() => {});
+
   return {
     user: updated,
     snapshot: formatSubscriptionSnapshot(updated),
@@ -587,8 +686,10 @@ module.exports = {
   PLAN_DEFINITIONS,
   normalizeTier,
   getPlanDefinition,
+  getAdminPlanLimitOverrides,
   formatSubscriptionSnapshot,
   syncAndEvaluateSubscription,
+  checkSubscriptionLimit,
   consumeDailyLike,
   consumeSuperLike,
   consumeProfileBoost,

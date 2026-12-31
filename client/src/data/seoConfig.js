@@ -257,9 +257,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/membership': {
-    title: 'Pricing & Membership Plans – Silver, Gold & Premium | TheLaventra',
+    title: 'Pricing & Membership Plans – Basic, Gold & Premium | TheLaventra',
     description:
-      'Compare TheLaventra Free, Silver (₹49), Gold (₹99), and Premium (₹199) membership plans for verified chat, super likes, and priority discovery.',
+      'Compare TheLaventra Free (₹0), Basic (₹49/mo), Gold (₹99/mo), and Premium (₹149/mo) dating plans for unlimited likes, super likes, profile boost, and priority discovery.',
     canonical: `${SITE_URL}/membership`,
     robots: 'index, follow',
     changefreq: 'weekly',
@@ -296,9 +296,9 @@ export const PUBLIC_SEO_ROUTES = {
     ],
   },
   '/membership-plans': {
-    title: 'Membership Plans – Silver, Gold & Premium | TheLaventra',
+    title: 'Membership Plans – Basic, Gold & Premium | TheLaventra',
     description:
-      'Compare TheLaventra Free, Silver, Gold, and Premium membership plans for verified chat, super likes, and priority discovery.',
+      'Compare TheLaventra Free (₹0), Basic (₹49/mo), Gold (₹99/mo), and Premium (₹149/mo) dating plans for unlimited likes, super likes, profile boost, and priority discovery.',
     canonical: `${SITE_URL}/membership`,
     robots: 'index, follow',
     excludeFromSitemap: true,

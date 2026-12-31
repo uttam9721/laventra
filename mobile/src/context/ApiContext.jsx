@@ -10,6 +10,7 @@ import { ENV } from '@/constants/env';
 import { apiClient } from '@/services/api.client';
 import { authService } from '@/services/auth.service';
 import { matchService } from '@/services/match.service';
+import { notificationService } from '@/services/notification.service';
 import { profileService } from '@/services/profile.service';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -88,6 +89,7 @@ export function ApiProvider({ children }) {
   // Keep mobile app chats, interests & profiles synced automatically every 5s
   useEffect(() => {
     if (ENV.USE_MOCK_API || !session) return;
+    notificationService.registerAndroidFcmToken().catch(() => {});
     const timer = setInterval(() => {
       syncWithServer();
     }, 5000);
@@ -111,6 +113,15 @@ export function ApiProvider({ children }) {
       resetPassword: (payload) => authService.resetPassword(payload),
       saveProfile: (profile) => profileService.saveProfile(profile),
       searchMatches: (filters) => matchService.searchProfilesRemote(filters),
+      getNearbyUsers: (params = {}) => {
+        const qs = new URLSearchParams(params).toString();
+        return apiClient.request(`/matches/nearby${qs ? `?${qs}` : ''}`);
+      },
+      updateMyLocation: (payload) =>
+        apiClient.request('/profiles/me/location', { method: 'POST', body: payload }),
+      activateBoost: () => apiClient.request('/boost/activate', { method: 'POST' }),
+      getBoostStatus: () => apiClient.request('/boost/status'),
+      removeAndroidFcmToken: () => notificationService.removeAndroidFcmToken(),
     }),
     [serverStatus, isSyncing, checkHealth, refreshData, onboardingCompleted],
   );

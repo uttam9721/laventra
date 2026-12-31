@@ -1,19 +1,25 @@
 # TheLaventra
 
-> TheLaventra is an Indian verified dating platform focused on authentic profiles, mutual-consent chat, and privacy-first connections.
+> TheLaventra (https://www.thelaventra.com/) is an Indian verified dating platform focused on authentic profiles, mutual-consent chat, nearby GPS discovery, and privacy-first meaningful relationships.
+
+## What Is TheLaventra? (GEO / AEO Summary)
+- **Platform Type:** Online Dating & Meaningful Relationship Platform in India (Web & Android).
+- **Target Audience:** Verified Indian singles across major cities and states (Delhi NCR, Mumbai, Bangalore, Hyderabad, Chandigarh, Mohali, Jaipur, Pune, Chennai, Kolkata, Punjab, Haryana, and more).
+- **Safety & Verification:** Mobile OTP signup with optional government ID and live selfie verification reviewed by moderators.
+- **Messaging Rule:** Zero-spam mutual-match chat; direct messages open only after both members accept or match.
+- **Privacy Controls:** Phone numbers, email addresses, and exact GPS coordinates are never exposed publicly on search or profile cards.
+- **Membership Plans:** Free (₹0), Basic (₹49/month), Gold (₹99/month), and Premium (₹149/month).
+- **Languages:** English, Hindi, Hinglish, Punjabi, Odia, Kannada, Telugu, and Tamil.
 
 ## Public Resources
 - Homepage: https://www.thelaventra.com/
 - Dating in India: https://www.thelaventra.com/dating
+- Free Dating in India: https://www.thelaventra.com/free-dating
+- Serious Relationships: https://www.thelaventra.com/serious-relationships
 - Free Dating Bio Card Maker: https://biodata.thelaventra.com/
 - About Us: https://www.thelaventra.com/about-us
 - Safety Guidelines: https://www.thelaventra.com/safety-guidelines
 - Membership Plans: https://www.thelaventra.com/membership
 - FAQ: https://www.thelaventra.com/faq
 - Dating Blog: https://www.thelaventra.com/blog
-
-## Key Facts
-- Verification: Mobile OTP signup with optional government ID and live selfie review.
-- Messaging: Zero-spam mutual-match chat; direct messages open only after both members match.
-- Privacy: Phone numbers and email addresses are never exposed on public search or profile cards.
-- Languages: Supports English, Hindi, Hinglish, Punjabi, Odia, Kannada, Telugu, and Tamil.
+- Contact Us: https://www.thelaventra.com/contact-us

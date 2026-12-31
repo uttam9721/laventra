@@ -564,9 +564,6 @@ export function RegisterPage({
   const [err, setErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [regOtpSent, setRegOtpSent] = useState(false);
-  const [regOtp, setRegOtp] = useState('');
-  const [regInfo, setRegInfo] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [completedSummary, setCompletedSummary] = useState(null);
   const [locating, setLocating] = useState(false);
@@ -879,34 +876,15 @@ export function RegisterPage({
       const cleanPhone = String(data.phone || '').replace(/\D/g, '').slice(-10);
       setSubmitting(true);
       try {
-        if (!regOtpSent) {
-          const res = await sendOtp(cleanPhone, '+91', {
-            intent: 'register',
-            email: String(data.email || '').trim(),
-          });
-          const demoHint = res?.data?.demoHint;
-          setRegOtpSent(true);
-          setRegInfo(
-            demoHint
-              ? `OTP sent to +91 ${cleanPhone} (${demoHint})`
-              : `OTP sent to +91 ${cleanPhone}`
-          );
-          onToast?.('OTP sent to your mobile number!', 'check-circle-2');
-          return;
-        }
-        if (regOtp.trim().length < 4) {
-          setErr('Enter the 4-6 digit OTP sent to your mobile number.');
-          return;
-        }
+        // OTP step disabled during registration — register directly
         await registerWithEmail({
           name: String(data.fullName || '').trim(),
           fullName: String(data.fullName || '').trim(),
           email: String(data.email || '').trim(),
           phone: cleanPhone,
           password: data.password,
-          otp: regOtp.trim(),
         });
-        onToast?.('Mobile verified & account created! Now complete your profile.', 'check-circle-2');
+        onToast?.('Account created! Now complete your profile.', 'check-circle-2');
         setDir('next');
         setIdx((i) => i + 1);
       } catch (e) {
@@ -1123,72 +1101,7 @@ export function RegisterPage({
             </span>
           </label>
 
-          {regInfo && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
-              {regInfo}
-            </div>
-          )}
-
-          {regOtpSent && (
-            <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700">
-                  Mobile Verification OTP (+91 {data.phone})
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRegOtpSent(false);
-                    setRegOtp('');
-                    setRegInfo('');
-                    setErr('');
-                  }}
-                  className="text-[11px] font-semibold text-pink-700 hover:underline"
-                >
-                  Change details
-                </button>
-              </div>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={regOtp}
-                onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Enter 4-6 digit OTP"
-                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 text-sm text-center font-bold tracking-widest outline-none focus:border-[#B41E5C]"
-              />
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={async () => {
-                    const cleanPhone = String(data.phone || '').replace(/\D/g, '').slice(-10);
-                    setErr('');
-                    setSubmitting(true);
-                    try {
-                      const res = await sendOtp(cleanPhone, '+91', {
-                        intent: 'register',
-                        email: String(data.email || '').trim(),
-                      });
-                      const demoHint = res?.data?.demoHint;
-                      setRegInfo(
-                        demoHint
-                          ? `OTP resent to +91 ${cleanPhone} (${demoHint})`
-                          : `OTP resent to +91 ${cleanPhone}`
-                      );
-                    } catch (e) {
-                      setErr(e?.message || 'Unable to resend OTP');
-                    } finally {
-                      setSubmitting(false);
-                    }
-                  }}
-                  className="text-[11px] font-semibold text-pink-700 hover:underline disabled:opacity-50"
-                >
-                  Resend OTP
-                </button>
-              </div>
-            </div>
-          )}
+          {/* OTP step commented out — direct registration enabled */}
 
           {err && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium">
@@ -1202,13 +1115,7 @@ export function RegisterPage({
             className="w-full py-3 rounded-xl text-sm font-bold text-white transition disabled:opacity-50"
             style={{ backgroundColor: '#C2185B' }}
           >
-            {submitting
-              ? regOtpSent
-                ? 'Verifying & Creating Account...'
-                : 'Sending OTP...'
-              : regOtpSent
-                ? 'Verify OTP & Create Account'
-                : 'Send OTP & Continue'}
+            {submitting ? 'Creating Account...' : 'Create Account & Continue'}
           </button>
 
           <div className="text-center text-xs text-slate-500 pt-1">

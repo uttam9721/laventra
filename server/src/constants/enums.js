@@ -12,11 +12,13 @@ const INTEREST_STATUSES = ['pending', 'accepted', 'declined'];
 const MEMBERSHIP_TIERS = ['free', 'basic', 'gold', 'premium'];
 const NOTIFICATION_TYPES = [
   'new_interest',
+  'super_like',
   'accepted_interest',
   'new_message',
   'profile_view',
   'verification_update',
   'photo_request',
+  'subscription_expiry',
 ];
 
 module.exports = {

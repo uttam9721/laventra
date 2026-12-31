@@ -578,6 +578,61 @@ const getRegistrationSteps = asyncHandler(async (_req, res) => {
   });
 });
 
+const updateMyLocation = asyncHandler(async (req, res) => {
+  const { lat, lng, city, state, country, locationVisible } = req.body || {};
+  const setFields = {};
+
+  if (lat !== undefined && lng !== undefined) {
+    const numLat = Number(lat);
+    const numLng = Number(lng);
+    if (
+      !Number.isFinite(numLat) ||
+      !Number.isFinite(numLng) ||
+      numLat < -90 ||
+      numLat > 90 ||
+      numLng < -180 ||
+      numLng > 180 ||
+      (numLat === 0 && numLng === 0)
+    ) {
+      throw new ApiError(400, 'INVALID_COORDINATES', 'Valid non-zero latitude and longitude are required');
+    }
+    setFields.location = { type: 'Point', coordinates: [numLng, numLat] };
+    setFields.locationUpdatedAt = new Date();
+  }
+
+  if (typeof city === 'string' && city.trim()) setFields.city = city.trim().slice(0, 80);
+  if (typeof state === 'string' && state.trim()) setFields.state = state.trim().slice(0, 80);
+  if (typeof country === 'string' && country.trim()) setFields.country = country.trim().slice(0, 80);
+  if (typeof locationVisible === 'boolean') setFields.locationVisible = locationVisible;
+
+  if (Object.keys(setFields).length === 0) {
+    throw new ApiError(400, 'NO_LOCATION_DATA', 'Provide coordinates, city, or locationVisible flag');
+  }
+
+  const profile = await Profile.findOneAndUpdate(
+    { userId: req.user._id },
+    { $set: setFields },
+    { new: true },
+  ).select('city state country locationVisible locationUpdatedAt');
+
+  if (!profile) {
+    throw new ApiError(404, 'PROFILE_NOT_FOUND', 'Complete your profile before updating location');
+  }
+
+  res.status(200).json({
+    success: true,
+    data: {
+      city: profile.city,
+      state: profile.state,
+      country: profile.country,
+      locationVisible: profile.locationVisible !== false,
+      locationUpdatedAt: profile.locationUpdatedAt ? profile.locationUpdatedAt.toISOString() : null,
+      hasCoordinates: Boolean(setFields.location || profile.locationUpdatedAt),
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   getRegistrationSteps,
   getMyProfile,
@@ -585,6 +640,7 @@ module.exports = {
   uploadPhoto,
   requestVerification,
   updateSettings,
+  updateMyLocation,
   deleteMyAccount,
   recordProfileView,
   getProfileViews,

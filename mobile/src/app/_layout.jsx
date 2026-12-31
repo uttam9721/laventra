@@ -2,7 +2,7 @@ import '../../global.css';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -143,6 +143,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const router = useRouter();
   const hydrate = useAppStore((s) => s.hydrate);
   const isHydrated = useAppStore((s) => s.isHydrated);
   const [introDone, setIntroDone] = useState(false);
@@ -158,7 +159,11 @@ export default function RootLayout() {
   useEffect(() => {
     notificationService.configureForegroundHandler();
     hydrate();
-  }, [hydrate]);
+    const unsubNotifs = notificationService.subscribeNotificationResponses((route) => {
+      if (route) router.push(route);
+    });
+    return () => unsubNotifs?.();
+  }, [hydrate, router]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

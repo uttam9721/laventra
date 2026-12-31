@@ -10,6 +10,8 @@ const {
   getCandidateSerializationOptions,
   serializeCandidate,
 } = require('../services/match.service');
+const { sendNotificationToUser } = require('../services/fcm.service');
+const { isUserViewingConversation } = require('../sockets/chat.socket');
 
 function assertChatPlan() {
   // Free users are allowed to chat after a mutual match (enforced by assertChatAccess).
@@ -294,6 +296,29 @@ const sendMessage = asyncHandler(async (req, res) => {
             read: false,
           },
         });
+      }
+
+      const receiverViewingThisChat = isUserViewingConversation(
+        io,
+        profile.userId,
+        senderProfile._id,
+      );
+      if (!receiverViewingThisChat) {
+        const senderName = senderProfile.fullName || 'New Match';
+        const preview = String(text || '').trim().slice(0, 120);
+        sendNotificationToUser({
+          userId: profile.userId,
+          category: 'NEW_MESSAGE',
+          title: 'New Message 💬',
+          body: `${senderName}: ${preview}`,
+          channelId: 'laventra_chat',
+          data: {
+            type: 'NEW_MESSAGE',
+            conversationId: String(recipientThread._id),
+            senderProfileId: String(senderProfile._id),
+            route: `/app/chat?profileId=${String(senderProfile._id)}`,
+          },
+        }).catch(() => {});
       }
     }
   }

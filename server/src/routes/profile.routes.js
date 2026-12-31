@@ -21,6 +21,7 @@ router.put('/me', writeActionLimiter, validate(updateProfileSchema), profileCont
 router.post('/me/photos', uploadLimiter, uploadPhotoMiddleware.single('photo'), profileController.uploadPhoto);
 router.post('/me/verify', writeActionLimiter, profileController.requestVerification);
 router.patch('/me/settings', writeActionLimiter, validate(updateSettingsSchema), profileController.updateSettings);
+router.post('/me/location', writeActionLimiter, profileController.updateMyLocation);
 router.get('/me/views', requireTier('basic', 'See Profile Visitors'), profileController.getProfileViews);
 router.post('/:id/view', profileController.recordProfileView);
 router.delete('/me', profileController.deleteMyAccount);

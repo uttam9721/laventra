@@ -110,10 +110,13 @@ export default function SettingsPage({
     hidePhoneNumber: user?.privacy?.hidePhoneNumber ?? true,
   };
   const notifPrefs = {
+    pushEnabled: user?.notificationPrefs?.pushEnabled ?? true,
     newInterests: user?.notificationPrefs?.newInterests ?? true,
+    superLikes: user?.notificationPrefs?.superLikes ?? true,
     acceptedInterests: user?.notificationPrefs?.acceptedInterests ?? true,
     messages: user?.notificationPrefs?.messages ?? true,
     profileViews: user?.notificationPrefs?.profileViews ?? true,
+    subscriptionExpiry: user?.notificationPrefs?.subscriptionExpiry ?? true,
   };
 
   const handleToggleTheme = () => {
@@ -307,6 +310,20 @@ export default function SettingsPage({
 
         <div className="grid sm:grid-cols-2 gap-2.5">
           <SettingToggle
+            label="Push Notifications"
+            description="Master toggle for web & mobile push alerts"
+            checked={notifPrefs.pushEnabled}
+            disabled={updateSettingsMutation.isPending}
+            onChange={(val) => handleNotifChange('pushEnabled', val)}
+          />
+          <SettingToggle
+            label="Super Likes"
+            description="Alerts when someone sends you a Super Like"
+            checked={notifPrefs.superLikes}
+            disabled={updateSettingsMutation.isPending}
+            onChange={(val) => handleNotifChange('superLikes', val)}
+          />
+          <SettingToggle
             label="New Interests"
             description="When someone sends you an interest"
             checked={notifPrefs.newInterests}
@@ -333,6 +350,13 @@ export default function SettingsPage({
             checked={notifPrefs.profileViews}
             disabled={updateSettingsMutation.isPending}
             onChange={(val) => handleNotifChange('profileViews', val)}
+          />
+          <SettingToggle
+            label="Subscription Expiry Reminders"
+            description="3-day advance renewal reminders"
+            checked={notifPrefs.subscriptionExpiry}
+            disabled={updateSettingsMutation.isPending}
+            onChange={(val) => handleNotifChange('subscriptionExpiry', val)}
           />
         </div>
       </section>

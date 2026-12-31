@@ -940,6 +940,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   logout: async () => {
+    await notificationService.removeAndroidFcmToken().catch(() => {});
     await authService.logout();
     set({
       session: null,

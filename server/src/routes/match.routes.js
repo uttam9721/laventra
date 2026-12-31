@@ -11,6 +11,7 @@ router.use(requireAuth);
 
 router.get('/discover', matchController.getDiscoverFeed);
 router.get('/search', matchController.searchProfiles);
+router.get('/nearby', matchController.getNearbyUsers);
 router.get('/mutual', matchController.getMutualMatches);
 router.get('/shortlist', matchController.getShortlist);
 router.get('/who-liked-me', requireTier('gold', 'See Who Likes You'), matchController.getWhoLikedMe);

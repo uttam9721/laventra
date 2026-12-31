@@ -51,6 +51,12 @@ export default function PlansPage() {
       badge: '',
       hidden: false,
       featuresText: 'Unlimited interests\nDirect chat access\nProfile spotlight',
+      limits: {
+        dailyLikes: '',
+        monthlySuperLikes: 0,
+        monthlyBoosts: 0,
+        nearbyMaxKm: 25,
+      },
     });
   };
 
@@ -59,6 +65,12 @@ export default function PlansPage() {
       ...plan,
       hidden: Boolean(plan.hidden),
       featuresText: Array.isArray(plan.features) ? plan.features.join('\n') : '',
+      limits: {
+        dailyLikes: plan.limits?.dailyLikes ?? '',
+        monthlySuperLikes: plan.limits?.monthlySuperLikes ?? 0,
+        monthlyBoosts: plan.limits?.monthlyBoosts ?? 0,
+        nearbyMaxKm: plan.limits?.nearbyMaxKm ?? 50,
+      },
     });
   };
 
@@ -70,9 +82,20 @@ export default function PlansPage() {
         .split('\n')
         .map((f) => f.trim())
         .filter(Boolean);
+      const rawLimits = editing.limits || {};
+      const cleanLimits = {
+        dailyLikes:
+          rawLimits.dailyLikes === '' || rawLimits.dailyLikes === null
+            ? null
+            : Number(rawLimits.dailyLikes),
+        monthlySuperLikes: Number(rawLimits.monthlySuperLikes || 0),
+        monthlyBoosts: Number(rawLimits.monthlyBoosts || 0),
+        nearbyMaxKm: Number(rawLimits.nearbyMaxKm || 50),
+      };
       const updatedPlans = await adminApi.savePlan({
         ...editing,
         features,
+        limits: cleanLimits,
       });
       setPlans(updatedPlans || []);
       showToast(`Saved ${editing.name} plan`);
@@ -416,6 +439,70 @@ export default function PlansPage() {
               onChange={(e) => setEditing({ ...editing, featuresText: e.target.value })}
               className="w-full p-3 rounded-[10px] border border-[#eedde4] text-[13px]"
             />
+            <div className="grid grid-cols-2 gap-2.5 p-3 rounded-[12px] bg-[#fcf6f8] border border-[#eedde4]">
+              <div>
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Daily Likes (blank = Unlimited)</label>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Unlimited"
+                  value={editing.limits?.dailyLikes ?? ''}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      limits: { ...(editing.limits || {}), dailyLikes: e.target.value },
+                    })
+                  }
+                  className="w-full h-9 px-2.5 rounded-[8px] border border-[#eedde4] text-[12px] bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Monthly Super Likes</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editing.limits?.monthlySuperLikes ?? 0}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      limits: { ...(editing.limits || {}), monthlySuperLikes: Number(e.target.value) },
+                    })
+                  }
+                  className="w-full h-9 px-2.5 rounded-[8px] border border-[#eedde4] text-[12px] bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Monthly Boosts</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editing.limits?.monthlyBoosts ?? 0}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      limits: { ...(editing.limits || {}), monthlyBoosts: Number(e.target.value) },
+                    })
+                  }
+                  className="w-full h-9 px-2.5 rounded-[8px] border border-[#eedde4] text-[12px] bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-[#6b5963] block">Nearby Radius (KM)</label>
+                <input
+                  type="number"
+                  min="5"
+                  max="500"
+                  value={editing.limits?.nearbyMaxKm ?? 50}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      limits: { ...(editing.limits || {}), nearbyMaxKm: Number(e.target.value) },
+                    })
+                  }
+                  className="w-full h-9 px-2.5 rounded-[8px] border border-[#eedde4] text-[12px] bg-white"
+                />
+              </div>
+            </div>
             <label className="flex items-center gap-2 text-[13px] text-[#2a0f1e] cursor-pointer">
               <input
                 type="checkbox"

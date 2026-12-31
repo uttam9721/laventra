@@ -172,7 +172,7 @@ if (fs.existsSync(distDir)) {
               .map((s) => `<section><h2>${escapeHtml(s.heading)}</h2><p>${escapeHtml(s.body)}</p></section>`)
               .join('')
           : ''
-      }<nav><a href="/">Home</a> | <a href="/dating">Dating</a> | <a href="/matrimony">Matrimony</a> | <a href="/about-us">About Us</a> | <a href="/blog">Blog</a> | <a href="/contact-us">Contact Us</a></nav></main>`;
+      }<nav><a href="/">Home</a> | <a href="/dating">Dating</a> | <a href="/free-dating">Free Dating</a> | <a href="/serious-relationships">Serious Relationships</a> | <a href="/about-us">About Us</a> | <a href="/blog">Blog</a> | <a href="/contact-us">Contact Us</a></nav></main>`;
 
       html = html.replace('<div id="root"></div>', `<div id="root">${fallbackBody}</div>`);
 

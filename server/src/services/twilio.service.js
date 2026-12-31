@@ -68,11 +68,14 @@ async function sendOtp({ dialCode, phone }) {
       return { channel: 'twilio_verify', expiresInSeconds: env.OTP_TTL_SECONDS };
     } catch (err) {
       logger.error('Twilio Verify dispatch failed', { message: err.message });
-      throw new ApiError(
-        502,
-        'TWILIO_DELIVERY_FAILED',
-        `Twilio Verify error: ${err.message}`,
-      );
+      if (!(env.TWILIO_DEV_FALLBACK && env.NODE_ENV !== 'production')) {
+        throw new ApiError(
+          502,
+          'TWILIO_DELIVERY_FAILED',
+          `Twilio Verify error: ${err.message}`,
+        );
+      }
+      logger.warn('Falling back to dev OTP after Twilio Verify error', { to: e164Phone });
     }
   }
 

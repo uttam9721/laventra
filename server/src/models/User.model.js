@@ -44,7 +44,12 @@ const userSchema = new mongoose.Schema(
     subscriptionExpiresAt: { type: Date },
     subscriptionCanceledAt: { type: Date },
     subscriptionUsage: {
+      dailyDateKey: { type: String, default: '' },
       dailyLikesCount: { type: Number, default: 0, min: 0 },
+      dailyInterestsCount: { type: Number, default: 0, min: 0 },
+      dailySuperLikesCount: { type: Number, default: 0, min: 0 },
+      dailyBoostsCount: { type: Number, default: 0, min: 0 },
+      dailyRewindsCount: { type: Number, default: 0, min: 0 },
       dailyLikesResetAt: { type: Date, default: Date.now },
       cycleStartAt: { type: Date, default: Date.now },
       cycleEndAt: { type: Date },
@@ -77,9 +82,26 @@ const userSchema = new mongoose.Schema(
     notificationPrefs: {
       pushEnabled: { type: Boolean, default: true },
       newInterests: { type: Boolean, default: true },
+      superLikes: { type: Boolean, default: true },
       acceptedInterests: { type: Boolean, default: true },
       messages: { type: Boolean, default: true },
       profileViews: { type: Boolean, default: true },
+      subscriptionExpiry: { type: Boolean, default: true },
+    },
+    fcmTokens: {
+      type: [
+        new mongoose.Schema(
+          {
+            token: { type: String, required: true, trim: true },
+            platform: { type: String, enum: ['web', 'android', 'ios'], default: 'web' },
+            deviceId: { type: String, trim: true, default: '' },
+            createdAt: { type: Date, default: Date.now },
+            updatedAt: { type: Date, default: Date.now },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
     },
     themePreference: {
       type: String,

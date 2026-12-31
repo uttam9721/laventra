@@ -443,6 +443,130 @@ const clearNotifications = asyncHandler(async (req, res) => {
   });
 });
 
+const registerFcmToken = asyncHandler(async (req, res) => {
+  const token = String(req.body?.token || '').trim();
+  const platform = ['web', 'android', 'ios'].includes(req.body?.platform)
+    ? req.body.platform
+    : 'web';
+  const deviceId = String(req.body?.deviceId || '').trim().slice(0, 128);
+
+  if (!token || token.length < 16 || token.length > 4096) {
+    throw new ApiError(400, 'INVALID_FCM_TOKEN', 'Valid FCM registration token is required');
+  }
+
+  // Ensure token is not attached to another user account on this device
+  await User.updateMany(
+    { _id: { $ne: req.user._id }, 'fcmTokens.token': token },
+    { $pull: { fcmTokens: { token } } },
+  );
+
+  const now = new Date();
+  const user = await User.findById(req.user._id).select('fcmTokens');
+  if (!user) throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
+
+  const existing = (user.fcmTokens || []).find((entry) => entry.token === token);
+  if (existing) {
+    existing.platform = platform;
+    if (deviceId) existing.deviceId = deviceId;
+    existing.updatedAt = now;
+  } else {
+    // Keep up to 15 most recent devices per user
+    if (user.fcmTokens.length >= 15) {
+      user.fcmTokens.sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+      user.fcmTokens.shift();
+    }
+    user.fcmTokens.push({
+      token,
+      platform,
+      deviceId,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  await user.save();
+
+  res.status(200).json({
+    success: true,
+    data: {
+      registered: true,
+      deviceCount: user.fcmTokens.length,
+      platform,
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const removeFcmToken = asyncHandler(async (req, res) => {
+  const token = String(req.body?.token || req.query?.token || '').trim();
+  const deviceId = String(req.body?.deviceId || req.query?.deviceId || '').trim();
+
+  if (!token && !deviceId) {
+    throw new ApiError(400, 'MISSING_TOKEN_IDENTIFIER', 'token or deviceId is required');
+  }
+
+  const pullQuery = token ? { token } : { deviceId };
+  await User.updateOne(
+    { _id: req.user._id },
+    { $pull: { fcmTokens: pullQuery } },
+  );
+
+  res.status(200).json({
+    success: true,
+    data: { removed: true },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getNotificationPreferences = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select('notificationPrefs');
+  res.status(200).json({
+    success: true,
+    data: user?.notificationPrefs || {
+      pushEnabled: true,
+      newInterests: true,
+      superLikes: true,
+      acceptedInterests: true,
+      messages: true,
+      profileViews: true,
+      subscriptionExpiry: true,
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const updateNotificationPreferences = asyncHandler(async (req, res) => {
+  const allowedKeys = [
+    'pushEnabled',
+    'newInterests',
+    'superLikes',
+    'acceptedInterests',
+    'messages',
+    'profileViews',
+    'subscriptionExpiry',
+  ];
+  const updates = {};
+  for (const key of allowedKeys) {
+    if (typeof req.body?.[key] === 'boolean') {
+      updates[`notificationPrefs.${key}`] = req.body[key];
+    }
+  }
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, 'NO_UPDATES', 'Provide at least one boolean notification preference');
+  }
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    { $set: updates },
+    { new: true },
+  ).select('notificationPrefs');
+
+  res.status(200).json({
+    success: true,
+    data: user?.notificationPrefs || {},
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   MEMBERSHIP_PLANS,
   getPlans,
@@ -459,4 +583,8 @@ module.exports = {
   markNotificationRead,
   markAllRead,
   clearNotifications,
+  registerFcmToken,
+  removeFcmToken,
+  getNotificationPreferences,
+  updateNotificationPreferences,
 };

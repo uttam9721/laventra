@@ -9,8 +9,27 @@ const notificationSchema = new mongoose.Schema(
     body: { type: String, required: true, trim: true },
     profileId: { type: mongoose.Schema.Types.ObjectId, ref: 'Profile' },
     read: { type: Boolean, default: false },
+    meta: { type: mongoose.Schema.Types.Mixed },
+    expiryPeriodKey: { type: String, trim: true },
+    deliveryStatus: {
+      type: String,
+      enum: ['pending', 'sent', 'partial', 'failed', 'skipped', 'superseded'],
+      default: 'pending',
+    },
+    pushSentAt: { type: Date },
+    pushSuccessCount: { type: Number, default: 0 },
+    pushFailureCount: { type: Number, default: 0 },
+    pushError: { type: String, trim: true },
   },
   { timestamps: true },
+);
+
+notificationSchema.index(
+  { userId: 1, type: 1, expiryPeriodKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { expiryPeriodKey: { $type: 'string' } },
+  },
 );
 
 module.exports = mongoose.model('Notification', notificationSchema);

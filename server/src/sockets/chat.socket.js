@@ -31,8 +31,13 @@ function registerChatSocket(io) {
   io.on('connection', (socket) => {
     const room = `user:${socket.userId}`;
     let lastTypingEventAt = 0;
+    socket.activeChatProfileId = null;
     socket.join(room);
     logger.info('Socket client connected', { userId: socket.userId });
+
+    socket.on('chat:active', ({ profileId } = {}) => {
+      socket.activeChatProfileId = profileId ? String(profileId) : null;
+    });
 
     socket.on('chat:typing', async ({ profileId, isTyping } = {}) => {
       try {
@@ -88,4 +93,22 @@ function registerChatSocket(io) {
   });
 }
 
-module.exports = { registerChatSocket };
+function isUserViewingConversation(io, userId, targetProfileId) {
+  if (!io || !userId || !targetProfileId) return false;
+  try {
+    const room = io.sockets?.adapter?.rooms?.get(`user:${String(userId)}`);
+    if (!room) return false;
+    const target = String(targetProfileId);
+    for (const socketId of room) {
+      const sock = io.sockets.sockets.get(socketId);
+      if (sock && sock.activeChatProfileId === target) {
+        return true;
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+module.exports = { registerChatSocket, isUserViewingConversation };

@@ -21,7 +21,14 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from './api/client';
+import { getSocket } from './api/socket';
 import { subscriptionsApi } from './api';
+import {
+  initWebFcmAndRegister,
+  unregisterWebFcmOnLogout,
+  listenForegroundFcm,
+  resolveNotificationRoute,
+} from './utils/fcm';
 import { useAuth, isProfileComplete } from './context/AuthContext';
 import {
   useProfilesQuery,
@@ -408,6 +415,7 @@ export default function App() {
 
   const handleLogoutClick = useCallback(async () => {
     if (isAuthenticated) {
+      await unregisterWebFcmOnLogout();
       await logout();
       goToPage('home');
       showToast('Logged out successfully', 'log-out');
@@ -415,6 +423,50 @@ export default function App() {
       goToPage('login');
     }
   }, [isAuthenticated, logout, goToPage, showToast]);
+
+  // Register Web FCM & handle foreground/click notifications when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    initWebFcmAndRegister();
+
+    let unsubscribeFcm = () => {};
+    listenForegroundFcm((payload) => {
+      const title = payload?.notification?.title || payload?.data?.title || 'Notification';
+      const body = payload?.notification?.body || payload?.data?.body || '';
+      showToast(body ? `${title}: ${body}` : title, 'bell');
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['interests'] });
+      queryClient.invalidateQueries({ queryKey: ['chats'] });
+    }).then((unsub) => {
+      if (typeof unsub === 'function') unsubscribeFcm = unsub;
+    });
+
+    const handleSwMessage = (event) => {
+      if (event?.data?.type === 'LAVENTRA_NOTIF_CLICK') {
+        const target = resolveNotificationRoute(event.data.data || {});
+        navigate(event.data.route || target);
+      }
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    }
+
+    return () => {
+      unsubscribeFcm();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      }
+    };
+  }, [isAuthenticated, navigate, queryClient, showToast]);
+
+  // Notify Socket.IO which chat profile is currently active so duplicate push notifications are suppressed
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const sock = getSocket();
+    if (!sock) return;
+    const isChatPage = location.pathname.includes('/chat');
+    sock.emit('chat:active', { profileId: isChatPage ? activeChatId : null });
+  }, [isAuthenticated, location.pathname, activeChatId]);
 
   const handleAuthSuccess = useCallback(
     (result) => {

@@ -849,7 +849,7 @@ const getConfig = asyncHandler(async (_req, res) => {
 });
 
 const savePlanConfig = asyncHandler(async (req, res) => {
-  const { id, name, tagline, price, weeklyPrice, durationLabel, badge, hidden, features } = req.body || {};
+  const { id, name, tagline, price, weeklyPrice, durationLabel, badge, hidden, features, limits } = req.body || {};
   if (!String(name || '').trim()) {
     throw new ApiError(400, 'BAD_REQUEST', 'Plan name is required');
   }
@@ -881,6 +881,7 @@ const savePlanConfig = asyncHandler(async (req, res) => {
     features: cleanFeatures.length
       ? cleanFeatures
       : ['Unlimited interests', 'Direct chat access', 'Profile spotlight'],
+    limits: limits && typeof limits === 'object' ? limits : undefined,
   };
   const idx = cfg.plans.findIndex((p) => p.id === cleanPlan.id);
   if (idx >= 0) cfg.plans[idx] = cleanPlan;

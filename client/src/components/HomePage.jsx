@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { matchesApi } from '../api';
 import AdvancedFilterModal, { DEFAULT_ADVANCED_FILTERS } from './AdvancedFilterModal';
+import BoostAndNearbyBar from './BoostAndNearbyBar';
 
 function normalizeSearchCandidate(c) {
   const photos = Array.isArray(c.photos) ? c.photos : c.photo ? [c.photo] : [];
@@ -681,16 +682,17 @@ export default function HomePage({
           </div>
 
           {/* MEMBER DASHBOARD HEADER (Desktop md+) */}
-          <section className="hidden md:flex relative isolate overflow-hidden brand-gradient rounded-[32px] p-6 sm:p-8 lg:p-10 text-white flex-col lg:flex-row lg:items-center justify-between gap-7 shadow-xl">
+          <section className="hidden md:flex relative isolate overflow-hidden brand-gradient rounded-3xl px-6 py-4 sm:px-7 sm:py-5 text-white flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
             <div aria-hidden="true" className="absolute -right-20 -top-24 w-72 h-72 rounded-full bg-amber-300/10 blur-2xl" />
-            <div className="relative space-y-3 max-w-2xl">
+            <div className="relative space-y-1.5 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                 <span>{userPlan || 'Free'} Plan{user?.verified ? ' · Verified Member' : ''}</span>
               </div>
-              <h1 className="font-serif-brand text-3xl sm:text-4xl lg:text-[2.8rem] font-bold leading-tight tracking-tight">
+              <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
                 {t('welcomeBack')}{firstName ? `, ${firstName}` : ''}
               </h1>
+              {/*
               <p className="text-sm sm:text-base text-pink-100/90 leading-relaxed">
                 {t('dashboardIntro')}
               </p>
@@ -702,6 +704,7 @@ export default function HomePage({
                   {t('editProfile')}
                 </button>
               </div>
+              */}
             </div>
 
             <div className="relative grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
@@ -771,8 +774,9 @@ export default function HomePage({
           */}
 
           {/* BROWSE PROFILES (Desktop md+) */}
-          <section id="matches" className="hidden md:block space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <section id="matches" className="hidden md:block space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/*
               <div>
                 <span className="px-3 py-1 rounded-full text-xs font-bold badge-verified">
                   Verified Profiles
@@ -784,28 +788,30 @@ export default function HomePage({
                   {t('matchSectionIntro')}
                 </p>
               </div>
+              */}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
+              <div className="flex flex-wrap items-center gap-2 w-full justify-between">
+                <div className="relative flex-1 min-w-[220px] max-w-sm">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
                   <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search name, city..."
-                    className="pl-9 pr-3.5 py-2 rounded-xl input-surface text-sm w-48 sm:w-56"
+                    className="pl-9 pr-3.5 py-2 rounded-xl input-surface text-sm w-full"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setAdvancedFiltersOpen(true)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition ${
                     activeFilterChips.length > 0 ? 'btn-primary border-transparent' : 'btn-secondary'
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters{activeFilterChips.length ? ` (${activeFilterChips.length})` : ''}</span>
                 </button>
+                {/* Outside filter chips moved inside Filters modal
                 <div className="flex flex-wrap gap-1.5">
                   {filterChips.map((c) => (
                     <button
@@ -824,6 +830,7 @@ export default function HomePage({
                     </button>
                   ))}
                 </div>
+                */}
               </div>
               {/*
               {filteredProfiles.length > 6 && (
@@ -833,6 +840,26 @@ export default function HomePage({
               )}
               */}
             </div>
+
+            {/* Nearby GPS & Profile Boost Bar */}
+            <BoostAndNearbyBar
+              onShowToast={onShowToast}
+              onOpenUpgradeModal={onOpenUpgradeModal}
+              onNearbyResults={(items, meta) => {
+                setServerSearchState({
+                  active: true,
+                  loading: false,
+                  error: '',
+                  items: (items || []).map(normalizeSearchCandidate),
+                  total: meta?.total ?? (items || []).length,
+                  page: 1,
+                  totalPages: 1,
+                });
+              }}
+              onClearNearby={() => {
+                runServerSearch(appliedFilters, searchQuery || search, 1, false);
+              }}
+            />
 
             {/* Active Filter Chips + Total Matching Count */}
             {(activeFilterChips.length > 0 || serverSearchState.active) && (
