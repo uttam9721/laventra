@@ -469,6 +469,15 @@ export default function ProfileDetailPage({
               <dt style={{ color: 'var(--text-muted)' }}>Marital Status</dt>
               <dd className="font-semibold">{p.maritalStatus}</dd>
             </div>
+            {p.relationshipGoal ? (
+              <div
+                className="flex justify-between py-1.5 border-b"
+                style={{ borderColor: 'var(--border-soft)' }}
+              >
+                <dt style={{ color: 'var(--text-muted)' }}>Looking For</dt>
+                <dd className="font-semibold">{p.relationshipGoal}</dd>
+              </div>
+            ) : null}
             <div
               className="flex justify-between py-1.5 border-b"
               style={{ borderColor: 'var(--border-soft)' }}

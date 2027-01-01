@@ -111,7 +111,7 @@ export default function WelcomeScreen() {
                 textAlign: 'center',
               }}
             >
-              {'Rishta wahi, jo\ndil se jude.'}
+              {'Find someone who\nfeels like home.'}
             </SaathText>
 
             <SaathText
@@ -124,7 +124,7 @@ export default function WelcomeScreen() {
                 maxWidth: 310,
               }}
             >
-              Verified profiles, family compatibility and respectful conversations.
+              Verified profiles, genuine intentions and meaningful conversations.
             </SaathText>
           </View>
 

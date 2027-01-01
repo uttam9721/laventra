@@ -322,8 +322,23 @@ export default function MyProfileScreen() {
       />
 
       <ProfileSectionCard
-        title="Religion & Community"
+        title="What I'm Looking For"
         onEdit={() => openStepEditor(1)}
+        rows={[
+          {
+            label: 'Relationship Goal',
+            value: userProfile.relationshipGoal || 'Not selected yet',
+          },
+          {
+            label: 'Profile Visibility',
+            value: userProfile.showRelationshipGoal !== false ? 'Shown on profile' : 'Hidden',
+          },
+        ]}
+      />
+
+      <ProfileSectionCard
+        title="Religion & Community"
+        onEdit={() => openStepEditor(2)}
         rows={[
           { label: 'Religion', value: userProfile.religion },
           { label: 'Community', value: userProfile.community },
@@ -334,7 +349,7 @@ export default function MyProfileScreen() {
 
       <ProfileSectionCard
         title="Education & Career"
-        onEdit={() => openStepEditor(2)}
+        onEdit={() => openStepEditor(3)}
         rows={[
           { label: 'Education', value: userProfile.education },
           { label: 'Profession', value: userProfile.profession },
@@ -344,7 +359,7 @@ export default function MyProfileScreen() {
 
       <ProfileSectionCard
         title="Family Information"
-        onEdit={() => openStepEditor(3)}
+        onEdit={() => openStepEditor(4)}
         rows={[
           { label: 'Family Type', value: userProfile.familyType },
           { label: 'Family Status', value: userProfile.familyStatus },
@@ -354,7 +369,7 @@ export default function MyProfileScreen() {
 
       <ProfileSectionCard
         title="Lifestyle & Bio"
-        onEdit={() => openStepEditor(4)}
+        onEdit={() => openStepEditor(5)}
         rows={[
           { label: 'Diet', value: userProfile.diet },
           { label: 'Smoking', value: userProfile.smoking },
@@ -366,7 +381,7 @@ export default function MyProfileScreen() {
 
       <ProfileSectionCard
         title="Partner Preferences"
-        onEdit={() => openStepEditor(5)}
+        onEdit={() => openStepEditor(6)}
         rows={[
           {
             label: 'Age Range',

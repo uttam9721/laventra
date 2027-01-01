@@ -19,6 +19,8 @@ export const DEFAULT_USER_PROFILE = {
   city: '',
   state: '',
   maritalStatus: 'Never married',
+  relationshipGoal: '',
+  showRelationshipGoal: true,
   religion: 'Hindu',
   community: '',
   motherTongue: 'Hindi',
@@ -104,13 +106,14 @@ function inferNextRegistrationStep(profile) {
   if (!profile || profile.onboardingCompleted) return 0;
   const hasStep0 = Boolean(profile.fullName && profile.dob && profile.height && profile.city && profile.maritalStatus);
   if (!hasStep0) return 0;
-  const hasStep1 = Boolean(profile.religion && profile.community && profile.motherTongue && profile.manglik);
-  if (!hasStep1) return 1;
-  const hasStep2 = Boolean(profile.education && profile.profession && profile.annualIncome);
+  const hasStep2 = Boolean(profile.religion && profile.community && profile.motherTongue && profile.manglik);
+  if (!profile.relationshipGoal && !hasStep2) return 1;
   if (!hasStep2) return 2;
-  const hasStep3 = Boolean(profile.familyType && profile.familyStatus && profile.siblings);
+  const hasStep3 = Boolean(profile.education && profile.profession && profile.annualIncome);
   if (!hasStep3) return 3;
-  const hasStep4 = Boolean(
+  const hasStep4 = Boolean(profile.familyType && profile.familyStatus && profile.siblings);
+  if (!hasStep4) return 4;
+  const hasStep5 = Boolean(
     profile.diet &&
       profile.smoking &&
       profile.drinking &&
@@ -118,15 +121,15 @@ function inferNextRegistrationStep(profile) {
       profile.hobbies.length > 0 &&
       String(profile.aboutMe || '').trim().length >= 15,
   );
-  if (!hasStep4) return 4;
-  const hasStep5 = Boolean(
+  if (!hasStep5) return 5;
+  const hasStep6 = Boolean(
     profile.partnerAgeMin &&
       profile.partnerAgeMax &&
       profile.partnerReligion &&
       profile.partnerEducation,
   );
-  if (!hasStep5) return 5;
-  return 6;
+  if (!hasStep6) return 6;
+  return 7;
 }
 
 export const useAppStore = create((set, get) => ({
@@ -299,7 +302,7 @@ export const useAppStore = create((set, get) => ({
       } else {
         const savedStep = Number(data.profile.registrationStep || 0);
         const inferredStep = inferNextRegistrationStep(mergedProfile);
-        patch.registrationStep = Math.max(0, Math.min(6, Math.max(savedStep, inferredStep)));
+        patch.registrationStep = Math.max(0, Math.min(7, Math.max(savedStep, inferredStep)));
       }
     }
     if (data.settings) {
@@ -333,7 +336,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   setRegistrationStep: (step) => {
-    set({ registrationStep: Math.max(0, Math.min(6, step)) });
+    set({ registrationStep: Math.max(0, Math.min(7, step)) });
     persistState(get());
   },
 

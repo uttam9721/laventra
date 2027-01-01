@@ -33,6 +33,7 @@ import {
 } from '../hooks/useLaventraData';
 import { getSocket } from '../api/socket';
 import { detectCurrentLocation, INDIAN_STATES } from '../utils/location';
+import { RELATIONSHIP_GOAL_OPTIONS } from '../data/registrationSteps';
 import { useLanguage } from '../context/LanguageContext';
 import ProfileImage from './ProfileImage';
 
@@ -1739,6 +1740,8 @@ const EMPTY_FORM = {
   gender: 'Male',
   profileFor: 'Self',
   maritalStatus: 'Never married',
+  relationshipGoal: '',
+  showRelationshipGoal: true,
   city: '',
   state: '',
   height: '',
@@ -1846,6 +1849,7 @@ export function ProfilePage({
     'dob',
     'gender',
     'maritalStatus',
+    'relationshipGoal',
     'city',
     'state',
     'height',
@@ -1912,6 +1916,8 @@ export function ProfilePage({
         dob: dobValid ? String(form.dob).trim() : undefined,
         profileFor: form.profileFor || undefined,
         maritalStatus: form.maritalStatus || undefined,
+        relationshipGoal: form.relationshipGoal ?? '',
+        showRelationshipGoal: form.showRelationshipGoal !== false,
         city: form.city || undefined,
         state: form.state || undefined,
         height: form.height || undefined,
@@ -2245,6 +2251,14 @@ export function ProfilePage({
                   ['Age', form.age ? `${form.age} yrs` : ''],
                   ['Height', form.height],
                   ['Marital Status', form.maritalStatus],
+                  [
+                    'Looking For',
+                    form.relationshipGoal
+                      ? form.showRelationshipGoal === false
+                        ? `${form.relationshipGoal} (Hidden)`
+                        : form.relationshipGoal
+                      : '—',
+                  ],
                   ['Profile Managed For', form.profileFor],
                   ['Location', [form.city, form.state].filter(Boolean).join(', ')],
                 ].map(([label, val]) => (
@@ -2822,12 +2836,69 @@ export function ProfilePage({
             </div>
             <div>
               <h2 className="font-serif-brand text-lg font-bold">
-                Partner Preferences
+                What are you looking for? &amp; Partner Preferences
               </h2>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Used to rank your daily compatible matches
+                Pick one goal and tune your match preferences
               </p>
             </div>
+          </div>
+
+          <div className="space-y-3 pb-3 border-b" style={{ borderColor: 'var(--border-soft)' }}>
+            <label className="text-xs font-semibold block">
+              What are you looking for?
+            </label>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {RELATIONSHIP_GOAL_OPTIONS.map((opt) => {
+                const selected = form.relationshipGoal === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setStepError('');
+                      setForm((prev) => ({
+                        ...prev,
+                        relationshipGoal: prev.relationshipGoal === opt.value ? '' : opt.value,
+                      }));
+                    }}
+                    className={`rounded-2xl px-4 py-3 border text-left flex items-center justify-between gap-3 transition ${
+                      selected
+                        ? 'border-pink-600 bg-pink-500/10'
+                        : 'surface-subtle hover:border-pink-400/50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold">{opt.label}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {opt.sub}
+                      </div>
+                    </div>
+                    <span
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selected ? 'border-pink-600 bg-pink-600' : 'border-slate-400'
+                      }`}
+                    >
+                      {selected ? <span className="w-1.5 h-1.5 rounded-full bg-white" /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={form.showRelationshipGoal !== false}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    showRelationshipGoal: e.target.checked,
+                  }))
+                }
+                className="accent-pink-600 w-4 h-4 rounded"
+              />
+              <span>Show this on my profile</span>
+            </label>
           </div>
           <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-4">
             <div>

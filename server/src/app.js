@@ -8,7 +8,6 @@ const { env } = require('./config/env');
 const swaggerSpec = require('./config/swagger');
 const { cashfreeWebhook } = require('./controllers/subscriptionNotification.controller');
 const { errorHandler, notFoundHandler } = require('./middlewares/error.middleware');
-const { apiLimiter } = require('./middlewares/rateLimit.middleware');
 const { UPLOAD_DIR } = require('./middlewares/upload.middleware');
 const apiRoutes = require('./routes');
 
@@ -42,7 +41,7 @@ function createApp() {
   app.use('/uploads', express.static(UPLOAD_DIR));
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-  app.use('/api/v1', apiLimiter, apiRoutes);
+  app.use('/api/v1', apiRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -250,7 +250,16 @@ function buildAdvancedProfileQuery({
     }
 
     if (queryParams.relationshipGoal && queryParams.relationshipGoal !== 'All') {
-      mongoFilter.relationshipGoal = String(queryParams.relationshipGoal).trim();
+      const rawGoal = String(queryParams.relationshipGoal).trim();
+      const GOAL_FILTER_ALIASES = {
+        'Long Term Relationship': ['Long Term Relationship', 'A long-term relationship', 'Long-term, open to short'],
+        'Short Term Dating': ['Short Term Dating', 'Short-term, open to long', 'Something casual'],
+        Friendship: ['Friendship', 'New friends'],
+        Marriage: ['Marriage', 'A long-term relationship'],
+        'Not Sure': ['Not Sure', 'Still figuring it out'],
+      };
+      const matchedGoals = GOAL_FILTER_ALIASES[rawGoal];
+      mongoFilter.relationshipGoal = matchedGoals ? { $in: matchedGoals } : rawGoal;
     }
 
     const langList = parseCsvOrArray(queryParams.languages);
@@ -401,6 +410,7 @@ const SEARCH_PROJECTION = {
   heightInches: 1,
   maritalStatus: 1,
   relationshipGoal: 1,
+  showRelationshipGoal: 1,
   familyType: 1,
   familyStatus: 1,
   siblings: 1,

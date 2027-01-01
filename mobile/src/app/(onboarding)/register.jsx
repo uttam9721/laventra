@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Animated, { FadeInRight } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 import {
   ArrowLeft,
   Camera,
   Check,
   CheckCircle2,
+  Heart,
   ImagePlus,
+  Lock,
   Trash2,
 } from 'lucide-react-native';
-import { ProgressBar } from '@/components/common/ProgressBar';
 import { SaathButton } from '@/components/common/SaathButton';
 import { SaathText } from '@/components/common/SaathText';
 import { ChipGroup } from '@/components/forms/ChipGroup';
@@ -38,6 +40,7 @@ import {
   MOTHER_TONGUE_OPTIONS,
   POPULAR_CITIES,
   PROFILE_FOR_OPTIONS,
+  RELATIONSHIP_GOAL_OPTIONS,
   RELIGION_OPTIONS,
   SIBLING_OPTIONS,
   STEP_TITLES,
@@ -47,13 +50,69 @@ import { STEP_SCHEMAS } from '@/schemas';
 import { profileService } from '@/services/profile.service';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { calculateAge, formatDobDisplay, formatDobInput, getDobValidationError, parseDobToIso } from '@/utils/date';
+import { FONT_FAMILIES } from '@/theme/typography';
+import {
+  calculateAge,
+  formatDobDisplay,
+  formatDobInput,
+  getDobValidationError,
+  parseDobToIso,
+} from '@/utils/date';
 import { safeGoBack } from '@/utils/navigation';
 
-const TOTAL_STEPS = STEP_TITLES.length;
+const TOTAL_STEPS = STEP_TITLES.length; // 8
+const ACCENT = '#B51E5E';
+
+const STEP_SUBTITLES = [
+  'Tell us who this profile is for and basic details (minimum age 18).',
+  'Pick one. You can change it anytime.',
+  'Help families understand your cultural and spiritual background.',
+  'Share your education and career journey.',
+  'Indian marriages bring families together — share a brief overview.',
+  'Your lifestyle, hobbies, and a short personal introduction.',
+  'Set your partner preferences for better match percentages.',
+  'Add a profile photo and complete your verification consent.',
+];
+
+const STEP_HERO_COPY = [
+  {
+    title: 'Tell us a little about yourself.',
+    sub: 'Share who this profile is for, your age, height, and city.',
+  },
+  {
+    title: 'Start with what you want.',
+    sub: 'Saying it early helps you meet people who want the same thing.',
+  },
+  {
+    title: 'Share your roots & traditions.',
+    sub: 'Help families understand your cultural and spiritual background.',
+  },
+  {
+    title: 'Your education & career.',
+    sub: 'Share your qualifications, profession, and annual income.',
+  },
+  {
+    title: 'Family comes first.',
+    sub: 'Share your family setup, status, and siblings.',
+  },
+  {
+    title: 'Lifestyle & your story.',
+    sub: 'Daily habits, hobbies, and a warm personal introduction.',
+  },
+  {
+    title: 'Who you hope to meet.',
+    sub: 'Set your partner preferences for better compatibility.',
+  },
+  {
+    title: 'Put your best smile forward.',
+    sub: 'Verify with a live selfie or gallery photo and accept consent.',
+  },
+];
 
 export default function RegisterWizardScreen() {
-  const { colors } = useAppTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const isWideDesktop = screenWidth >= 860;
+  const { colors, isDark } = useAppTheme();
   const userProfile = useAppStore((s) => s.userProfile);
   const step = useAppStore((s) => s.registrationStep);
   const setRegistrationStep = useAppStore((s) => s.setRegistrationStep);
@@ -65,8 +124,46 @@ export default function RegisterWizardScreen() {
 
   const { picking, pickFromLibrary } = usePhotoPicker();
   const [liveSelfieOpen, setLiveSelfieOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const currentSchema = STEP_SCHEMAS[step];
+  const currentSchema = STEP_SCHEMAS[step] || STEP_SCHEMAS[0];
+
+  const buildDefaults = (profile) => ({
+    profileFor: profile.profileFor || 'Self',
+    fullName: profile.fullName || '',
+    gender: profile.gender === 'Female' ? 'Female' : 'Male',
+    dob: formatDobDisplay(profile.dob),
+    height: profile.height || '5\'8"',
+    city: profile.city || '',
+    state: profile.state || '',
+    maritalStatus: profile.maritalStatus || 'Never married',
+    relationshipGoal: profile.relationshipGoal || '',
+    showRelationshipGoal: profile.showRelationshipGoal !== false,
+    religion: profile.religion || 'Hindu',
+    community: profile.community || '',
+    motherTongue: profile.motherTongue || 'Hindi',
+    manglik: profile.manglik || 'No',
+    education: profile.education || 'Graduate (B.Tech / B.Com / B.A. / B.Sc)',
+    profession: profile.profession || '',
+    annualIncome: profile.annualIncome || '₹10–20 LPA',
+    familyType: profile.familyType || 'Nuclear',
+    familyStatus: profile.familyStatus || 'Upper Middle',
+    siblings: profile.siblings || '1 Sibling',
+    diet: profile.diet || 'Vegetarian',
+    smoking: profile.smoking || 'No',
+    drinking: profile.drinking || 'No',
+    hobbies: Array.isArray(profile.hobbies) ? profile.hobbies : ['Travel', 'Music'],
+    aboutMe: profile.aboutMe || '',
+    partnerAgeMin: String(profile.partnerAgeMin ?? 22),
+    partnerAgeMax: String(profile.partnerAgeMax ?? 30),
+    partnerReligion: profile.partnerReligion || 'Any',
+    partnerCity: profile.partnerCity || '',
+    partnerEducation: profile.partnerEducation || 'Graduate',
+    liveSelfieCaptured: Boolean(
+      profile.liveSelfiePhoto || (profile.photos && profile.photos.length > 0),
+    ),
+    consentAccepted: Boolean(profile.consentAccepted),
+  });
 
   const {
     control,
@@ -76,77 +173,11 @@ export default function RegisterWizardScreen() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(currentSchema),
-    defaultValues: {
-      profileFor: userProfile.profileFor,
-      fullName: userProfile.fullName,
-      gender: userProfile.gender,
-      dob: formatDobDisplay(userProfile.dob),
-      height: userProfile.height,
-      city: userProfile.city,
-      state: userProfile.state || '',
-      maritalStatus: userProfile.maritalStatus,
-      religion: userProfile.religion,
-      community: userProfile.community,
-      motherTongue: userProfile.motherTongue,
-      manglik: userProfile.manglik,
-      education: userProfile.education,
-      profession: userProfile.profession,
-      annualIncome: userProfile.annualIncome,
-      familyType: userProfile.familyType,
-      familyStatus: userProfile.familyStatus,
-      siblings: userProfile.siblings,
-      diet: userProfile.diet,
-      smoking: userProfile.smoking,
-      drinking: userProfile.drinking,
-      hobbies: userProfile.hobbies,
-      aboutMe: userProfile.aboutMe,
-      partnerAgeMin: String(userProfile.partnerAgeMin),
-      partnerAgeMax: String(userProfile.partnerAgeMax),
-      partnerReligion: userProfile.partnerReligion,
-      partnerCity: userProfile.partnerCity,
-      partnerEducation: userProfile.partnerEducation,
-      liveSelfieCaptured: Boolean(
-        userProfile.liveSelfiePhoto || (userProfile.photos && userProfile.photos.length > 0),
-      ),
-      consentAccepted: userProfile.consentAccepted,
-    },
+    defaultValues: buildDefaults(userProfile),
   });
 
   useEffect(() => {
-    reset({
-      profileFor: userProfile.profileFor,
-      fullName: userProfile.fullName,
-      gender: userProfile.gender,
-      dob: formatDobDisplay(userProfile.dob),
-      height: userProfile.height,
-      city: userProfile.city,
-      state: userProfile.state || '',
-      maritalStatus: userProfile.maritalStatus,
-      religion: userProfile.religion,
-      community: userProfile.community,
-      motherTongue: userProfile.motherTongue,
-      manglik: userProfile.manglik,
-      education: userProfile.education,
-      profession: userProfile.profession,
-      annualIncome: userProfile.annualIncome,
-      familyType: userProfile.familyType,
-      familyStatus: userProfile.familyStatus,
-      siblings: userProfile.siblings,
-      diet: userProfile.diet,
-      smoking: userProfile.smoking,
-      drinking: userProfile.drinking,
-      hobbies: userProfile.hobbies,
-      aboutMe: userProfile.aboutMe,
-      partnerAgeMin: String(userProfile.partnerAgeMin),
-      partnerAgeMax: String(userProfile.partnerAgeMax),
-      partnerReligion: userProfile.partnerReligion,
-      partnerCity: userProfile.partnerCity,
-      partnerEducation: userProfile.partnerEducation,
-      liveSelfieCaptured: Boolean(
-        userProfile.liveSelfiePhoto || (userProfile.photos && userProfile.photos.length > 0),
-      ),
-      consentAccepted: userProfile.consentAccepted,
-    });
+    reset(buildDefaults(userProfile));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, reset]);
 
@@ -164,39 +195,61 @@ export default function RegisterWizardScreen() {
   };
 
   const handleStepSubmit = async (values) => {
-    const patch = { ...values };
-    if (values.dob) {
-      patch.dob = parseDobToIso(values.dob) || values.dob;
-    }
-    if (values.partnerAgeMin !== undefined) {
-      patch.partnerAgeMin = Number(values.partnerAgeMin);
-    }
-    if (values.partnerAgeMax !== undefined) {
-      patch.partnerAgeMax = Number(values.partnerAgeMax);
-    }
-    patch.registrationStep = step < TOTAL_STEPS - 1 ? step + 1 : 0;
+    setSaving(true);
+    try {
+      const patch = { ...values };
+      if (values.dob) {
+        patch.dob = parseDobToIso(values.dob) || values.dob;
+      }
+      if (values.partnerAgeMin !== undefined) {
+        patch.partnerAgeMin = Number(values.partnerAgeMin);
+      }
+      if (values.partnerAgeMax !== undefined) {
+        patch.partnerAgeMax = Number(values.partnerAgeMax);
+      }
+      patch.registrationStep = step < TOTAL_STEPS - 1 ? step + 1 : 0;
 
-    await updateUserProfile(patch);
+      await updateUserProfile(patch);
 
-    if (step < TOTAL_STEPS - 1) {
-      setRegistrationStep(step + 1);
-      return;
-    }
+      if (step < TOTAL_STEPS - 1) {
+        setRegistrationStep(step + 1);
+        return;
+      }
 
-    await completeRegistration();
-    if (isEditingFromProfile) {
-      showToast('Profile updated!');
-      router.replace('/(tabs)/profile');
-    } else {
-      router.replace('/(onboarding)/complete');
+      await completeRegistration();
+      if (isEditingFromProfile) {
+        showToast('Profile updated!');
+        router.replace('/(tabs)/profile');
+      } else {
+        router.replace('/(onboarding)/complete');
+      }
+    } catch (err) {
+      showToast(
+        err?.response?.data?.error?.message ||
+          err?.message ||
+          'Unable to save profile details. Please try again.',
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleAddPhoto = async () => {
     const uri = await pickFromLibrary();
     if (!uri) return;
+    let finalUrl = uri;
+    try {
+      const uploaded = await profileService.uploadDemoPhoto(uri);
+      if (uploaded?.success && uploaded.data?.url) {
+        finalUrl = uploaded.data.url;
+      }
+    } catch {
+      // Fallback to local URI
+    }
     const currentPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
-    const nextPhotos = currentPhotos.includes(uri) ? currentPhotos : [...currentPhotos, uri];
+    const nextPhotos = currentPhotos.includes(finalUrl)
+      ? currentPhotos
+      : [...currentPhotos, finalUrl];
     await updateUserProfile({ photos: nextPhotos });
     setValue('liveSelfieCaptured', true, { shouldValidate: true });
     showToast('Photo added from gallery ✓');
@@ -210,7 +263,7 @@ export default function RegisterWizardScreen() {
         finalUrl = uploaded.data.url;
       }
     } catch {
-      // Fallback to local URI if upload fails
+      // Fallback to local URI
     }
     const currentPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
     const nextPhotos = currentPhotos.includes(finalUrl)
@@ -237,11 +290,14 @@ export default function RegisterWizardScreen() {
   const heightLabels = HEIGHT_OPTIONS.map((h) => h.label);
   const galleryPhotos = Array.isArray(userProfile.photos) ? userProfile.photos : [];
   const hasPhotoVerification = Boolean(userProfile.liveSelfiePhoto || galleryPhotos.length > 0);
-  const progressPct = Math.round(((step + 1) / TOTAL_STEPS) * 100);
   const consentChecked = useWatch({ control, name: 'consentAccepted' });
   const selectedState = useWatch({ control, name: 'state' });
   const selectedCity = useWatch({ control, name: 'city' });
   const watchedDob = useWatch({ control, name: 'dob' });
+  const watchedGoal = useWatch({ control, name: 'relationshipGoal' }) || '';
+  const isGoalStep = step === 1;
+  const isGoalMissing = isGoalStep && !watchedGoal;
+
   const dobTrimmed = String(watchedDob || '').trim();
   const liveDobError = dobTrimmed.length === 10 ? getDobValidationError(dobTrimmed) : null;
   const liveDobAge = dobTrimmed.length === 10 && !liveDobError ? calculateAge(dobTrimmed) : null;
@@ -250,74 +306,141 @@ export default function RegisterWizardScreen() {
       ? INDIA_CITIES_BY_STATE[selectedState]
       : POPULAR_CITIES;
 
-  return (
-    <ScreenContainer keyboardAware useSurfaceBg bottomPadding={34}>
+  const handleSkipStep = async () => {
+    if (step !== 1 || saving) return;
+    setSaving(true);
+    try {
+      await updateUserProfile({
+        relationshipGoal: watchedGoal || '',
+        showRelationshipGoal: true,
+        registrationStep: step + 1,
+      });
+      setRegistrationStep(step + 1);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderWizardFormBody = () => (
+    <>
+      {/* Header Row */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 12,
+          marginBottom: 14,
         }}
       >
-        <Pressable
-          onPress={handleBack}
-          accessibilityRole="button"
-          accessibilityLabel="Previous step"
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 13,
-            backgroundColor: colors.soft,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <ArrowLeft size={20} color={colors.purple} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable
+            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel="Previous step"
+            hitSlop={8}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: isDark ? colors.soft : '#F6EBF0',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <ArrowLeft size={19} color={colors.ink} />
+          </Pressable>
 
-        <SaathText variant="muted" style={{ fontSize: 13.5 }}>
-          Step {step + 1} of {TOTAL_STEPS}
-        </SaathText>
+          {!isWideDesktop ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Heart size={16} color={ACCENT} fill={ACCENT} />
+              <SaathText
+                style={{
+                  fontFamily: FONT_FAMILIES.serif,
+                  fontSize: 19,
+                  color: colors.ink,
+                }}
+              >
+                thelaventra
+              </SaathText>
+            </View>
+          ) : null}
+        </View>
+
+        {isGoalStep ? (
+          <Pressable
+            onPress={handleSkipStep}
+            hitSlop={8}
+            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 99 }}
+          >
+            <SaathText variant="bodySemibold" color={colors.muted} style={{ fontSize: 14 }}>
+              Skip
+            </SaathText>
+          </Pressable>
+        ) : (
+          <View
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: 99,
+              backgroundColor: isDark ? colors.soft : '#F6EBF0',
+            }}
+          >
+            <SaathText
+              variant="caption"
+              color={isDark ? colors.purple : ACCENT}
+              style={{ fontSize: 11.5, fontWeight: '700' }}
+            >
+              Step {step + 1} / {TOTAL_STEPS}
+            </SaathText>
+          </View>
+        )}
       </View>
 
-      <ProgressBar percentage={progressPct} height={7} />
-
-      {step > 0 && !userProfile.onboardingCompleted ? (
-        <View
-          style={{
-            marginTop: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 6,
-            borderRadius: 10,
-            backgroundColor: colors.soft,
-            alignSelf: 'flex-start',
-          }}
-        >
-          <SaathText variant="caption" color={colors.purple}>
-            Draft saved automatically
-          </SaathText>
-        </View>
-      ) : null}
+      {/* Segmented Progress Bar */}
+      <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+        {Array.from({ length: TOTAL_STEPS }, (_, i) => {
+          const activeOrDone = i <= step;
+          return (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                height: 5,
+                borderRadius: 99,
+                backgroundColor: activeOrDone ? ACCENT : isDark ? colors.soft : '#EADCE3',
+              }}
+            />
+          );
+        })}
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <SaathText variant="caption" color={colors.muted} style={{ fontSize: 12, fontWeight: '500' }}>
+          Step {step + 1} of {TOTAL_STEPS}
+        </SaathText>
+        <SaathText variant="caption" color={ACCENT} style={{ fontSize: 12, fontWeight: '700' }}>
+          {Math.round(((step + 1) / TOTAL_STEPS) * 100)}%
+        </SaathText>
+      </View>
 
       <Animated.View
         key={step}
         entering={FadeInRight.duration(220)}
         style={{ marginTop: 16, flex: 1 }}
       >
-        <SaathText variant="h1" style={{ marginBottom: 4 }}>
+        <SaathText variant="h1" style={{ fontSize: 27, lineHeight: 33, marginBottom: 4 }}>
           {STEP_TITLES[step]}
         </SaathText>
-        <SaathText variant="muted" style={{ marginBottom: 20 }}>
-          {step === 0 && 'Tell us who this profile is for and basic details (minimum age 18).'}
-          {step === 1 && 'Help families understand your cultural and spiritual background.'}
-          {step === 2 && 'Share your education and career journey.'}
-          {step === 3 && 'Indian marriages bring families together — share a brief overview.'}
-          {step === 4 && 'Your lifestyle, hobbies, and a short personal introduction.'}
-          {step === 5 && 'Set your partner preferences for better match percentages.'}
-          {step === 6 && 'Add a profile photo and complete your demo verification consent.'}
+        <SaathText variant="muted" style={{ fontSize: 14, marginBottom: 20 }}>
+          {STEP_SUBTITLES[step]}
         </SaathText>
 
+        {/* STEP 0: BASIC INFORMATION */}
         {step === 0 ? (
           <>
             <Controller
@@ -425,7 +548,9 @@ export default function RegisterWizardScreen() {
                 <SelectField
                   label="Current City"
                   required
-                  placeholder={selectedState ? `Select city in ${selectedState}` : 'Select state first (or popular city)'}
+                  placeholder={
+                    selectedState ? `Select city in ${selectedState}` : 'Select state first (or popular city)'
+                  }
                   options={cityOptions}
                   value={value}
                   searchable
@@ -451,7 +576,121 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
+        {/* STEP 1: WHAT ARE YOU LOOKING FOR? */}
         {step === 1 ? (
+          <View style={{ marginBottom: 8 }}>
+            <Controller
+              control={control}
+              name="relationshipGoal"
+              render={({ field: { value, onChange } }) => (
+                <View
+                  style={{
+                    flexDirection: isWideDesktop ? 'row' : 'column',
+                    flexWrap: isWideDesktop ? 'wrap' : 'nowrap',
+                    gap: 11,
+                  }}
+                >
+                  {RELATIONSHIP_GOAL_OPTIONS.map((opt) => {
+                    const selected = value === opt.value;
+                    return (
+                      <Pressable
+                        key={opt.value}
+                        onPress={() => onChange(opt.value)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        style={{
+                          width: isWideDesktop ? '48.5%' : '100%',
+                          borderRadius: 16,
+                          paddingHorizontal: 18,
+                          paddingVertical: 15,
+                          borderWidth: 1.5,
+                          borderColor: selected ? ACCENT : isDark ? colors.border : '#E8DCE2',
+                          backgroundColor: selected
+                            ? isDark
+                              ? colors.soft
+                              : '#FDF2F6'
+                            : isDark
+                              ? colors.surface
+                              : '#FFFFFF',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                        }}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <SaathText variant="bodySemibold" style={{ fontSize: 15.5, color: colors.ink }}>
+                            {opt.label}
+                          </SaathText>
+                          <SaathText variant="caption" color={colors.muted} style={{ fontSize: 13, marginTop: 2 }}>
+                            {opt.subtitle}
+                          </SaathText>
+                        </View>
+                        <View
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            borderWidth: 2,
+                            borderColor: selected ? ACCENT : '#9D8E96',
+                            backgroundColor: selected ? ACCENT : 'transparent',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {selected ? (
+                            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' }} />
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="showRelationshipGoal"
+              render={({ field: { value, onChange } }) => (
+                <Pressable
+                  onPress={() => onChange(!value)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: Boolean(value) }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    marginTop: 18,
+                    marginBottom: 14,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      borderWidth: 1.5,
+                      borderColor: value ? ACCENT : '#B8A5B0',
+                      backgroundColor: value ? ACCENT : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {value ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                  </View>
+                  <SaathText variant="bodyMedium" style={{ fontSize: 14.5 }}>
+                    Show this on my profile
+                  </SaathText>
+                </Pressable>
+              )}
+            />
+          </View>
+        ) : null}
+
+        {/* STEP 2: RELIGION & COMMUNITY */}
+        {step === 2 ? (
           <>
             <Controller
               control={control}
@@ -512,7 +751,8 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
-        {step === 2 ? (
+        {/* STEP 3: EDUCATION & CAREER */}
+        {step === 3 ? (
           <>
             <Controller
               control={control}
@@ -559,7 +799,8 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
-        {step === 3 ? (
+        {/* STEP 4: FAMILY INFORMATION */}
+        {step === 4 ? (
           <>
             <Controller
               control={control}
@@ -606,7 +847,8 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
-        {step === 4 ? (
+        {/* STEP 5: LIFESTYLE & BIO */}
+        {step === 5 ? (
           <>
             <Controller
               control={control}
@@ -656,6 +898,7 @@ export default function RegisterWizardScreen() {
               render={({ field: { value, onChange } }) => (
                 <ChipGroup
                   label="Hobbies & Interests *"
+                  multi
                   options={HOBBY_OPTIONS}
                   values={value || []}
                   onChange={onChange}
@@ -682,7 +925,8 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
-        {step === 5 ? (
+        {/* STEP 6: PARTNER PREFERENCES */}
+        {step === 6 ? (
           <>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ flex: 1 }}>
@@ -764,9 +1008,9 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
-        {step === 6 ? (
+        {/* STEP 7: PHOTO & VERIFICATION */}
+        {step === 7 ? (
           <>
-            {/* Photo Verification: Only 2 Options — Live Selfie & Choose from Gallery */}
             <View
               style={{
                 backgroundColor: colors.bg,
@@ -789,13 +1033,8 @@ export default function RegisterWizardScreen() {
                   marginBottom: 6,
                 }}
               >
-                <SaathText variant="bodySemibold">
-                  Photo Verification *
-                </SaathText>
-                <SaathText
-                  variant="caption"
-                  color={hasPhotoVerification ? colors.success : colors.rose}
-                >
+                <SaathText variant="bodySemibold">Photo Verification *</SaathText>
+                <SaathText variant="caption" color={hasPhotoVerification ? colors.success : colors.rose}>
                   {hasPhotoVerification ? 'Ready ✓' : 'Choose 1 Option'}
                 </SaathText>
               </View>
@@ -815,14 +1054,9 @@ export default function RegisterWizardScreen() {
                       backgroundColor: colors.soft,
                     }}
                   >
-                    <Image
-                      source={{ uri: userProfile.liveSelfiePhoto }}
-                      style={{ width: '100%', height: '100%' }}
-                    />
+                    <Image source={{ uri: userProfile.liveSelfiePhoto }} style={{ width: '100%', height: '100%' }} />
                     {(() => {
-                      const f = SELFIE_FILTERS.find(
-                        (item) => item.id === userProfile.liveSelfieFilter,
-                      );
+                      const f = SELFIE_FILTERS.find((item) => item.id === userProfile.liveSelfieFilter);
                       if (!f || f.overlayColor === 'transparent') return null;
                       return (
                         <View
@@ -884,11 +1118,7 @@ export default function RegisterWizardScreen() {
 
               <View style={{ gap: 10 }}>
                 <SaathButton
-                  label={
-                    userProfile.liveSelfiePhoto
-                      ? 'Retake Live Selfie'
-                      : 'Live Selfie'
-                  }
+                  label={userProfile.liveSelfiePhoto ? 'Retake Live Selfie' : 'Live Selfie'}
                   variant="primary"
                   size="sm"
                   leftIcon={<Camera size={16} color="#FFFFFF" />}
@@ -968,31 +1198,208 @@ export default function RegisterWizardScreen() {
           </>
         ) : null}
 
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-          {step > 0 ? (
-            <View style={{ flex: 1 }}>
-              <SaathButton label="Previous" variant="ghost" onPress={handleBack} />
-            </View>
-          ) : null}
-          <View style={{ flex: 1.6 }}>
+        {/* Primary CTA */}
+        {isWideDesktop ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: 14,
+              gap: 12,
+            }}
+          >
+            {step > 0 || isEditingFromProfile ? (
+              <Pressable
+                onPress={handleBack}
+                style={{
+                  paddingHorizontal: 30,
+                  paddingVertical: 13,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: isDark ? colors.border : '#E5D3DC',
+                  backgroundColor: isDark ? colors.surface : '#FFFFFF',
+                }}
+              >
+                <SaathText variant="bodySemibold" style={{ fontSize: 14.5 }}>
+                  Back
+                </SaathText>
+              </Pressable>
+            ) : (
+              <View />
+            )}
+
             <SaathButton
               label={
                 step === TOTAL_STEPS - 1
                   ? isEditingFromProfile
                     ? 'Save Changes'
                     : 'Create Profile'
-                  : 'Next Step'
+                  : 'Continue'
               }
+              fullWidth={false}
+              loading={saving}
+              disabled={isGoalMissing}
               leftIcon={
                 step === TOTAL_STEPS - 1 && consentChecked ? (
                   <CheckCircle2 size={17} color="#FFFFFF" />
                 ) : undefined
               }
               onPress={handleSubmit(handleStepSubmit)}
+              style={{
+                backgroundColor: ACCENT,
+                borderRadius: 999,
+                height: 48,
+                paddingHorizontal: 36,
+              }}
             />
           </View>
-        </View>
+        ) : (
+          <View style={{ marginTop: 8 }}>
+            <SaathButton
+              label={
+                step === TOTAL_STEPS - 1
+                  ? isEditingFromProfile
+                    ? 'Save Changes'
+                    : 'Create Profile'
+                  : 'Continue'
+              }
+              loading={saving}
+              disabled={isGoalMissing}
+              leftIcon={
+                step === TOTAL_STEPS - 1 && consentChecked ? (
+                  <CheckCircle2 size={17} color="#FFFFFF" />
+                ) : undefined
+              }
+              onPress={handleSubmit(handleStepSubmit)}
+              style={{ backgroundColor: ACCENT, borderRadius: 999, height: 54 }}
+            />
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                marginTop: 14,
+              }}
+            >
+              <Lock size={13} color={colors.muted} />
+              <SaathText variant="caption" color={colors.muted} style={{ fontSize: 12 }}>
+                Your details stay private
+              </SaathText>
+            </View>
+          </View>
+        )}
       </Animated.View>
+    </>
+  );
+
+  if (isWideDesktop) {
+    const hero = STEP_HERO_COPY[step] || STEP_HERO_COPY[0];
+    return (
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          backgroundColor: isDark ? colors.bg : '#FCF9FA',
+        }}
+      >
+        <View
+          style={{
+            width: '36%',
+            minWidth: 300,
+            backgroundColor: '#2A0B2B',
+            padding: 36,
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable
+              onPress={handleBack}
+              accessibilityRole="button"
+              accessibilityLabel="Previous step"
+              hitSlop={8}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: 'rgba(255,255,255,0.12)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.16)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ArrowLeft size={18} color="#FFFFFF" />
+            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Heart size={18} color="#F472B6" fill="#F472B6" />
+              <SaathText
+                color="#FFFFFF"
+                style={{
+                  fontFamily: FONT_FAMILIES.serif,
+                  fontSize: 20,
+                  letterSpacing: 0.3,
+                }}
+              >
+                thelaventra
+              </SaathText>
+            </View>
+          </View>
+
+          <View style={{ gap: 18, maxWidth: 320 }}>
+            <Svg width={72} height={44} viewBox="0 0 74 46">
+              <Circle cx={23} cy={23} r={19} stroke="#EC4899" strokeWidth={3.5} fill="none" />
+              <Circle cx={51} cy={23} r={19} stroke="#C084FC" strokeWidth={3.5} fill="none" />
+            </Svg>
+            <SaathText
+              color="#FFFFFF"
+              style={{ fontFamily: FONT_FAMILIES.bold, fontSize: 32, lineHeight: 38 }}
+            >
+              {hero.title}
+            </SaathText>
+            <SaathText color="rgba(255,255,255,0.75)" style={{ fontSize: 15, lineHeight: 22 }}>
+              {hero.sub}
+            </SaathText>
+          </View>
+
+          <SaathText color="rgba(255,255,255,0.65)" style={{ fontSize: 13 }}>
+            Step {step + 1} of {TOTAL_STEPS}
+          </SaathText>
+        </View>
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            paddingHorizontal: 48,
+            paddingVertical: 32,
+          }}
+        >
+          <View style={{ width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+            {renderWizardFormBody()}
+          </View>
+        </ScrollView>
+
+        <LiveSelfieModal
+          visible={liveSelfieOpen}
+          onClose={() => setLiveSelfieOpen(false)}
+          onCapture={handleLiveSelfieCaptured}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <ScreenContainer
+      keyboardAware
+      useSurfaceBg={!isDark}
+      contentStyle={{ backgroundColor: isDark ? colors.bg : '#FCF9FA' }}
+      bottomPadding={34}
+    >
+      {renderWizardFormBody()}
 
       <LiveSelfieModal
         visible={liveSelfieOpen}

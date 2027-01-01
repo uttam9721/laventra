@@ -262,10 +262,13 @@ export default function AdvancedFilterModal({
                   className={`w-full px-3 py-2.5 rounded-xl input-surface text-xs ${rank < 1 ? 'opacity-60' : ''}`}
                 >
                   <option value="">Any goal</option>
-                  <option value="Long Term Relationship">Long-term relationship</option>
-                  <option value="Short Term Dating">Casual / short-term dating</option>
+                  <option value="A long-term relationship">A long-term relationship</option>
+                  <option value="Long-term, open to short">Long-term, open to short</option>
+                  <option value="Short-term, open to long">Short-term, open to long</option>
+                  <option value="Something casual">Something casual</option>
+                  <option value="New friends">New friends</option>
+                  <option value="Still figuring it out">Still figuring it out</option>
                   <option value="Marriage">Marriage-minded</option>
-                  <option value="Friendship">Friendship first</option>
                 </select>
               </div>
 

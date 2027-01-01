@@ -28,18 +28,55 @@ export const MONTHS = [
   'Dec',
 ];
 
+export const RELATIONSHIP_GOAL_OPTIONS = [
+  {
+    value: 'A long-term relationship',
+    label: 'A long-term relationship',
+    sub: 'Ready for something serious',
+  },
+  {
+    value: 'Long-term, open to short',
+    label: 'Long-term, open to short',
+    sub: 'Serious, but not rushing',
+  },
+  {
+    value: 'Short-term, open to long',
+    label: 'Short-term, open to long',
+    sub: 'Let us see where it goes',
+  },
+  {
+    value: 'Something casual',
+    label: 'Something casual',
+    sub: 'Fun, with no big promises',
+  },
+  {
+    value: 'New friends',
+    label: 'New friends',
+    sub: 'Good company first',
+  },
+  {
+    value: 'Still figuring it out',
+    label: 'Still figuring it out',
+    sub: 'And that is okay',
+  },
+];
+
 export const REGISTRATION_STEPS = [
   {
     id: 'emailAuth',
     type: 'email_auth',
     title: 'Create your account',
     sub: 'Enter your name, email, mobile number, and password to register.',
+    heroTitle: 'Find someone who truly gets you.',
+    heroSub: 'Create your account in seconds with verified profiles and private matching.',
   },
   {
     id: 'createdBy',
     type: 'single',
     title: 'Who is creating this profile?',
     sub: 'We will personalize your experience accordingly.',
+    heroTitle: 'Welcome to thelaventra.',
+    heroSub: 'Tell us who this profile is being created for.',
     options: [
       ['👤', 'Myself', 'Self'],
       ['👦', 'Son', 'Son'],
@@ -53,6 +90,8 @@ export const REGISTRATION_STEPS = [
     type: 'fields',
     title: 'What is your name?',
     sub: 'This will be displayed on your profile.',
+    heroTitle: 'Introduce yourself.',
+    heroSub: 'Real names build trust and genuine connections.',
     fields: [
       { key: 'firstName', label: 'First Name', ph: 'Rahul', req: true },
       { key: 'lastName', label: 'Last Name', ph: 'Sharma', req: true },
@@ -63,12 +102,16 @@ export const REGISTRATION_STEPS = [
     type: 'dob',
     title: 'When is your birthday?',
     sub: `Only your age will be visible on your profile. Minimum age ${MIN_AGE}.`,
+    heroTitle: 'Celebrate every milestone.',
+    heroSub: 'Only your age is shown on your profile, never your exact birth date.',
   },
   {
     id: 'gender',
     type: 'single',
     title: 'Who are you?',
-    sub: '',
+    sub: 'Select your gender.',
+    heroTitle: 'A little about you.',
+    heroSub: 'This helps us show your profile to the right people.',
     options: [
       ['👨', 'Man (Male)', 'Male'],
       ['👩', 'Woman (Female)', 'Female'],
@@ -79,16 +122,32 @@ export const REGISTRATION_STEPS = [
     type: 'single',
     title: 'Who are you looking for?',
     sub: 'We will show matches based on your preference.',
+    heroTitle: 'Who would you like to meet?',
+    heroSub: 'We tailor your daily discovery feed to your preference.',
     options: [
       ['👩', 'Woman (Female)', 'Female'],
       ['👨', 'Man (Male)', 'Male'],
     ],
   },
   {
+    id: 'relationshipGoal',
+    type: 'relationship_goal',
+    title: 'What are you looking for?',
+    sub: 'Pick one. You can change it anytime.',
+    heroTitle: 'Start with what you want.',
+    heroSub: 'Saying it early helps you meet people who want the same thing.',
+    skippable: true,
+    showToggleKey: 'showRelationshipGoal',
+    showToggleLabel: 'Show this on my profile',
+    options: RELATIONSHIP_GOAL_OPTIONS,
+  },
+  {
     id: 'religion',
     type: 'chips',
     title: 'What is your religion?',
     sub: 'Helps us find the best compatible matches.',
+    heroTitle: 'Share your faith & roots.',
+    heroSub: 'Optional cultural alignment helps families connect faster.',
     options: [
       'Hindu',
       'Muslim',
@@ -104,6 +163,9 @@ export const REGISTRATION_STEPS = [
     type: 'fields',
     title: 'Community & beliefs',
     sub: 'Optional details to help families find aligned matches.',
+    heroTitle: 'Community & traditions.',
+    heroSub: 'You can share your caste/community and Manglik preference.',
+    skippable: true,
     fields: [
       {
         key: 'community',
@@ -125,7 +187,9 @@ export const REGISTRATION_STEPS = [
     id: 'language',
     type: 'select',
     title: 'What is your mother tongue?',
-    sub: '',
+    sub: 'Select your primary spoken language.',
+    heroTitle: 'Language of home.',
+    heroSub: 'Shared mother tongue often sparks instant comfort.',
     ph: 'Select language',
     options: [
       'Hindi',
@@ -149,7 +213,9 @@ export const REGISTRATION_STEPS = [
     id: 'marital',
     type: 'single',
     title: 'What is your marital status?',
-    sub: '',
+    sub: 'Be transparent for meaningful matches.',
+    heroTitle: 'Your relationship status.',
+    heroSub: 'Honesty upfront leads to stronger, lasting matches.',
     options: [
       ['💍', 'Never Married', 'Never Married'],
       ['💔', 'Divorced', 'Divorced'],
@@ -160,7 +226,9 @@ export const REGISTRATION_STEPS = [
     id: 'height',
     type: 'select',
     title: 'What is your height?',
-    sub: '',
+    sub: 'Select your height in feet and inches.',
+    heroTitle: 'A quick detail.',
+    heroSub: 'Helps complete your matrimonial & dating bio card.',
     ph: 'Select height',
     options: HEIGHTS,
   },
@@ -168,7 +236,9 @@ export const REGISTRATION_STEPS = [
     id: 'education',
     type: 'select',
     title: 'Highest qualification',
-    sub: '',
+    sub: 'Select your highest completed degree.',
+    heroTitle: 'Your academic journey.',
+    heroSub: 'Education is one of the top highlights families look for.',
     ph: 'Select qualification',
     options: [
       '10th / 12th',
@@ -188,6 +258,8 @@ export const REGISTRATION_STEPS = [
     type: 'fields',
     title: 'What do you do?',
     sub: 'Job, business, or profession.',
+    heroTitle: 'Your career & work.',
+    heroSub: 'Share what keeps you busy and your income bracket.',
     fields: [
       {
         key: 'profession',
@@ -218,6 +290,8 @@ export const REGISTRATION_STEPS = [
     type: 'fields',
     title: 'Where do you live?',
     sub: 'Matches near your city will appear first.',
+    heroTitle: 'Where life takes you.',
+    heroSub: 'Connect with verified profiles in your city and state.',
     fields: [
       { key: 'city', label: 'City', ph: 'Jaipur, Bengaluru…', req: true },
       {
@@ -259,6 +333,8 @@ export const REGISTRATION_STEPS = [
     type: 'single',
     title: 'Family type',
     sub: 'Laventra is family-first — share your family setup.',
+    heroTitle: 'Family comes first.',
+    heroSub: 'Share whether you live in a nuclear or joint family.',
     options: [
       ['🏡', 'Nuclear Family', 'Nuclear Family'],
       ['🏘️', 'Joint Family', 'Joint Family'],
@@ -268,7 +344,9 @@ export const REGISTRATION_STEPS = [
     id: 'familyValues',
     type: 'single',
     title: 'Family values',
-    sub: '',
+    sub: 'What best describes your family outlook?',
+    heroTitle: 'Values that align.',
+    heroSub: 'Find someone whose family mindset complements yours.',
     options: [
       ['🪔', 'Traditional', 'Traditional'],
       ['⚖️', 'Moderate', 'Moderate'],
@@ -280,6 +358,8 @@ export const REGISTRATION_STEPS = [
     type: 'fields',
     title: 'Family background',
     sub: 'Share your family status and siblings.',
+    heroTitle: 'Your family circle.',
+    heroSub: 'Help prospective matches know your family background.',
     fields: [
       {
         key: 'familyStatus',
@@ -302,6 +382,8 @@ export const REGISTRATION_STEPS = [
     type: 'fields',
     title: 'Diet & lifestyle habits',
     sub: 'Helps match daily habits and family values.',
+    heroTitle: 'Daily habits & lifestyle.',
+    heroSub: 'Small daily choices make living together effortless.',
     fields: [
       {
         key: 'diet',
@@ -334,6 +416,8 @@ export const REGISTRATION_STEPS = [
     type: 'multi',
     title: 'Your hobbies & interests',
     sub: 'Select at least 3 (up to 5).',
+    heroTitle: 'What lights up your weekends?',
+    heroSub: 'Pick a few things you love doing so matches have great conversation starters.',
     min: 3,
     max: 5,
     options: [
@@ -360,6 +444,8 @@ export const REGISTRATION_STEPS = [
     type: 'photos',
     title: 'Add your photos',
     sub: 'At least 2 photos. First photo will be your main profile photo.',
+    heroTitle: 'Put your best smile forward.',
+    heroSub: 'Profiles with clear, recent photos receive up to 4x more genuine matches.',
     min: 2,
     max: 6,
   },
@@ -368,6 +454,8 @@ export const REGISTRATION_STEPS = [
     type: 'textarea',
     title: 'Write about yourself',
     sub: 'Share your thoughts, family values, and partner expectations.',
+    heroTitle: 'Finish with your story.',
+    heroSub: 'A warm, honest bio makes all the difference when someone views your profile.',
     min: 30,
     max: 400,
     ph: 'I am a family-oriented person looking for...',

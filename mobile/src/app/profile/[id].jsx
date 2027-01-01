@@ -297,6 +297,9 @@ export default function ProfileDetailScreen() {
           <ProfileSectionCard
             title="Basic & Cultural Details"
             rows={[
+              ...(profile.relationshipGoal
+                ? [{ label: 'Looking For', value: profile.relationshipGoal }]
+                : []),
               { label: 'Height', value: profile.height },
               { label: 'Marital Status', value: profile.maritalStatus },
               { label: 'Religion', value: profile.religion },

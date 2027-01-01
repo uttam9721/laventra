@@ -45,14 +45,8 @@ function buildLimiter({
   });
 }
 
-// General API rate limit: 300 requests / 15 min per user or IP
-const apiLimiter = buildLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 300,
-  code: 'RATE_LIMITED',
-  message: 'Too many requests, please try again shortly.',
-  skip: (req) => req.path === '/health' || req.path.startsWith('/docs') || req.path.startsWith('/chats'),
-});
+// General API rate limit removed per request (no-op middleware kept for backward compatibility)
+const apiLimiter = (_req, _res, next) => next();
 
 // Strict Auth brute-force protection: 15 failed attempts / 15 min per IP
 const authLimiter = buildLimiter({

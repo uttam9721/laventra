@@ -8,13 +8,20 @@ const {
   MANGLIK_OPTIONS,
   MARITAL_STATUSES,
   PROFILE_FOR,
+  RELATIONSHIP_GOALS,
   RELIGIONS,
 } = require('../constants/enums');
 
 const updateProfileSchema = z.object({
   profileFor: z.enum(PROFILE_FOR).optional(),
+  firstName: z.string().trim().max(40).optional(),
+  lastName: z.string().trim().max(40).optional(),
   fullName: z.string().trim().min(1).max(80).optional(),
   gender: z.enum(GENDERS).optional(),
+  lookingFor: z.enum(GENDERS).optional(),
+  relationshipGoal: z.enum([...RELATIONSHIP_GOALS, '']).optional(),
+  showRelationshipGoal: z.boolean().optional(),
+  interestedIn: z.array(z.enum(['Male', 'Female', 'Other'])).max(3).optional(),
   dob: z.string().regex(/^(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$/).optional(),
   height: z.string().max(12).optional(),
   city: z.string().trim().max(80).optional(),
@@ -25,6 +32,7 @@ const updateProfileSchema = z.object({
   motherTongue: z.string().trim().max(40).optional(),
   manglik: z.enum(MANGLIK_OPTIONS).optional(),
   education: z.string().trim().max(120).optional(),
+  highestQualification: z.string().trim().max(120).optional(),
   profession: z.string().trim().max(100).optional(),
   annualIncome: z.string().trim().max(60).optional(),
   familyType: z.enum(FAMILY_TYPES).optional(),
@@ -45,7 +53,7 @@ const updateProfileSchema = z.object({
   liveSelfieFilter: z.string().max(40).optional(),
   consentAccepted: z.boolean().optional(),
   onboardingCompleted: z.boolean().optional(),
-  registrationStep: z.number().int().min(0).max(6).optional(),
+  registrationStep: z.number().int().min(0).max(10).optional(),
   webRegistrationStep: z.number().int().min(0).max(30).optional(),
 });
 

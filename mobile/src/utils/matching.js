@@ -49,6 +49,11 @@ export function calculateMatchPercentage(candidate, user) {
         candidate.education.toLowerCase().includes(user.partnerEducation.split(' ')[0].toLowerCase())) {
         score += 4;
     }
+    if (user.relationshipGoal &&
+        candidate.relationshipGoal &&
+        user.relationshipGoal === candidate.relationshipGoal) {
+        score += 5;
+    }
     if (candidate.verified) {
         score += 4;
     }
@@ -64,6 +69,7 @@ export function calculateProfileCompletion(user) {
         Boolean(user.height),
         Boolean(user.city?.trim()),
         Boolean(user.maritalStatus),
+        Boolean(user.relationshipGoal),
         Boolean(user.religion),
         Boolean(user.community?.trim()),
         Boolean(user.motherTongue),

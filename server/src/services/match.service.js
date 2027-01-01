@@ -174,6 +174,8 @@ function serializeCandidate(doc, userProfile, options = {}) {
   const rawPhone = doc.phone || (ownerUser?.phone ? `${ownerUser.dialCode || '+91'} ${ownerUser.phone}` : '');
 
   const showIncome = doc.privacySettings?.showIncome ?? false;
+  const showRelationshipGoal =
+    doc.showRelationshipGoal !== false && doc.privacySettings?.showRelationshipGoal !== false;
   const isBoosted = Boolean(doc.boostedUntil && new Date(doc.boostedUntil).getTime() > Date.now());
 
   return {
@@ -197,7 +199,8 @@ function serializeCandidate(doc, userProfile, options = {}) {
     height: doc.height,
     heightInches: doc.heightInches || heightToInches(doc.height),
     maritalStatus: doc.maritalStatus,
-    relationshipGoal: doc.relationshipGoal || '',
+    relationshipGoal: isOwnProfile || showRelationshipGoal ? doc.relationshipGoal || '' : '',
+    ...(isOwnProfile ? { showRelationshipGoal } : {}),
     familyType: doc.familyType,
     familyStatus: doc.familyStatus,
     siblings: doc.siblings,

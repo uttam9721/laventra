@@ -3,14 +3,14 @@ import { TextInput, View } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/theme/typography';
 import { SaathText } from '../common/SaathText';
-export function TextInputField({ label, required, error, hint, multiline, rightSlot, style, ...rest }) {
+export function TextInputField({ label, required, error, hint, multiline, rightSlot, style, inputContainerStyle, ...rest }) {
     const { colors } = useAppTheme();
     return (<View style={{ marginBottom: 16 }}>
       <SaathText variant="label" style={{ marginBottom: 6 }}>
         {label}
         {required ? ' *' : ''}
       </SaathText>
-      <View style={{
+      <View style={[{
             flexDirection: 'row',
             alignItems: multiline ? 'flex-start' : 'center',
             backgroundColor: colors.bg,
@@ -19,7 +19,7 @@ export function TextInputField({ label, required, error, hint, multiline, rightS
             borderRadius: 12,
             paddingHorizontal: 14,
             minHeight: multiline ? 104 : 48,
-        }}>
+        }, inputContainerStyle]}>
         <TextInput placeholderTextColor={colors.muted} multiline={multiline} textAlignVertical={multiline ? 'top' : 'center'} style={[
             {
                 flex: 1,

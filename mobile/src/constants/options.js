@@ -22,12 +22,13 @@ export const MARITAL_STATUS_OPTIONS = [
 ];
 export const RELIGION_OPTIONS = [
     'Hindu',
-    'Sikh',
     'Muslim',
+    'Sikh',
     'Christian',
     'Jain',
     'Buddhist',
     'Other',
+    'Prefer not to say',
 ];
 export const MOTHER_TONGUE_OPTIONS = [
     'Hindi',
@@ -41,6 +42,7 @@ export const MOTHER_TONGUE_OPTIONS = [
     'Kannada',
     'Malayalam',
     'Odia',
+    'English',
     'Other',
 ];
 export const MANGLIK_OPTIONS = ['No', 'Yes', "Don't know"];
@@ -51,6 +53,7 @@ export const EDUCATION_OPTIONS = [
     'Post Graduate (MBA / M.Tech / M.A.)',
     'Professional (CA / MBBS / MD / LLB)',
     'Doctorate (Ph.D)',
+    'Other',
 ];
 export const INCOME_OPTIONS = [
     'Below ₹3 LPA',
@@ -74,6 +77,38 @@ export const DIET_OPTIONS = [
     'Jain',
 ];
 export const HABIT_OPTIONS = ['No', 'Occasionally', 'Yes'];
+export const RELATIONSHIP_GOAL_OPTIONS = [
+    {
+        value: 'A long-term relationship',
+        label: 'A long-term relationship',
+        subtitle: 'Ready for something serious',
+    },
+    {
+        value: 'Long-term, open to short',
+        label: 'Long-term, open to short',
+        subtitle: 'Serious, but not rushing',
+    },
+    {
+        value: 'Short-term, open to long',
+        label: 'Short-term, open to long',
+        subtitle: 'Let us see where it goes',
+    },
+    {
+        value: 'Something casual',
+        label: 'Something casual',
+        subtitle: 'Fun, with no big promises',
+    },
+    {
+        value: 'New friends',
+        label: 'New friends',
+        subtitle: 'Good company first',
+    },
+    {
+        value: 'Still figuring it out',
+        label: 'Still figuring it out',
+        subtitle: 'And that is okay',
+    },
+];
 export const HOBBY_OPTIONS = [
     'Travel',
     'Music',
@@ -155,6 +190,7 @@ export const HEIGHT_OPTIONS = (() => {
 })();
 export const STEP_TITLES = [
     'Basic Information',
+    'What are you looking for?',
     'Religion & Community',
     'Education & Career',
     'Family Information',

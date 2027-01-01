@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   NativeModules,
@@ -6,26 +6,17 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  TextInput,
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  ArrowLeft,
-  Check,
-  Eye,
-  EyeOff,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react-native';
+import { ArrowLeft, Check, Eye, EyeOff, Heart, Lock } from 'lucide-react-native';
 import { SaathButton } from '@/components/common/SaathButton';
-import { SaathLogo } from '@/components/common/SaathLogo';
 import { SaathText } from '@/components/common/SaathText';
 import { TextInputField } from '@/components/forms/TextInputField';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
@@ -38,9 +29,11 @@ import { useApi } from '@/context/ApiContext';
 import { emailLoginSchema, emailRegisterSchema } from '@/schemas';
 import { useAppStore } from '@/store/useAppStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { FONT_FAMILIES } from '@/theme/typography';
 import { safeGoBack } from '@/utils/navigation';
 
 const SAVED_SIM_NUMBERS_KEY = 'laventra_detected_sim_numbers';
+const ACCENT = '#B51E5E';
 
 export default function LoginScreen() {
   const { colors, isDark } = useAppTheme();
@@ -53,7 +46,8 @@ export default function LoginScreen() {
   const [overrideMode, setOverrideMode] = useState(null);
   const mode = overrideMode ?? routeMode; // 'login' | 'register'
   const [regOtpSent, setRegOtpSent] = useState(false);
-  const [regOtp, setRegOtp] = useState('');
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [resendTimer, setResendTimer] = useState(0);
   const [forgotSheet, setForgotSheet] = useState(null); // null | 'request' | 'reset'
   const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetOtp, setResetOtp] = useState('');
@@ -63,11 +57,14 @@ export default function LoginScreen() {
   const [simNumbers, setSimNumbers] = useState([]);
   const [legalSheet, setLegalSheet] = useState(null); // null | 'privacy' | 'terms'
 
+  const otpRefs = useRef([]);
+
   const {
     control,
     handleSubmit,
     reset,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(mode === 'register' ? emailRegisterSchema : emailLoginSchema),
@@ -145,11 +142,50 @@ export default function LoginScreen() {
     };
   }, [setValue]);
 
+  useEffect(() => {
+    if (!regOtpSent || resendTimer <= 0) return undefined;
+    const t = setTimeout(() => setResendTimer((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [regOtpSent, resendTimer]);
+
   const switchMode = (nextMode) => {
     setOverrideMode(nextMode);
     setRegOtpSent(false);
-    setRegOtp('');
+    setOtpDigits(['', '', '', '', '', '']);
+    setResendTimer(0);
     reset({ fullName: '', email: '', password: '', phone: '', acceptedPrivacy: false });
+  };
+
+  const handleOtpChange = (index, rawText) => {
+    const cleaned = String(rawText || '').replace(/\D/g, '');
+    if (!cleaned) {
+      const next = [...otpDigits];
+      next[index] = '';
+      setOtpDigits(next);
+      return;
+    }
+    if (cleaned.length > 1) {
+      const next = ['', '', '', '', '', ''];
+      for (let i = 0; i < 6; i += 1) {
+        next[i] = cleaned[i] || '';
+      }
+      setOtpDigits(next);
+      const targetIdx = Math.min(cleaned.length, 5);
+      otpRefs.current[targetIdx]?.focus?.();
+      return;
+    }
+    const next = [...otpDigits];
+    next[index] = cleaned;
+    setOtpDigits(next);
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus?.();
+    }
+  };
+
+  const handleOtpKeyPress = (index, e) => {
+    if (e?.nativeEvent?.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus?.();
+    }
   };
 
   const handleRequestResetOtp = async () => {
@@ -162,14 +198,14 @@ export default function LoginScreen() {
     try {
       const res = await forgotPassword({ email: target });
       if (!res?.success) {
-        showToast(res?.error?.message || 'Unable to send reset OTP');
+        showToast(res?.error?.message || 'Unable to send reset code');
         return;
       }
       setResetIdentifier(target);
       setForgotSheet('reset');
-      showToast(res?.message || `Reset OTP sent to ${target}`);
+      showToast(res?.message || `Reset code sent to ${target}`);
     } catch (err) {
-      showToast(err?.response?.data?.error?.message || err?.message || 'Unable to send reset OTP');
+      showToast(err?.response?.data?.error?.message || err?.message || 'Unable to send reset code');
     } finally {
       setLoading(false);
     }
@@ -177,7 +213,7 @@ export default function LoginScreen() {
 
   const handleConfirmResetPassword = async () => {
     if (resetOtp.trim().length < 6 || resetNewPassword.length < 6) {
-      showToast('Enter the 6-digit OTP and a new password (min 6 chars)');
+      showToast('Enter the 6-digit code and a new password (min 6 chars)');
       return;
     }
     setLoading(true);
@@ -202,57 +238,58 @@ export default function LoginScreen() {
     }
   };
 
-  const onSubmit = async (values) => {
+  const handleResendRegOtp = async () => {
+    const emailVal = String(getValues('email') || '').trim().toLowerCase();
+    const phoneVal = String(getValues('phone') || '').replace(/\D/g, '').slice(-10);
+    if (!emailVal || resendTimer > 0) return;
     setLoading(true);
     try {
-      if (mode === 'register') {
-        const cleanEmail = values.email.trim().toLowerCase();
-        const cleanPhone = String(values.phone || '').replace(/\D/g, '').slice(-10);
-        if (!regOtpSent) {
-          const otpRes = await sendEmailOtp({
-            email: cleanEmail,
-            intent: 'register',
-            ...(cleanPhone ? { phone: cleanPhone } : {}),
-          });
-          if (!otpRes?.success) {
-            showToast(otpRes?.error?.message || 'Unable to send verification OTP');
-            return;
-          }
-          setRegOtpSent(true);
-          showToast(otpRes?.message || `6-digit OTP sent to ${cleanEmail}`);
-          return;
-        }
-        if (regOtp.trim().length < 6) {
-          showToast('Enter the 6-digit OTP sent to your email');
-          return;
-        }
-      }
+      const res = await sendEmailOtp({
+        email: emailVal,
+        intent: 'register',
+        ...(phoneVal ? { phone: phoneVal } : {}),
+      });
+      setResendTimer(30);
+      showToast(res?.message || `Code resent to ${emailVal}`);
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || err?.message || 'Unable to resend code');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      const res =
-        mode === 'register'
-          ? await registerWithEmail({
-              fullName: values.fullName.trim(),
-              email: values.email.trim(),
-              password: values.password,
-              phone: String(values.phone || '').replace(/\D/g, '').slice(-10),
-              otp: regOtp.trim(),
-            })
-          : await loginWithEmail({
-              email: values.email.trim(),
-              password: values.password,
-            });
+  const handleVerifyAndRegister = async () => {
+    const otpCode = otpDigits.join('').trim();
+    if (otpCode.length < 6) {
+      showToast('Enter the 6-digit code sent to your email');
+      return;
+    }
+    const values = getValues();
+    setLoading(true);
+    try {
+      const res = await registerWithEmail({
+        fullName: String(values.fullName || '').trim(),
+        email: String(values.email || '').trim().toLowerCase(),
+        password: values.password,
+        phone: String(values.phone || '').replace(/\D/g, '').slice(-10),
+        otp: otpCode,
+      });
 
       if (!res?.success || !res?.data?.session) {
-        const msg =
-          res?.error?.message ||
-          (mode === 'register'
-            ? 'Registration failed. Email may already exist.'
-            : 'Invalid email or password.');
-        showToast(msg);
+        showToast(res?.error?.message || 'Verification failed. Please try again.');
         return;
       }
 
-      await applyAuthLoginPayload(res.data);
+      const nameParts = String(values.fullName || '').trim().split(/\s+/).filter(Boolean);
+      await applyAuthLoginPayload({
+        ...res.data,
+        profile: {
+          ...(res.data.profile || {}),
+          firstName: res.data.profile?.firstName || nameParts[0] || '',
+          lastName: res.data.profile?.lastName || nameParts.slice(1).join(' ') || '',
+        },
+      });
+
       const enteredPhone = String(values.phone || '').replace(/\D/g, '').slice(-10);
       if (enteredPhone.length === 10) {
         const nextSaved = Array.from(
@@ -260,12 +297,55 @@ export default function LoginScreen() {
         ).slice(0, 3);
         AsyncStorage.setItem(SAVED_SIM_NUMBERS_KEY, JSON.stringify(nextSaved)).catch(() => {});
       }
-      const completed = Boolean(res.data.session.onboardingCompleted);
+
+      showToast('Email verified! Complete your dating profile.');
+      router.replace(res.data.session.onboardingCompleted ? '/(tabs)' : '/(onboarding)/register');
+    } catch (err) {
       showToast(
-        mode === 'register'
-          ? 'Account created! Complete your profile.'
-          : 'Welcome back to Laventra!',
+        err?.response?.data?.error?.message ||
+          err?.message ||
+          'Verification failed. Please try again.',
       );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onSubmit = async (values) => {
+    setLoading(true);
+    try {
+      if (mode === 'register') {
+        const cleanEmail = values.email.trim().toLowerCase();
+        const cleanPhone = String(values.phone || '').replace(/\D/g, '').slice(-10);
+        const otpRes = await sendEmailOtp({
+          email: cleanEmail,
+          intent: 'register',
+          ...(cleanPhone ? { phone: cleanPhone } : {}),
+        });
+        if (!otpRes?.success) {
+          showToast(otpRes?.error?.message || 'Unable to send email code');
+          return;
+        }
+        setOtpDigits(['', '', '', '', '', '']);
+        setResendTimer(30);
+        setRegOtpSent(true);
+        showToast(otpRes?.message || `6-digit code sent to ${cleanEmail}`);
+        return;
+      }
+
+      const res = await loginWithEmail({
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+      });
+
+      if (!res?.success || !res?.data?.session) {
+        showToast(res?.error?.message || 'Invalid email or password.');
+        return;
+      }
+
+      await applyAuthLoginPayload(res.data);
+      const completed = Boolean(res.data.session.onboardingCompleted);
+      showToast('Welcome back to Laventra!');
       router.replace(completed ? '/(tabs)' : '/(onboarding)/register');
     } catch (err) {
       const msg =
@@ -278,9 +358,19 @@ export default function LoginScreen() {
     }
   };
 
+  const inputBg = isDark ? colors.bg : '#FDF7F9';
+  const inputBorder = isDark ? colors.border : '#EEDAE3';
+  const fieldStyle = {
+    backgroundColor: inputBg,
+    borderColor: inputBorder,
+  };
+
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.surface }}>
-      <StatusBar style="light" />
+    <SafeAreaView
+      edges={['top', 'bottom', 'left', 'right']}
+      style={{ flex: 1, backgroundColor: colors.surface }}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -288,477 +378,344 @@ export default function LoginScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: 20,
+            paddingTop: 14,
+            paddingBottom: 28,
+          }}
         >
-          {/* Shaadi.com-style Branded Hero Banner */}
-          <LinearGradient
-            colors={colors.heroGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+          {/* Top Brand Bar matching Figma */}
+          <View
             style={{
-              paddingTop: Platform.OS === 'ios' ? 56 : 42,
-              paddingHorizontal: 20,
-              paddingBottom: 42,
-              position: 'relative',
-              overflow: 'hidden',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 22,
             }}
           >
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                right: -46,
-                top: -32,
-                width: 170,
-                height: 170,
-                borderRadius: 85,
-                borderWidth: 22,
-                borderColor: 'rgba(232, 163, 23, 0.25)',
-              }}
-            />
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 18,
-              }}
-            >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Pressable
-                onPress={() => safeGoBack('/(auth)/welcome')}
+                onPress={() => {
+                  if (mode === 'register' && regOtpSent) {
+                    setRegOtpSent(false);
+                    setOtpDigits(['', '', '', '', '', '']);
+                    return;
+                  }
+                  safeGoBack('/(auth)/welcome');
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: 'rgba(255,255,255,0.18)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                hitSlop={8}
+                style={{ paddingVertical: 4, paddingRight: 4 }}
               >
-                <ArrowLeft size={20} color="#FFFFFF" />
+                <ArrowLeft size={20} color={colors.ink} />
               </Pressable>
 
-              <SaathLogo inverted size="md" />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                <Heart size={18} color={ACCENT} fill={ACCENT} />
+                <SaathText
+                  style={{
+                    fontFamily: FONT_FAMILIES.serif,
+                    fontSize: 20,
+                    color: colors.ink,
+                  }}
+                >
+                  Laventra
+                </SaathText>
+              </View>
+            </View>
+          </View>
+
+          {/* Heading & Subheading */}
+          <View style={{ marginBottom: 22 }}>
+            <SaathText
+              variant="h1"
+              style={{
+                fontSize: 28,
+                lineHeight: 34,
+                marginBottom: 6,
+              }}
+            >
+              {mode === 'register'
+                ? regOtpSent
+                  ? 'Verify your email'
+                  : 'Create account'
+                : 'Welcome back'}
+            </SaathText>
+            <SaathText variant="muted" style={{ fontSize: 14.5, lineHeight: 20 }}>
+              {mode === 'register'
+                ? regOtpSent
+                  ? 'Enter the 6-digit code we sent you'
+                  : 'Sign up to find compatible matches'
+                : 'Sign in to view your matches, likes & conversations'}
+            </SaathText>
+          </View>
+
+          {/* Screen 2: Verify your email */}
+          {mode === 'register' && regOtpSent ? (
+            <View>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 18 }}>
+                {otpDigits.map((digit, index) => (
+                  <TextInput
+                    key={index}
+                    ref={(el) => {
+                      otpRefs.current[index] = el;
+                    }}
+                    value={digit}
+                    onChangeText={(txt) => handleOtpChange(index, txt)}
+                    onKeyPress={(e) => handleOtpKeyPress(index, e)}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    textAlign="center"
+                    selectionColor={ACCENT}
+                    style={{
+                      flex: 1,
+                      height: 52,
+                      borderRadius: 12,
+                      borderWidth: 1.25,
+                      borderColor: digit ? ACCENT : inputBorder,
+                      backgroundColor: inputBg,
+                      fontFamily: FONT_FAMILIES.semibold,
+                      fontSize: 20,
+                      color: colors.ink,
+                    }}
+                  />
+                ))}
+              </View>
 
               <View
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 5,
-                  backgroundColor: 'rgba(255,255,255,0.16)',
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderRadius: 99,
+                  gap: 8,
+                  marginBottom: 22,
                 }}
               >
-                <ShieldCheck size={13} color="#F5B82E" />
-                <SaathText variant="caption" color="#FFFFFF" style={{ fontSize: 11.5, fontWeight: '600' }}>
-                  100% Verified
+                <Pressable onPress={handleResendRegOtp} disabled={resendTimer > 0 || loading}>
+                  <SaathText
+                    variant="caption"
+                    color={ACCENT}
+                    style={{ fontWeight: '700', opacity: resendTimer > 0 ? 0.6 : 1 }}
+                  >
+                    {resendTimer > 0 ? `Resend code in ${resendTimer}s` : 'Resend code'}
+                  </SaathText>
+                </Pressable>
+                <SaathText variant="caption" color={colors.muted}>
+                  •
                 </SaathText>
-              </View>
-            </View>
-
-            <SaathText variant="h1" color="#FFFFFF" style={{ fontSize: 25, lineHeight: 31, marginBottom: 6 }}>
-              {mode === 'register'
-                ? 'Find your trusted life partner'
-                : 'Welcome back to Laventra'}
-            </SaathText>
-            <SaathText variant="body" color="rgba(255,255,255,0.86)" style={{ fontSize: 13.5, lineHeight: 19 }}>
-              {mode === 'register'
-                ? 'Create your free matrimonial profile in under 2 minutes.'
-                : 'Sign in to view your personalized matches, interests & chats.'}
-            </SaathText>
-          </LinearGradient>
-
-          {/* Elevated Overlapping Sheet Card */}
-          <View
-            style={{
-              flex: 1,
-              marginTop: -24,
-              backgroundColor: colors.surface,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              paddingHorizontal: 20,
-              paddingTop: 24,
-            }}
-          >
-            {mode === 'register' ? (
-              <Controller
-                control={control}
-                name="fullName"
-                    render={({ field: { value, onChange, onBlur } }) => (
-                      <TextInputField
-                        label="Full Name"
-                        required
-                        placeholder="e.g. Rahul Sharma"
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        error={errors.fullName?.message}
-                      />
-                    )}
-                  />
-                ) : null}
-
-                <Controller
-                  control={control}
-                  name="email"
-                  render={({ field: { value, onChange, onBlur } }) => (
-                    <TextInputField
-                      label="Email Address"
-                      required
-                      placeholder="you@example.com"
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      value={value}
-                      onChangeText={onChange}
-                      onBlur={onBlur}
-                      error={errors.email?.message}
-                    />
-                  )}
-                />
-
-                {mode === 'register' ? (
-                  <Controller
-                    control={control}
-                    name="phone"
-                    render={({ field: { value, onChange, onBlur } }) => (
-                      <TextInputField
-                        label="Mobile Number (+91)"
-                        required
-                        placeholder="10-digit mobile number"
-                        keyboardType="phone-pad"
-                        maxLength={10}
-                        value={value}
-                        onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, 10))}
-                        onBlur={onBlur}
-                        editable={!regOtpSent}
-                        error={errors.phone?.message}
-                      />
-                    )}
-                  />
-                ) : null}
-
-                <Controller
-                  control={control}
-                  name="password"
-                  render={({ field: { value, onChange, onBlur } }) => (
-                    <TextInputField
-                      label="Password"
-                      required
-                      placeholder="••••••••"
-                      secureTextEntry={!showPassword}
-                      value={value}
-                      onChangeText={onChange}
-                      onBlur={onBlur}
-                      error={errors.password?.message}
-                      rightSlot={
-                        <Pressable
-                          onPress={() => setShowPassword((prev) => !prev)}
-                          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                          style={{ padding: 4 }}
-                        >
-                          {showPassword ? (
-                            <EyeOff size={18} color={colors.muted} />
-                          ) : (
-                            <Eye size={18} color={colors.muted} />
-                          )}
-                        </Pressable>
-                      }
-                    />
-                  )}
-                />
-
-                {mode === 'login' ? (
-                  <View style={{ alignItems: 'flex-end', marginTop: -6, marginBottom: 12 }}>
-                    <Pressable
-                      onPress={() => {
-                        setResetIdentifier(control._formValues?.email || '');
-                        setForgotSheet('request');
-                      }}
-                    >
-                      <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
-                        Forgot password?
-                      </SaathText>
-                    </Pressable>
-                  </View>
-                ) : null}
-
-            {/* SIM Detect & Use Other Number card commented out for now:
-            <View style={{ marginBottom: 14 }}>
-              <View
-                style={{
-                  backgroundColor: isDark ? colors.bg : colors.soft,
-                  borderRadius: 16,
-                  padding: 13,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  marginBottom: 10,
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <Smartphone size={16} color={colors.rose} />
-                  <SaathText variant="bodySemibold" style={{ fontSize: 13.5 }}>
-                    {detectingSim
-                      ? 'Detecting phone SIM number...'
-                      : simNumbers.length > 0
-                        ? 'Detected SIM / Device Number'
-                        : 'Mobile Number'}
-                  </SaathText>
-                </View>
-
-                {simNumbers.length > 0 ? (
-                  <View style={{ gap: 8, marginBottom: 8 }}>
-                    {simNumbers.map((item) => {
-                      const selected = !useOtherNumber && currentPhone === item.number;
-                      return (
-                        <Pressable
-                          key={item.number}
-                          onPress={() => {
-                            setUseOtherNumber(false);
-                            setValue('phone', item.number, { shouldValidate: true });
-                          }}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            paddingHorizontal: 12,
-                            paddingVertical: 10,
-                            borderRadius: 12,
-                            borderWidth: 1,
-                            borderColor: selected ? colors.rose : colors.border,
-                            backgroundColor: colors.surface,
-                          }}
-                        >
-                          <View>
-                            <SaathText variant="bodySemibold" style={{ fontSize: 14 }}>
-                              +91 {item.number}
-                            </SaathText>
-                            <SaathText variant="caption">{item.label}</SaathText>
-                          </View>
-                          {selected ? <Check size={16} color={colors.rose} /> : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : (
-                  <SaathText variant="caption" style={{ marginBottom: 8 }}>
-                    Expo Go cannot read raw SIM digits directly — enter your number below (remembered for one-tap reuse).
-                  </SaathText>
-                )}
-
                 <Pressable
                   onPress={() => {
-                    setUseOtherNumber(true);
-                    setValue('phone', '', { shouldValidate: false });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    paddingVertical: 4,
+                    setRegOtpSent(false);
+                    setOtpDigits(['', '', '', '', '', '']);
                   }}
                 >
-                  <Phone size={14} color={colors.purple} />
-                  <SaathText variant="caption" color={colors.purple} style={{ fontWeight: '700' }}>
-                    {useOtherNumber ? 'Entering Other Number' : 'Use Other Number'}
+                  <SaathText variant="caption" style={{ fontWeight: '600' }}>
+                    Edit details
                   </SaathText>
                 </Pressable>
               </View>
-            </View>
-            */}
 
-            {mode === 'register' ? (
-              <View style={{ marginBottom: 14 }}>
+              <SaathButton
+                label="Verify and continue"
+                loading={loading}
+                onPress={handleVerifyAndRegister}
+                style={{ backgroundColor: ACCENT, borderRadius: 12, height: 51 }}
+              />
+            </View>
+          ) : (
+            <View>
+              {mode === 'register' ? (
+                <Controller
+                  control={control}
+                  name="fullName"
+                  render={({ field: { value, onChange, onBlur } }) => (
+                    <TextInputField
+                      label="Full name"
+                      placeholder="Your name"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      inputContainerStyle={fieldStyle}
+                      error={errors.fullName?.message}
+                    />
+                  )}
+                />
+              ) : null}
+
+              <Controller
+                control={control}
+                name="email"
+                render={({ field: { value, onChange, onBlur } }) => (
+                  <TextInputField
+                    label="Email"
+                    placeholder="you@example.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    inputContainerStyle={fieldStyle}
+                    error={errors.email?.message}
+                  />
+                )}
+              />
+
+              {mode === 'register' ? (
                 <Controller
                   control={control}
                   name="phone"
                   render={({ field: { value, onChange, onBlur } }) => (
                     <TextInputField
-                      label="Mobile Number (Optional)"
-                      placeholder="9876543210"
+                      label="Mobile number"
+                      placeholder="+91 10-digit number"
                       keyboardType="phone-pad"
                       maxLength={10}
                       value={value}
-                      onChangeText={(txt) => onChange(txt.replace(/\D/g, ''))}
+                      onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, 10))}
                       onBlur={onBlur}
+                      inputContainerStyle={fieldStyle}
                       error={errors.phone?.message}
                     />
                   )}
                 />
+              ) : null}
+
+              <Controller
+                control={control}
+                name="password"
+                render={({ field: { value, onChange, onBlur } }) => (
+                  <TextInputField
+                    label="Password"
+                    placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter your password'}
+                    secureTextEntry={!showPassword}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    inputContainerStyle={fieldStyle}
+                    error={errors.password?.message}
+                    rightSlot={
+                      <Pressable
+                        onPress={() => setShowPassword((prev) => !prev)}
+                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                        style={{ padding: 4 }}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={18} color={colors.muted} />
+                        ) : (
+                          <Eye size={18} color={colors.muted} />
+                        )}
+                      </Pressable>
+                    }
+                  />
+                )}
+              />
+
+              {mode === 'login' ? (
+                <View style={{ alignItems: 'flex-end', marginTop: -8, marginBottom: 16 }}>
+                  <Pressable
+                    onPress={() => {
+                      setResetIdentifier(getValues('email') || '');
+                      setForgotSheet('request');
+                    }}
+                  >
+                    <SaathText variant="caption" color={ACCENT} style={{ fontWeight: '700' }}>
+                      Forgot password?
+                    </SaathText>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              {mode === 'register' ? (
                 <Controller
                   control={control}
                   name="acceptedPrivacy"
                   render={({ field: { value, onChange } }) => (
-                    <View style={{ marginTop: 4 }}>
+                    <View style={{ marginBottom: 18 }}>
                       <Pressable
                         onPress={() => onChange(!value)}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: Boolean(value) }}
                         style={{
                           flexDirection: 'row',
-                          alignItems: 'flex-start',
+                          alignItems: 'center',
                           gap: 10,
-                          padding: 12,
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          borderColor: errors.acceptedPrivacy
-                            ? colors.rose
-                            : value
-                              ? colors.purple
-                              : colors.border,
-                          backgroundColor: value ? colors.soft : colors.bg,
+                          paddingVertical: 4,
                         }}
                       >
                         <View
                           style={{
-                            width: 20,
-                            height: 20,
-                            borderRadius: 6,
+                            width: 18,
+                            height: 18,
+                            borderRadius: 5,
                             borderWidth: 1.5,
-                            borderColor: value ? colors.rose : colors.muted,
-                            backgroundColor: value ? colors.rose : 'transparent',
+                            borderColor: value ? ACCENT : inputBorder,
+                            backgroundColor: value ? ACCENT : inputBg,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            marginTop: 1,
                           }}
                         >
-                          {value ? <Check size={13} color="#FFFFFF" /> : null}
+                          {value ? <Check size={12} color="#FFFFFF" /> : null}
                         </View>
                         <View style={{ flex: 1 }}>
-                          <SaathText variant="caption" style={{ fontSize: 13, lineHeight: 19 }}>
+                          <SaathText variant="caption" style={{ fontSize: 12.5, lineHeight: 18 }}>
                             I agree to the{' '}
                             <SaathText
                               variant="caption"
-                              color={colors.rose}
+                              color={ACCENT}
+                              style={{ fontWeight: '700', textDecorationLine: 'underline' }}
+                              onPress={() => setLegalSheet('terms')}
+                            >
+                              Terms
+                            </SaathText>
+                            , Refund Policy and{' '}
+                            <SaathText
+                              variant="caption"
+                              color={ACCENT}
                               style={{ fontWeight: '700', textDecorationLine: 'underline' }}
                               onPress={() => setLegalSheet('privacy')}
                             >
                               Privacy Policy
-                            </SaathText>{' '}
-                            and{' '}
-                            <SaathText
-                              variant="caption"
-                              color={colors.rose}
-                              style={{ fontWeight: '700', textDecorationLine: 'underline' }}
-                              onPress={() => setLegalSheet('terms')}
-                            >
-                              Terms of Service
                             </SaathText>
-                            .
                           </SaathText>
                         </View>
                       </Pressable>
                       {errors.acceptedPrivacy?.message ? (
-                        <SaathText variant="caption" color={colors.rose} style={{ marginTop: 4 }}>
+                        <SaathText variant="caption" color={ACCENT} style={{ marginTop: 4 }}>
                           {errors.acceptedPrivacy.message}
                         </SaathText>
                       ) : null}
                     </View>
                   )}
                 />
-                {mode === 'register' && regOtpSent ? (
-                  <View style={{ marginTop: 12 }}>
-                    <TextInputField
-                      label="6-Digit Email OTP"
-                      required
-                      placeholder="••••••"
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      value={regOtp}
-                      onChangeText={(txt) => setRegOtp(txt.replace(/\D/g, '').slice(0, 6))}
-                    />
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                      <Pressable
-                        onPress={async () => {
-                          const emailVal = control._formValues?.email?.trim()?.toLowerCase();
-                          if (!emailVal) return;
-                          setLoading(true);
-                          try {
-                            const res = await sendEmailOtp({ email: emailVal, intent: 'register' });
-                            showToast(res?.message || `OTP resent to ${emailVal}`);
-                          } catch (err) {
-                            showToast(err?.message || 'Unable to resend OTP');
-                          } finally {
-                            setLoading(false);
-                          }
-                        }}
-                      >
-                        <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
-                          Resend Email OTP
-                        </SaathText>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => {
-                          setRegOtpSent(false);
-                          setRegOtp('');
-                        }}
-                      >
-                        <SaathText variant="caption" color={colors.muted} style={{ fontWeight: '600' }}>
-                          Edit Details
-                        </SaathText>
-                      </Pressable>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
+              ) : null}
 
-            <View style={{ marginTop: 6 }}>
               <SaathButton
-                label={
-                  mode === 'register'
-                    ? regOtpSent
-                      ? 'Verify Email & Register'
-                      : 'Send Email OTP & Continue'
-                    : 'Sign In'
-                }
+                label={mode === 'register' ? 'Send email code' : 'Sign in'}
                 loading={loading}
                 onPress={handleSubmit(onSubmit)}
+                style={{ backgroundColor: ACCENT, borderRadius: 12, height: 51 }}
               />
             </View>
+          )}
 
-            {/* Shaadi-style Trust Strip + Mode Switch Footer */}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 14,
-                marginTop: 16,
-                paddingVertical: 10,
-                borderRadius: 12,
-                backgroundColor: isDark ? colors.bg : colors.soft,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Lock size={13} color={colors.purple} />
-                <SaathText variant="caption" style={{ fontSize: 11.5 }}>
-                  Privacy Protected
-                </SaathText>
-              </View>
-              <View style={{ width: 1, height: 12, backgroundColor: colors.border }} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Sparkles size={13} color={colors.rose} />
-                <SaathText variant="caption" style={{ fontSize: 11.5 }}>
-                  Family-First Matches
-                </SaathText>
-              </View>
+          {/* Bottom Security & Switch Footer */}
+          <View style={{ marginTop: 22, alignItems: 'center', gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Lock size={13} color={colors.muted} />
+              <SaathText variant="caption" color={colors.muted} style={{ fontSize: 12 }}>
+                Your details stay private
+              </SaathText>
             </View>
 
-            <View style={{ alignItems: 'center', marginTop: 16 }}>
-              <Pressable onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}>
-                <SaathText variant="caption" style={{ fontSize: 13.5 }}>
-                  {mode === 'login' ? 'New to Laventra? ' : 'Already a member? '}
-                  <SaathText variant="caption" color={colors.rose} style={{ fontWeight: '700' }}>
-                    {mode === 'login' ? 'Register Free' : 'Sign In'}
-                  </SaathText>
+            <Pressable onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}>
+              <SaathText variant="caption" style={{ fontSize: 13.5 }}>
+                {mode === 'login' ? 'New to Laventra? ' : 'Already have an account? '}
+                <SaathText variant="caption" color={ACCENT} style={{ fontWeight: '700' }}>
+                  {mode === 'login' ? 'Create account' : 'Sign in'}
                 </SaathText>
-              </Pressable>
-            </View>
+              </SaathText>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -766,12 +723,12 @@ export default function LoginScreen() {
       <BottomSheetModal
         visible={Boolean(forgotSheet)}
         onClose={() => setForgotSheet(null)}
-        title="Reset Password"
+        title="Reset password"
       >
         {forgotSheet === 'request' ? (
           <View style={{ gap: 10 }}>
             <TextInputField
-              label="Registered Email Address"
+              label="Registered email"
               required
               placeholder="you@example.com"
               keyboardType="email-address"
@@ -780,15 +737,16 @@ export default function LoginScreen() {
               onChangeText={setResetIdentifier}
             />
             <SaathButton
-              label="Send Reset OTP"
+              label="Send reset code"
               loading={loading}
               onPress={handleRequestResetOtp}
+              style={{ backgroundColor: ACCENT, borderRadius: 12 }}
             />
           </View>
         ) : (
           <View style={{ gap: 10 }}>
             <TextInputField
-              label="6-Digit Reset OTP"
+              label="6-digit reset code"
               required
               placeholder="••••••"
               keyboardType="number-pad"
@@ -797,7 +755,7 @@ export default function LoginScreen() {
               onChangeText={(txt) => setResetOtp(txt.replace(/\D/g, '').slice(0, 6))}
             />
             <TextInputField
-              label="New Password"
+              label="New password"
               required
               placeholder="At least 6 characters"
               secureTextEntry
@@ -805,9 +763,10 @@ export default function LoginScreen() {
               onChangeText={setResetNewPassword}
             />
             <SaathButton
-              label="Update Password"
+              label="Update password"
               loading={loading}
               onPress={handleConfirmResetPassword}
+              style={{ backgroundColor: ACCENT, borderRadius: 12 }}
             />
           </View>
         )}
