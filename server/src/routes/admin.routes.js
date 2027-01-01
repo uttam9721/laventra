@@ -2,7 +2,10 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const adminController = require('../controllers/admin.controller');
 const locationController = require('../controllers/location.controller');
+const testimonialController = require('../controllers/testimonial.controller');
 const { requireAdmin } = require('../middlewares/adminAuth.middleware');
+const { validate } = require('../middlewares/validate.middleware');
+const { adminUpdateTestimonialSchema } = require('../validators/testimonial.validator');
 
 const router = express.Router();
 
@@ -60,5 +63,13 @@ router.patch('/locations/state/:stateCode', locationController.adminToggleState)
 router.patch('/locations/:id', locationController.adminUpdateLocation);
 router.delete('/locations/:id', locationController.adminDeleteLocation);
 router.get('/waitlist', locationController.adminListWaitlist);
+
+router.get('/testimonials', testimonialController.adminListTestimonials);
+router.patch(
+  '/testimonials/:id',
+  validate(adminUpdateTestimonialSchema),
+  testimonialController.adminUpdateTestimonialStatus,
+);
+router.delete('/testimonials/:id', testimonialController.adminDeleteTestimonial);
 
 module.exports = router;

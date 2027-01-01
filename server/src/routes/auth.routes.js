@@ -10,9 +10,7 @@ const {
   registerEmailSchema,
   resetPasswordSchema,
   sendEmailOtpSchema,
-  sendOtpSchema,
   verifyEmailOtpSchema,
-  verifyOtpSchema,
 } = require('../validators/auth.validator');
 
 const router = express.Router();
@@ -25,12 +23,8 @@ router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authC
 router.post('/send-email-otp', otpLimiter, validate(sendEmailOtpSchema), authController.sendEmailOtp);
 router.post('/verify-email-otp', authLimiter, validate(verifyEmailOtpSchema), authController.verifyEmailOtp);
 
-router.post('/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendOtp);
-router.post('/verify-otp', otpLimiter, validate(verifyOtpSchema), authController.verifyOtp);
-
 router.post('/refresh', authLimiter, validate(refreshTokenSchema), authController.refreshSession);
 router.post('/logout', requireAuth, authController.logout);
 router.get('/me', requireAuth, authController.getMe);
-// User administration requires a separate, explicit admin authorization layer.
 
 module.exports = router;

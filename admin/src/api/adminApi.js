@@ -117,4 +117,8 @@ export const adminApi = {
     http.patch(`/admin/locations/state/${encodeURIComponent(stateCode)}`, payload),
   deleteLocation: (id) => http.delete(`/admin/locations/${id}`),
   getWaitlist: (params) => http.get('/admin/waitlist', params),
+
+  getTestimonials: (params) => http.get('/admin/testimonials', params),
+  updateTestimonialStatus: (id, payload) => http.patch(`/admin/testimonials/${id}`, payload),
+  deleteTestimonial: (id) => http.delete(`/admin/testimonials/${id}`),
 };

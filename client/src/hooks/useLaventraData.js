@@ -157,11 +157,13 @@ export function useShortlistQuery() {
   });
 }
 
-export function useWhoLikedMeQuery() {
+export function useWhoLikedMeQuery(options = {}) {
   const { isAuthenticated } = useAuth();
+  const { enabled = true } = options;
   return useQuery({
     queryKey: ['who-liked-me'],
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && enabled,
+    retry: false,
     queryFn: async () => {
       const res = await matchesApi.getWhoLikedMe({ page: 1, limit: 50 });
       const list = extractArray(res, ['profiles', 'items']);

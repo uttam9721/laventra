@@ -8,7 +8,7 @@ const otpSessionSchema = new mongoose.Schema(
     otpHash: { type: String },
     channel: {
       type: String,
-      enum: ['twilio_verify', 'twilio_sms', 'dev_fallback', 'resend_email'],
+      enum: ['resend_email', 'dev_fallback'],
       required: true,
     },
     attempts: { type: Number, default: 0 },

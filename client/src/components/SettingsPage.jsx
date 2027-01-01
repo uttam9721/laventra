@@ -17,7 +17,9 @@ import {
   Eye,
   PhoneOff,
   Image as ImageIcon,
+  MessageSquarePlus,
 } from 'lucide-react';
+import { SubmitTestimonialModal } from './TestimonialsSection';
 import { useLanguage } from '../context/LanguageContext';
 import {
   useUpdateSettingsMutation,
@@ -97,6 +99,7 @@ export default function SettingsPage({
 }) {
   const { language, setLanguage } = useLanguage();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const updateSettingsMutation = useUpdateSettingsMutation(onShowToast);
   const { data: blockedProfiles = [], isLoading: blockedLoading } = useBlockedProfilesQuery();
@@ -553,6 +556,31 @@ export default function SettingsPage({
           </div>
         )}
       </section>
+      {/* Share Experience / Review */}
+      <section className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-base font-bold">
+            <MessageSquarePlus className="w-4 h-4 text-pink-600" />
+            <span>Share Your Experience</span>
+          </div>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Leave a review about your journey on Laventra. Approved reviews are featured on our homepage.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setReviewOpen(true)}
+          className="px-4 py-2.5 rounded-xl btn-primary text-xs font-bold shrink-0 self-start sm:self-auto"
+        >
+          Write a Review
+        </button>
+      </section>
+
+      <SubmitTestimonialModal
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        defaultName={user?.name || user?.fullName || ''}
+      />
     </div>
   );
 }

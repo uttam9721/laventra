@@ -223,10 +223,6 @@ export default function App() {
     infiniteProfilesData?.pages?.length > 0
       ? infiniteProfilesData.pages.flatMap((page) => page.profiles || [])
       : profiles;
-  const { data: shortlist = [] } = useShortlistQuery();
-  const { data: whoLikedMe = [] } = useWhoLikedMeQuery();
-  const { data: interests = { mutual: [], received: [], sent: [] } } =
-    useInterestsQuery();
   const {
     data: user = null,
     isError: userError,
@@ -235,6 +231,13 @@ export default function App() {
     .toLowerCase()
     .replace(/\s+plan$/, '');
   const userTier = rawTier === 'silver' ? 'basic' : rawTier === 'platinum' ? 'premium' : rawTier;
+  const canSeeWhoLikedMe =
+    Boolean(user?.subscription?.features?.seeWhoLikedYou) ||
+    ['gold', 'premium', 'platinum'].includes(userTier);
+  const { data: shortlist = [] } = useShortlistQuery();
+  const { data: whoLikedMe = [] } = useWhoLikedMeQuery({ enabled: canSeeWhoLikedMe });
+  const { data: interests = { mutual: [], received: [], sent: [] } } =
+    useInterestsQuery();
   const { data: conversations = [] } = useConversationsQuery(isAuthenticated);
   const {
     data: plans = [],

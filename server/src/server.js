@@ -30,17 +30,8 @@ async function bootstrap() {
   server.listen(env.PORT, '0.0.0.0', () => {
     logger.info(`LAVENTRA API listening on http://0.0.0.0:${env.PORT}/api/v1`);
     logger.info(
-      `Twilio mode: ${
-        env.hasTwilioVerify
-          ? 'Twilio Verify API'
-          : env.hasTwilioSms
-            ? 'Twilio Programmable SMS'
-            : `Local Dev Fallback (OTP=${env.DEV_OTP_CODE})`
-      }`,
+      `Email OTP mode: ${env.RESEND_API_KEY ? 'Resend API' : 'Not configured'}`,
     );
-    if (env.twilioConfigError) {
-      logger.error('Twilio configuration issue', { issue: env.twilioConfigError });
-    }
     logger.info(
       `Payment mode: ${
         env.hasCashfree

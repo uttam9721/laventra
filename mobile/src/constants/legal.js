@@ -11,7 +11,7 @@ export const PRIVACY_POLICY_SECTIONS = [
   },
   {
     title: '3. How We Use Your Information',
-    body: 'We use your data strictly to:\n• Authenticate your account securely using JWT tokens and Twilio OTP.\n• Compute partner compatibility percentages and display relevant matrimonial matches.\n• Verify real human presence through live selfie capture and keep fake or spam accounts off the platform.\n• Enable private, interest-gated conversations and deliver match alerts.\n• Process membership upgrades securely through Cashfree and prevent fraud.',
+    body: 'We use your data strictly to:\n• Authenticate your account securely using JWT tokens and Email OTP.\n• Compute partner compatibility percentages and display relevant matrimonial matches.\n• Verify real human presence through live selfie capture and keep fake or spam accounts off the platform.\n• Enable private, interest-gated conversations and deliver match alerts.\n• Process membership upgrades securely through Cashfree and prevent fraud.',
   },
   {
     title: '4. Your Privacy & Visibility Controls',
@@ -19,7 +19,7 @@ export const PRIVACY_POLICY_SECTIONS = [
   },
   {
     title: '5. Data Sharing & Third-Party Service Providers',
-    body: 'We never sell, rent, or trade your personal or family contact data to third-party advertisers or data brokers. Limited data is shared strictly with trusted infrastructure providers needed to operate Laventra:\n• Twilio (OTP SMS delivery & verification)\n• Cashfree (PCI-DSS compliant membership payment processing)\n• Cloud/Database hosting (MongoDB storage with access controls)\nWe may also disclose information if required by applicable Indian law or lawful court order.',
+    body: 'We never sell, rent, or trade your personal or family contact data to third-party advertisers or data brokers. Limited data is shared strictly with trusted infrastructure providers needed to operate Laventra:\n• Resend (Email OTP delivery & verification)\n• Cashfree (PCI-DSS compliant membership payment processing)\n• Cloud/Database hosting (MongoDB storage with access controls)\nWe may also disclose information if required by applicable Indian law or lawful court order.',
   },
   {
     title: '6. Data Security, Retention & Deletion',

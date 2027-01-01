@@ -267,3 +267,13 @@ export const notificationsApi = {
   updatePreferences: (prefs) =>
     apiRequest('/notifications/preferences', { method: 'PATCH', body: prefs }),
 };
+
+export const testimonialsApi = {
+  getPublic: (limit = 24) =>
+    apiRequest(`/testimonials/public?limit=${limit}`, { auth: false }),
+  submit: (payload) =>
+    apiRequest('/testimonials', {
+      method: 'POST',
+      body: payload,
+    }),
+};

@@ -20,29 +20,6 @@ const verifyEmailOtpSchema = z.object({
   intent: z.enum(['register', 'login']).default('login'),
 });
 
-const sendOtpSchema = z.object({
-  dialCode: z.string().trim().min(2).max(6).default('+91'),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\d{8,12}$/, 'Enter a valid 8-12 digit mobile number'),
-  intent: z.enum(['register', 'login', 'reset']).optional(),
-  email: z.string().trim().toLowerCase().email('Enter a valid email address').optional(),
-});
-
-const verifyOtpSchema = z.object({
-  dialCode: z.string().trim().min(2).max(6).default('+91'),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\d{8,12}$/, 'Enter a valid mobile number'),
-  otp: z
-    .string()
-    .trim()
-    .regex(/^\d{4,6}$/, 'Enter the 4-6 digit OTP'),
-  intent: z.enum(['register', 'login']).optional(),
-});
-
 const registerEmailSchema = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
@@ -116,8 +93,6 @@ const resetPasswordSchema = z
 module.exports = {
   sendEmailOtpSchema,
   verifyEmailOtpSchema,
-  sendOtpSchema,
-  verifyOtpSchema,
   registerEmailSchema,
   loginEmailSchema,
   refreshTokenSchema,

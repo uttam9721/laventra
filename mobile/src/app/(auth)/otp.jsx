@@ -16,7 +16,7 @@ import { FONT_FAMILIES } from '@/theme/typography';
 import { safeGoBack } from '@/utils/navigation';
 export default function OtpScreen() {
     const { colors } = useAppTheme();
-    const { sendOtp, verifyOtp } = useApi();
+    const { sendEmailOtp, verifyEmailOtp } = useApi();
     const pendingPhone = useAppStore((s) => s.pendingPhone);
     const pendingDialCode = useAppStore((s) => s.pendingDialCode);
     const applyAuthLoginPayload = useAppStore((s) => s.applyAuthLoginPayload);
@@ -39,9 +39,9 @@ export default function OtpScreen() {
             return;
         setResending(true);
         try {
-            await sendOtp({
-                dialCode: pendingDialCode,
-                phone: pendingPhone || '9876543210',
+            await sendEmailOtp({
+                email: pendingPhone,
+                intent: 'login',
             });
             setCountdown(30);
             showToast(`Demo OTP resent: ${ENV.DEMO_OTP}`);
@@ -53,10 +53,10 @@ export default function OtpScreen() {
     const onSubmit = async (values) => {
         setVerifying(true);
         try {
-            const res = await verifyOtp({
-                dialCode: pendingDialCode,
-                phone: pendingPhone || '9876543210',
+            const res = await verifyEmailOtp({
+                email: pendingPhone,
                 otp: values.otp,
+                intent: 'login',
             });
             if (!res.success) {
                 setError('otp', {

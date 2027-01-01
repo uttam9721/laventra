@@ -1,7 +1,7 @@
 {
   "name": "saath-server",
   "version": "1.0.0",
-  "description": "SAATH Matrimonial API Server (Node.js, Express, MongoDB, Twilio OTP, Cashfree PG, Socket.io)",
+  "description": "TheLaventra Dating API Server (Node.js, Express, MongoDB, Resend Email OTP, Cashfree PG, Socket.io)",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {
@@ -29,7 +29,6 @@
     "socket.io": "^4.8.1",
     "speakeasy": "^2.0.0",
     "swagger-ui-express": "^5.0.1",
-    "twilio": "^6.4.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

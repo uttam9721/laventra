@@ -22,8 +22,8 @@ const ApiContext = createContext({
   isSyncing: false,
   checkHealth: async () => false,
   refreshData: async () => {},
-  sendOtp: async () => null,
-  verifyOtp: async () => null,
+  sendEmailOtp: async () => null,
+  verifyEmailOtp: async () => null,
   registerWithEmail: async () => null,
   loginWithEmail: async () => null,
   forgotPassword: async () => null,
@@ -35,7 +35,6 @@ const ApiContext = createContext({
 export function ApiProvider({ children }) {
   const session = useAppStore((s) => s.session);
   const syncWithServer = useAppStore((s) => s.syncWithServer);
-  const onboardingCompleted = useAppStore((s) => s.userProfile.onboardingCompleted);
 
   const [serverStatus, setServerStatus] = useState(
     ENV.USE_MOCK_API ? 'mock' : 'checking',
@@ -105,8 +104,8 @@ export function ApiProvider({ children }) {
       isSyncing,
       checkHealth,
       refreshData,
-      sendOtp: (payload) => authService.sendOtp(payload),
-      verifyOtp: (payload) => authService.verifyOtp(payload, onboardingCompleted),
+      sendEmailOtp: (payload) => authService.sendEmailOtp(payload),
+      verifyEmailOtp: (payload) => authService.verifyEmailOtp(payload),
       registerWithEmail: (payload) => authService.registerWithEmail(payload),
       loginWithEmail: (payload) => authService.loginWithEmail(payload),
       forgotPassword: (payload) => authService.forgotPassword(payload),
@@ -123,7 +122,7 @@ export function ApiProvider({ children }) {
       getBoostStatus: () => apiClient.request('/boost/status'),
       removeAndroidFcmToken: () => notificationService.removeAndroidFcmToken(),
     }),
-    [serverStatus, isSyncing, checkHealth, refreshData, onboardingCompleted],
+    [serverStatus, isSyncing, checkHealth, refreshData],
   );
 
   return <ApiContext.Provider value={value}>{children}</ApiContext.Provider>;

@@ -11,6 +11,7 @@ import MatchesPage from './pages/MatchesPage';
 import PaymentsPage from './pages/PaymentsPage';
 import PlansPage from './pages/PlansPage';
 import LocationsPage from './pages/LocationsPage';
+import TestimonialsPage from './pages/TestimonialsPage';
 import ContentPage from './pages/ContentPage';
 import SettingsPage from './pages/SettingsPage';
 
@@ -102,6 +103,14 @@ function AdminRoutes() {
         element={
           <ProtectedRoute>
             <LocationsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/testimonials"
+        element={
+          <ProtectedRoute>
+            <TestimonialsPage />
           </ProtectedRoute>
         }
       />

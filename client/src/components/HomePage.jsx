@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { matchesApi } from '../api';
 import AdvancedFilterModal, { DEFAULT_ADVANCED_FILTERS } from './AdvancedFilterModal';
 import BoostAndNearbyBar from './BoostAndNearbyBar';
+import TestimonialsSection from './TestimonialsSection';
 
 function normalizeSearchCandidate(c) {
   const photos = Array.isArray(c.photos) ? c.photos : c.photo ? [c.photo] : [];
@@ -2550,44 +2551,7 @@ export default function HomePage({
       </section>
 
       {/* STORIES */}
-      <section
-        id="stories"
-        className="py-16 border-t"
-        style={{
-          background: 'var(--bg-subtle)',
-          borderColor: 'var(--border-soft)',
-        }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="font-serif-brand text-3xl sm:text-4xl font-bold">
-              {t('storiesTitle')}
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="surface-card rounded-3xl p-6 space-y-3">
-              <div className="text-amber-500 text-sm font-bold">★★★★★</div>
-              <p className="text-sm leading-relaxed">
-                &ldquo;Both our parents loved how transparent the family bio-data
-                was. We connected in October and got married in Udaipur!&rdquo;
-              </p>
-              <div className="font-serif-brand font-bold">
-                Rohan &amp; Aditi · Bengaluru &amp; Pune
-              </div>
-            </div>
-            <div className="surface-card rounded-3xl p-6 space-y-3">
-              <div className="text-amber-500 text-sm font-bold">★★★★★</div>
-              <p className="text-sm leading-relaxed">
-                &ldquo;Zero spam calls, genuine verified profiles, and very
-                respectful conversations from day one.&rdquo;
-              </p>
-              <div className="font-serif-brand font-bold">
-                Kabir &amp; Niharika · Delhi NCR
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <TestimonialsSection title={t('storiesTitle')} />
 
       {/* FAQ */}
       <section id="faq" className="py-16 sm:py-20">

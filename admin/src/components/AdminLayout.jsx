@@ -14,6 +14,7 @@ import {
   FileText,
   Settings,
   MapPin,
+  MessageSquareQuote,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/payments', label: 'Payments', Icon: CreditCard },
   { to: '/plans', label: 'Plans', Icon: Crown },
   { to: '/locations', label: 'Locations', Icon: MapPin },
+  { to: '/testimonials', label: 'Testimonials', Icon: MessageSquareQuote },
   { to: '/content', label: 'Content', Icon: FileText },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];

@@ -92,6 +92,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const resetInFlightRef = useRef(false);
 
   useEffect(() => {
     if (resetResendTimer <= 0) return;
@@ -116,11 +117,13 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
 
   const handleRequestReset = async (e) => {
     e?.preventDefault?.();
+    if (resetInFlightRef.current) return;
     const targetEmail = (resetEmail || identifier).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
       setError('Please enter a valid registered email address.');
       return;
     }
+    resetInFlightRef.current = true;
     setError('');
     setInfo('');
     setLoading(true);
@@ -128,16 +131,12 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
       const res = await authApi.forgotPassword({ email: targetEmail });
       setResetEmail(targetEmail);
       setResetResendTimer(30);
-      const devCode = res?.data?.devCode || res?.data?.demoHint;
-      setInfo(
-        devCode
-          ? `${res?.message || 'Reset OTP sent to your email'} (${devCode})`
-          : res?.message || `A 6-digit reset OTP has been sent to ${targetEmail}.`
-      );
+      setInfo(res?.message || `A 6-digit reset OTP has been sent to ${targetEmail}.`);
       setForgotMode('reset');
     } catch (err) {
       setError(err.message || 'Unable to send reset OTP');
     } finally {
+      resetInFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -432,6 +431,15 @@ const ageOf = (d) => {
   return a;
 };
 
+function stripAuthFields(obj) {
+  const copy = { ...(obj || {}) };
+  delete copy.password;
+  delete copy.email;
+  delete copy.phone;
+  delete copy.fullName;
+  return copy;
+}
+
 export function RegisterPage({
   onRegisterComplete,
   onSaveProfile,
@@ -452,7 +460,8 @@ export function RegisterPage({
   const [data, setData] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
-      return saved.data || {};
+      const rest = stripAuthFields(saved.data);
+      return isAuthenticated ? rest : { ...rest, fullName: '', email: '', phone: '', password: '' };
     } catch {
       return {};
     }
@@ -506,6 +515,7 @@ export function RegisterPage({
   const otpRefs = useRef([]);
   const fileRef = useRef(null);
   const stageRef = useRef(null);
+  const submitInFlightRef = useRef(false);
 
   const s = STEPS[idx] || STEPS[0];
 
@@ -541,11 +551,11 @@ export function RegisterPage({
     }
   }, [isAuthenticated, s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Persist draft
+  // Persist draft (never store password or account credentials in localStorage)
   useEffect(() => {
     if (completedSummary) return;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ data, idx }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: stripAuthFields(data), idx }));
     } catch {
       // ignore storage errors
     }
@@ -786,6 +796,16 @@ export function RegisterPage({
   };
 
   const handleNext = async () => {
+    if (submitting || submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
+    try {
+      return await runHandleNext();
+    } finally {
+      submitInFlightRef.current = false;
+    }
+  };
+
+  const runHandleNext = async () => {
     if (submitting) return;
     if (s.type === 'email_auth') {
       if (String(data.fullName || '').trim().length < 2) {
@@ -963,6 +983,7 @@ export function RegisterPage({
             e.preventDefault();
             handleNext();
           }}
+          autoComplete="off"
           className="relative z-10 w-full max-w-md bg-white text-slate-900 rounded-3xl p-7 sm:p-8 shadow-2xl space-y-5 animate-fade-up"
         >
           <div className="text-center space-y-1.5">
@@ -986,22 +1007,25 @@ export function RegisterPage({
               <div className="space-y-3">
                 <input
                   type="text"
+                  name="laventra_reg_fullname"
                   value={data.fullName || ''}
                   onChange={(e) => setData((prev) => ({ ...prev, fullName: e.target.value }))}
                   placeholder="Full Name"
-                  autoComplete="name"
+                  autoComplete="off"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
                 />
                 <input
                   type="email"
+                  name="laventra_reg_email"
                   value={data.email || ''}
                   onChange={(e) => setData((prev) => ({ ...prev, email: e.target.value }))}
                   placeholder="Email address"
-                  autoComplete="email"
+                  autoComplete="off"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
                 />
                 <input
                   type="tel"
+                  name="laventra_reg_phone"
                   inputMode="numeric"
                   maxLength={10}
                   value={data.phone || ''}
@@ -1010,13 +1034,14 @@ export function RegisterPage({
                     setData((prev) => ({ ...prev, phone: val }));
                   }}
                   placeholder="Mobile Number (10 digits)"
-                  autoComplete="tel"
+                  autoComplete="off"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
                 />
                 <div>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
+                      name="laventra_reg_password"
                       value={data.password || ''}
                       onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
                       placeholder="Password (min. 6 characters)"

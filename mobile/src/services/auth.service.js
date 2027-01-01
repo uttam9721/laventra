@@ -10,7 +10,7 @@ import { apiClient } from './api.client';
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
 /**
- * Authentication Service (Twilio OTP + JWT).
+ * Authentication Service (Resend Email OTP + JWT).
  * Uses real Express /auth endpoints when ENV.USE_MOCK_API is false.
  */
 export const authService = {

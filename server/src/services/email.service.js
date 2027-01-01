@@ -1,35 +1,37 @@
 const { Resend } = require('resend');
 const { env } = require('../config/env');
+const { logger } = require('../config/logger');
 const { ApiError } = require('../middlewares/error.middleware');
 
 let resendClient = null;
 
 function getResendClient() {
-  if (!env.RESEND_API_KEY) {
+  const apiKey = env.RESEND_API_KEY || process.env.RESEND_API_KEY;
+  if (!apiKey) {
     return null;
   }
   if (!resendClient) {
-    resendClient = new Resend(env.RESEND_API_KEY);
+    resendClient = new Resend(apiKey);
   }
   return resendClient;
 }
 
 function getCompanyName() {
-  return env.COMPANY_NAME || 'TheLaventra';
+  return env.COMPANY_NAME || process.env.COMPANY_NAME || 'TheLaventra';
 }
 
 function getCompanyEmail() {
-  return env.COMPANY_EMAIL || 'support@thelaventra.com';
+  return env.COMPANY_EMAIL || process.env.COMPANY_EMAIL || 'support@thelaventra.com';
 }
 
 function getFromAddress() {
-  return env.EMAIL_FROM || `${getCompanyName()} <onboarding@resend.dev>`;
+  return env.EMAIL_FROM || process.env.EMAIL_FROM || '';
 }
 
 function otpTemplate(otp, purpose = 'verify') {
   const COMPANY_NAME = getCompanyName();
   const COMPANY_EMAIL = getCompanyEmail();
-  const LOGO_URL = env.COMPANY_LOGO_URL || '';
+  const LOGO_URL = env.COMPANY_LOGO_URL || process.env.COMPANY_LOGO_URL || '';
 
   const logo = LOGO_URL
     ? `<img src="${LOGO_URL}" alt="${COMPANY_NAME}" width="140" style="display:block;margin:0 auto;border:0;max-width:140px;height:auto;">`
@@ -102,10 +104,21 @@ function otpTemplate(otp, purpose = 'verify') {
 async function sendOtpEmail(email, otp, purpose = 'verify') {
   const client = getResendClient();
   if (!client) {
+    logger.error('[email.service] Missing RESEND_API_KEY environment variable');
     throw new ApiError(
       503,
       'EMAIL_SERVICE_UNCONFIGURED',
-      'Email OTP service is not configured. Please set RESEND_API_KEY in server/.env.',
+      'Email OTP service is not configured. Please set RESEND_API_KEY.',
+    );
+  }
+
+  const fromAddress = getFromAddress();
+  if (!fromAddress) {
+    logger.error('[email.service] Missing EMAIL_FROM environment variable');
+    throw new ApiError(
+      503,
+      'EMAIL_FROM_UNCONFIGURED',
+      'Email sender address (EMAIL_FROM) is not configured.',
     );
   }
 
@@ -121,30 +134,22 @@ async function sendOtpEmail(email, otp, purpose = 'verify') {
   const ttlMinutes = Math.max(1, Math.round((env.OTP_TTL_SECONDS || 300) / 60));
 
   try {
-    const payload = {
-      from: getFromAddress(),
+    const response = await client.emails.send({
+      from: fromAddress,
       to: email,
       replyTo: COMPANY_EMAIL,
       subject,
       html: otpTemplate(otp, purpose),
       text: `Your ${COMPANY_NAME} OTP is ${otp}. It is valid for ${ttlMinutes} minutes. Need help? ${COMPANY_EMAIL}`,
-    };
-
-    let response = await client.emails.send(payload);
-
-    if (
-      response?.error &&
-      env.NODE_ENV !== 'production' &&
-      /not authorized to send emails from|domain is not verified/i.test(response.error.message || '') &&
-      !String(payload.from).includes('onboarding@resend.dev')
-    ) {
-      response = await client.emails.send({
-        ...payload,
-        from: `${COMPANY_NAME} <onboarding@resend.dev>`,
-      });
-    }
+    });
 
     if (response?.error) {
+      logger.error('[email.service] Resend API rejected email delivery', {
+        purpose,
+        name: response.error.name,
+        statusCode: response.error.statusCode,
+        message: response.error.message,
+      });
       throw new ApiError(
         502,
         'EMAIL_SEND_FAILED',
@@ -155,7 +160,10 @@ async function sendOtpEmail(email, otp, purpose = 'verify') {
     return response?.data || { sent: true };
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    console.error('[email.service] Email sending failed:', error?.message || error);
+    logger.error('[email.service] Resend transport error', {
+      purpose,
+      message: error?.message || String(error),
+    });
     throw new ApiError(
       502,
       'EMAIL_SEND_FAILED',

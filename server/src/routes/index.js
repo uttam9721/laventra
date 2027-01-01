@@ -9,6 +9,7 @@ const subscriptionNotificationRoutes = require('./subscriptionNotification.route
 const adminRoutes = require('./admin.routes');
 const boostRoutes = require('./boost.routes');
 const locationRoutes = require('./location.routes');
+const testimonialRoutes = require('./testimonial.routes');
 const adminController = require('../controllers/admin.controller');
 
 const router = express.Router();
@@ -35,6 +36,7 @@ router.get('/content/public', adminController.getPublicContent);
 router.use('/admin', adminRoutes);
 router.use('/boost', boostRoutes);
 router.use('/', locationRoutes);
+router.use('/', testimonialRoutes);
 router.use('/', subscriptionNotificationRoutes);
 
 module.exports = router;

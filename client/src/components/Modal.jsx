@@ -43,9 +43,7 @@ export function OtpLoginModal({ onClose, onLoginSuccess }) {
 
   const handlePasswordLogin = (e) => {
     e.preventDefault();
-    setError(
-      'Backend uses Twilio Mobile OTP for secure login. Please switch to Mobile OTP tab.'
-    );
+    setError('Please sign in with your registered email and password.');
   };
 
   return (
