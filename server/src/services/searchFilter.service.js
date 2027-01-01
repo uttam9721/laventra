@@ -417,7 +417,7 @@ const SEARCH_PROJECTION = {
   lastActiveAt: 1,
   boostedUntil: 1,
   subscriptionTier: 1,
-  photos: 1,
+  photos: { $slice: 1 },
   photoAccess: 1,
   privacySettings: 1,
   accentColor: 1,

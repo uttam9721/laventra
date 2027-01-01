@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowLeft, LogOut, Eye, EyeOff, X, MapPin, Mail, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { authApi } from '../api';
+import { authApi, locationsApi } from '../api';
 import { useRegistrationStepsQuery, useUserQuery } from '../hooks/useLaventraData';
 import heroCoupleBanner from '../assets/images/hero-couple-banner.jpg';
 import laventraLogo from '../assets/images/laventra-logo.png';
@@ -399,6 +399,24 @@ export function RegisterPage({
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [completedSummary, setCompletedSummary] = useState(null);
   const [locating, setLocating] = useState(false);
+  const [launchStates, setLaunchStates] = useState([]);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistForm, setWaitlistForm] = useState({ fullName: '', email: '', state: '', city: '' });
+  const [waitlistStatus, setWaitlistStatus] = useState({ loading: false, error: '', success: '' });
+
+  useEffect(() => {
+    let active = true;
+    locationsApi
+      .getAvailable()
+      .then((res) => {
+        if (!active) return;
+        setLaunchStates(res?.data?.states || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const otpRefs = useRef([]);
   const fileRef = useRef(null);
@@ -1347,25 +1365,189 @@ export function RegisterPage({
               {/* FIELDS */}
               {s.type === 'fields' && (
                 <div className="space-y-3.5">
-                  {s.id === 'location' && (
-                    <button
-                      type="button"
-                      disabled={locating}
-                      onClick={() => handleDetectLocation(true)}
-                      className="w-full py-2.5 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition hover:opacity-90 disabled:opacity-60"
-                      style={{
-                        borderColor: 'var(--brand-primary)',
-                        background: 'var(--brand-soft)',
-                        color: 'var(--brand-primary)',
-                      }}
-                    >
-                      <MapPin className="w-4 h-4" />
-                      <span>
-                        {locating ? 'Detecting current location…' : 'Use Current Location Automatically'}
-                      </span>
-                    </button>
-                  )}
-                  {s.fields.map((f) => (
+                  {s.id === 'location' ? (
+                    <div className="space-y-3.5">
+                      <button
+                        type="button"
+                        disabled={locating}
+                        onClick={() => handleDetectLocation(true)}
+                        className="w-full py-2.5 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition hover:opacity-90 disabled:opacity-60"
+                        style={{
+                          borderColor: 'var(--brand-primary)',
+                          background: 'var(--brand-soft)',
+                          color: 'var(--brand-primary)',
+                        }}
+                      >
+                        <MapPin className="w-4 h-4" />
+                        <span>
+                          {locating ? 'Detecting current location…' : 'Use Current Location Automatically'}
+                        </span>
+                      </button>
+
+                      <div>
+                        <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          Country
+                        </label>
+                        <input
+                          type="text"
+                          value="India"
+                          readOnly
+                          className="w-full px-4 py-3 rounded-xl input-surface text-sm opacity-80"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          State / Union Territory
+                        </label>
+                        <select
+                          value={data.state || ''}
+                          onChange={(e) => {
+                            const nextState = e.target.value;
+                            setData((prev) => ({
+                              ...prev,
+                              state: nextState,
+                              city: '',
+                            }));
+                          }}
+                          className="w-full px-4 py-3 rounded-xl input-surface text-sm"
+                        >
+                          <option value="">Select supported state</option>
+                          {launchStates.map((st) => (
+                            <option key={st.stateCode} value={st.stateName}>
+                              {st.stateName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          City / Town
+                        </label>
+                        <select
+                          value={data.city || ''}
+                          disabled={!data.state}
+                          onChange={(e) =>
+                            setData((prev) => ({
+                              ...prev,
+                              city: e.target.value,
+                            }))
+                          }
+                          className="w-full px-4 py-3 rounded-xl input-surface text-sm disabled:opacity-60"
+                        >
+                          <option value="">
+                            {data.state ? `Select city in ${data.state}` : 'Select a state first'}
+                          </option>
+                          {(
+                            launchStates.find(
+                              (st) => st.stateName.toLowerCase() === String(data.state || '').toLowerCase(),
+                            )?.cities || []
+                          ).map((ct) => (
+                            <option key={ct.cityId} value={ct.cityName}>
+                              {ct.cityName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="pt-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWaitlistForm({
+                              fullName: data.name || '',
+                              email: data.email || '',
+                              state: data.state || '',
+                              city: '',
+                            });
+                            setWaitlistStatus({ loading: false, error: '', success: '' });
+                            setWaitlistOpen((v) => !v);
+                          }}
+                          className="text-xs font-semibold underline"
+                          style={{ color: 'var(--brand-primary)' }}
+                        >
+                          {waitlistOpen ? 'Hide Waitlist Form' : "My city isn't listed — Join the Waitlist"}
+                        </button>
+                      </div>
+
+                      {waitlistOpen && (
+                        <div className="rounded-2xl p-4 surface-subtle border space-y-3" style={{ borderColor: 'var(--border-soft)' }}>
+                          <div>
+                            <h3 className="text-sm font-bold">We&apos;re Coming to Your City! ❤️</h3>
+                            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                              We&apos;re currently available in selected Indian cities. Join our waitlist and we&apos;ll notify you when we launch in your city.
+                            </p>
+                          </div>
+                          {waitlistStatus.error && (
+                            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs">
+                              {waitlistStatus.error}
+                            </div>
+                          )}
+                          {waitlistStatus.success && (
+                            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-xs">
+                              {waitlistStatus.success}
+                            </div>
+                          )}
+                          <div className="grid sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              placeholder="Full Name"
+                              value={waitlistForm.fullName}
+                              onChange={(e) => setWaitlistForm((p) => ({ ...p, fullName: e.target.value }))}
+                              className="px-3 py-2 rounded-xl input-surface text-xs"
+                            />
+                            <input
+                              type="email"
+                              placeholder="Email Address"
+                              value={waitlistForm.email}
+                              onChange={(e) => setWaitlistForm((p) => ({ ...p, email: e.target.value }))}
+                              className="px-3 py-2 rounded-xl input-surface text-xs"
+                            />
+                            <input
+                              type="text"
+                              placeholder="State"
+                              value={waitlistForm.state}
+                              onChange={(e) => setWaitlistForm((p) => ({ ...p, state: e.target.value }))}
+                              className="px-3 py-2 rounded-xl input-surface text-xs"
+                            />
+                            <input
+                              type="text"
+                              placeholder="City"
+                              value={waitlistForm.city}
+                              onChange={(e) => setWaitlistForm((p) => ({ ...p, city: e.target.value }))}
+                              className="px-3 py-2 rounded-xl input-surface text-xs"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            disabled={waitlistStatus.loading}
+                            onClick={async () => {
+                              setWaitlistStatus({ loading: true, error: '', success: '' });
+                              try {
+                                const res = await locationsApi.joinWaitlist(waitlistForm);
+                                setWaitlistStatus({
+                                  loading: false,
+                                  error: '',
+                                  success: res?.message || 'Added to waitlist!',
+                                });
+                              } catch (wErr) {
+                                setWaitlistStatus({
+                                  loading: false,
+                                  error: wErr?.message || 'Could not join waitlist',
+                                  success: '',
+                                });
+                              }
+                            }}
+                            className="w-full py-2.5 rounded-xl btn-primary text-xs font-bold disabled:opacity-60"
+                          >
+                            {waitlistStatus.loading ? 'Joining...' : 'Join Waitlist'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    s.fields.map((f) => (
                     <div key={f.key}>
                       <label
                         className="block text-xs font-semibold mb-1.5"
@@ -1405,7 +1587,8 @@ export function RegisterPage({
                         />
                       )}
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
               )}
 

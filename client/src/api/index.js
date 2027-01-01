@@ -224,6 +224,17 @@ export const subscriptionsApi = {
   },
 };
 
+export const locationsApi = {
+  getAvailable: () => apiRequest('/locations/available', { auth: false }),
+  getStates: () => apiRequest('/locations/states', { auth: false }),
+  getCitiesByState: (stateCode) =>
+    apiRequest(`/locations/cities/${encodeURIComponent(stateCode)}`, { auth: false }),
+  validate: (payload) =>
+    apiRequest('/locations/validate', { auth: false, method: 'POST', body: payload }),
+  joinWaitlist: (payload) =>
+    apiRequest('/waitlist', { auth: false, method: 'POST', body: payload }),
+};
+
 export const boostApi = {
   activate: () => apiRequest('/boost/activate', { method: 'POST' }),
   getStatus: () => apiRequest('/boost/status'),

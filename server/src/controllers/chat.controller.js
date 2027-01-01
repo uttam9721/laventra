@@ -96,50 +96,98 @@ async function findMirroredRecipientMessage(recipientThreadId, senderMsg, previo
 
 const listThreads = asyncHandler(async (req, res) => {
   assertChatPlan(req.user);
-  const threads = await ChatThread.find({ userId: req.user._id })
-    .populate('profileId')
-    .sort({ lastMessageAt: -1 })
-    .limit(100);
+  const [threads, myProfile] = await Promise.all([
+    ChatThread.find({ userId: req.user._id })
+      .populate('profileId')
+      .sort({ lastMessageAt: -1 })
+      .limit(100)
+      .lean(),
+    Profile.findOne({ userId: req.user._id }).select('_id').lean(),
+  ]);
 
-  const accessibleThreads = (await Promise.all(threads.map(async (thread) => {
-    const profile = thread.profileId && typeof thread.profileId === 'object' && thread.profileId._id
-      ? thread.profileId
-      : null;
-    if (!profile) return null;
-    try {
-      await assertChatAccess(req.user._id, profile);
-      return thread;
-    } catch (error) {
-      if (error.statusCode === 403) return null;
-      throw error;
-    }
-  }))).filter(Boolean);
-
-  const partnerDocs = accessibleThreads
-    .map((t) => (t.profileId && typeof t.profileId === 'object' && t.profileId._id ? t.profileId : null))
+  const validThreads = threads.filter(
+    (t) => t.profileId && typeof t.profileId === 'object' && t.profileId._id,
+  );
+  const partnerProfileIds = validThreads.map((t) => t.profileId._id);
+  const partnerUserIds = validThreads
+    .map((t) => (!t.profileId.isDemoSeed ? t.profileId.userId : null))
     .filter(Boolean);
+
+  const [acceptedRows, blockedByMeRows, blockedMeRows] = await Promise.all([
+    partnerProfileIds.length
+      ? Interest.find({
+          userId: req.user._id,
+          profileId: { $in: partnerProfileIds },
+          status: 'accepted',
+        })
+          .select('profileId')
+          .lean()
+      : [],
+    partnerProfileIds.length
+      ? SkipBlock.find({
+          userId: req.user._id,
+          profileId: { $in: partnerProfileIds },
+          action: 'block',
+        })
+          .select('profileId')
+          .lean()
+      : [],
+    myProfile && partnerUserIds.length
+      ? SkipBlock.find({
+          userId: { $in: partnerUserIds },
+          profileId: myProfile._id,
+          action: 'block',
+        })
+          .select('userId')
+          .lean()
+      : [],
+  ]);
+
+  const acceptedSet = new Set(acceptedRows.map((r) => String(r.profileId)));
+  const blockedByMeSet = new Set(blockedByMeRows.map((r) => String(r.profileId)));
+  const blockedMeSet = new Set(blockedMeRows.map((r) => String(r.userId)));
+
+  const accessibleThreads = validThreads.filter((t) => {
+    const p = t.profileId;
+    const pid = String(p._id);
+    if (!acceptedSet.has(pid) || blockedByMeSet.has(pid)) return false;
+    if (!p.isDemoSeed && p.userId && blockedMeSet.has(String(p.userId))) return false;
+    return true;
+  });
+
+  const partnerDocs = accessibleThreads.map((t) => t.profileId);
   const privacyCtx = await loadPrivacyContext(partnerDocs, req.user, true);
 
-  const hydrated = await Promise.all(
-    accessibleThreads.map(async (t) => {
-      const msgs = await Message.find({ threadId: t._id })
-        .sort({ createdAt: -1 })
-        .limit(200);
-      msgs.reverse();
-      const pDoc = t.profileId && typeof t.profileId === 'object' && t.profileId._id ? t.profileId : null;
-      const pid = pDoc ? String(pDoc._id) : String(t.profileId);
-      return {
-        id: String(t._id),
-        profileId: pid,
-        profile: pDoc
-          ? serializeCandidate(pDoc, null, getCandidateSerializationOptions(pDoc, privacyCtx))
-          : undefined,
-        unreadCount: t.unreadCount,
-        updatedAt: (t.lastMessageAt || t.updatedAt).toISOString(),
-        messages: msgs.map((m) => serializeMessage(m, t._id)),
-      };
-    }),
-  );
+  const threadIds = accessibleThreads.map((t) => t._id);
+  const allMessages = threadIds.length
+    ? await Message.find({ threadId: { $in: threadIds } })
+        .sort({ createdAt: 1 })
+        .lean()
+    : [];
+  const msgsByThread = new Map();
+  for (const m of allMessages) {
+    const key = String(m.threadId);
+    let arr = msgsByThread.get(key);
+    if (!arr) {
+      arr = [];
+      msgsByThread.set(key, arr);
+    }
+    arr.push(m);
+  }
+
+  const hydrated = accessibleThreads.map((t) => {
+    const pDoc = t.profileId;
+    const pid = String(pDoc._id);
+    const msgs = (msgsByThread.get(String(t._id)) || []).slice(-100);
+    return {
+      id: String(t._id),
+      profileId: pid,
+      profile: serializeCandidate(pDoc, null, getCandidateSerializationOptions(pDoc, privacyCtx)),
+      unreadCount: t.unreadCount,
+      updatedAt: (t.lastMessageAt || t.updatedAt).toISOString(),
+      messages: msgs.map((m) => serializeMessage(m, t._id)),
+    };
+  });
 
   res.status(200).json({
     success: true,

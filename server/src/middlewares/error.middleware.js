@@ -33,12 +33,13 @@ function errorHandler(err, req, res, _next) {
   let message = err.message || 'An unexpected error occurred';
   let field = err.field;
 
-  if (err instanceof ZodError) {
+  if (err instanceof ZodError || err?.name === 'ZodError') {
     statusCode = 400;
     code = 'VALIDATION_ERROR';
-    const first = err.errors[0];
+    const issues = Array.isArray(err.issues) ? err.issues : Array.isArray(err.errors) ? err.errors : [];
+    const first = issues[0];
     message = first?.message || 'Invalid request payload';
-    field = first?.path?.join('.');
+    field = Array.isArray(first?.path) ? first.path.join('.') : undefined;
   } else if (err.name === 'CastError') {
     statusCode = 400;
     code = 'INVALID_ID';
