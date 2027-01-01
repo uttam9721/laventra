@@ -5,6 +5,7 @@ const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const { ChatThread, Message } = require('../models/Chat.model');
 const Interest = require('../models/Interest.model');
 const Notification = require('../models/Notification.model');
+const OtpSession = require('../models/OtpSession.model');
 const Profile = require('../models/Profile.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
@@ -15,8 +16,193 @@ const {
   signRefreshToken,
   verifyRefreshToken,
 } = require('../services/token.service');
+const emailService = require('../services/email.service');
 const twilioService = require('../services/twilio.service');
 const { syncAndEvaluateSubscription } = require('../services/subscription.service');
+
+function maskEmail(email) {
+  const [local = '', domain = ''] = String(email || '').split('@');
+  if (!domain) return email;
+  const visible = local.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
+
+async function verifyEmailOtpSession(email, otp) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanOtp = String(otp || '').trim();
+  const session = await OtpSession.findOne({
+    email: cleanEmail,
+    channel: 'resend_email',
+  }).sort({ createdAt: -1 });
+
+  if (!session || session.expiresAt.getTime() < Date.now()) {
+    throw new ApiError(400, 'OTP_EXPIRED', 'OTP has expired or was not requested. Please request a new one.');
+  }
+
+  if ((session.attempts || 0) >= 5) {
+    throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed OTP attempts. Please request a new OTP.');
+  }
+
+  if (hashToken(`${cleanEmail}:${cleanOtp}`) !== session.otpHash) {
+    session.attempts = (session.attempts || 0) + 1;
+    await session.save();
+    throw new ApiError(400, 'INVALID_OTP', 'Incorrect OTP. Please check your email and try again.');
+  }
+
+  await OtpSession.deleteMany({ email: cleanEmail, channel: 'resend_email' });
+  return true;
+}
+
+const sendEmailOtp = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const { intent = 'login', phone, dialCode = '+91' } = req.body;
+
+  if (intent === 'register') {
+    const existingEmail = await User.findOne({ email }).select('_id');
+    if (existingEmail) {
+      throw new ApiError(409, 'EMAIL_EXISTS', 'An account with this email already exists. Please login.');
+    }
+    if (phone) {
+      const e164Phone = twilioService.formatE164(dialCode, phone);
+      const existingPhone = await User.findOne({ $or: [{ e164Phone }, { phone }] }).select('_id');
+      if (existingPhone) {
+        throw new ApiError(409, 'PHONE_EXISTS', 'An account with this mobile number already exists. Please login.');
+      }
+    }
+  } else if (intent === 'login' || intent === 'reset') {
+    const existingUser = await User.findOne({ email }).select('_id isSuspended');
+    if (!existingUser) {
+      throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with this email. Please register first.');
+    }
+    if (existingUser.isSuspended) {
+      throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
+    }
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  await OtpSession.deleteMany({ email, channel: 'resend_email' });
+  await OtpSession.create({
+    email,
+    intent,
+    otpHash: hashToken(`${email}:${otp}`),
+    channel: 'resend_email',
+    attempts: 0,
+    expiresAt: new Date(Date.now() + env.OTP_TTL_SECONDS * 1000),
+  });
+
+  await emailService.sendOtpEmail(email, otp, intent);
+  const maskedEmail = maskEmail(email);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      otpSent: true,
+      email,
+      maskedEmail,
+      expiresInSeconds: env.OTP_TTL_SECONDS,
+      channel: 'resend_email',
+    },
+    message: `OTP sent to ${maskedEmail}`,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const verifyEmailOtp = asyncHandler(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const otp = String(req.body.otp || '').trim();
+  const { intent = 'login' } = req.body;
+
+  if (intent === 'register') {
+    const session = await OtpSession.findOne({
+      email,
+      channel: 'resend_email',
+    }).sort({ createdAt: -1 });
+
+    if (!session || session.expiresAt.getTime() < Date.now()) {
+      throw new ApiError(400, 'OTP_EXPIRED', 'OTP has expired or was not requested. Please request a new one.');
+    }
+    if ((session.attempts || 0) >= 5) {
+      throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Too many failed OTP attempts. Please request a new OTP.');
+    }
+    if (hashToken(`${email}:${otp}`) !== session.otpHash) {
+      session.attempts = (session.attempts || 0) + 1;
+      await session.save();
+      throw new ApiError(400, 'INVALID_OTP', 'Incorrect OTP. Please check your email and try again.');
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: { verified: true, email },
+      message: 'Email OTP verified successfully',
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  const user = await User.findOne({ email });
+  if (!user) {
+    throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with this email. Please register first.');
+  }
+  if (user.isSuspended) {
+    throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
+  }
+
+  await verifyEmailOtpSession(email, otp);
+
+  user.isEmailVerified = true;
+  user.lastLoginAt = new Date();
+
+  let profile = await Profile.findOne({ userId: user._id });
+  if (!profile) {
+    profile = await Profile.create({
+      userId: user._id,
+      fullName: user.name || 'Member',
+      email: user.email,
+      ...(user.phone ? { phone: user.phone } : {}),
+      onboardingCompleted: false,
+    });
+  }
+
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+  user.refreshTokenHash = hashToken(refreshToken);
+  await user.save();
+
+  const safeUser = {
+    _id: user._id,
+    name: user.name || profile?.fullName || '',
+    email: user.email,
+    phone: user.phone || '',
+  };
+
+  res.status(200).json({
+    success: true,
+    message: 'Login successful',
+    token: accessToken,
+    user: safeUser,
+    data: {
+      session: {
+        accessToken,
+        refreshToken,
+        userId: String(user._id),
+        email: user.email,
+        phone: user.phone || '',
+        dialCode: user.dialCode || '+91',
+        isLoggedIn: true,
+        verifiedVia: 'resend_email',
+        onboardingCompleted: Boolean(profile?.onboardingCompleted),
+      },
+      hasCompletedProfile: Boolean(profile?.onboardingCompleted),
+      profile,
+      settings: {
+        privacy: user.privacy,
+        notificationPrefs: user.notificationPrefs,
+        themePreference: user.themePreference,
+        subscriptionTier: user.subscriptionTier,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
 
 const sendOtp = asyncHandler(async (req, res) => {
   const { dialCode = '+91', phone, intent, email } = req.body;
@@ -228,12 +414,19 @@ const registerUser = asyncHandler(async (req, res) => {
   }
 
   let isPhoneVerified = false;
+  let isEmailVerified = false;
   if (otp) {
-    if (!phone) {
-      throw new ApiError(400, 'PHONE_REQUIRED', 'Mobile number is required for OTP verification');
+    const hasEmailSession = await OtpSession.exists({ email, channel: 'resend_email' });
+    if (hasEmailSession) {
+      await verifyEmailOtpSession(email, otp);
+      isEmailVerified = true;
+    } else if (phone) {
+      await twilioService.verifyOtp({ dialCode, phone, otp });
+      isPhoneVerified = true;
+    } else {
+      await verifyEmailOtpSession(email, otp);
+      isEmailVerified = true;
     }
-    await twilioService.verifyOtp({ dialCode, phone, otp });
-    isPhoneVerified = true;
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -242,6 +435,7 @@ const registerUser = asyncHandler(async (req, res) => {
     email,
     password: hashedPassword,
     passwordHash: hashedPassword,
+    isEmailVerified,
     ...(phone ? { phone, dialCode, e164Phone, isPhoneVerified } : {}),
     lastLoginAt: new Date(),
   });
@@ -423,16 +617,17 @@ async function findUserByResetInput({ email, phone, dialCode = '+91', identifier
 
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email, phone, dialCode = '+91', identifier } = req.body;
+  const isEmailRequest = Boolean(email || (identifier && String(identifier).includes('@')));
   const user = await findUserByResetInput({ email, phone, dialCode, identifier });
 
   if (!user) {
-    throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with that mobile number or email.');
+    throw new ApiError(404, 'ACCOUNT_NOT_FOUND', 'No account found with that email or mobile number.');
   }
   if (user.isSuspended) {
     throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
   }
 
-  if (user.phone) {
+  if (!isEmailRequest && user.phone) {
     if (user.resetPasswordOtpHash || user.resetPasswordExpiresAt) {
       user.resetPasswordOtpHash = undefined;
       user.resetPasswordExpiresAt = undefined;
@@ -469,23 +664,8 @@ const forgotPassword = asyncHandler(async (req, res) => {
   user.resetPasswordAttempts = 0;
   await user.save();
 
-  const resendKey = process.env.RESEND_API_KEY;
-  const resendFrom = process.env.RESEND_FROM || process.env.EMAIL_FROM;
-  if (resendKey && resendFrom && user.email) {
-    await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: resendFrom,
-        to: [user.email],
-        subject: 'Your TheLaventra password reset code',
-        html: `<p>Your 6-digit password reset code is <strong>${code}</strong>. It expires in 10 minutes.</p>`,
-      }),
-      signal: AbortSignal.timeout(10000),
-    }).catch(() => {});
+  if (env.RESEND_API_KEY && user.email) {
+    await emailService.sendOtpEmail(user.email, code, 'reset');
   } else if (process.env.NODE_ENV !== 'production') {
     devCode = code;
   }
@@ -570,6 +750,8 @@ const resetPassword = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  sendEmailOtp,
+  verifyEmailOtp,
   sendOtp,
   verifyOtp,
   registerUser,

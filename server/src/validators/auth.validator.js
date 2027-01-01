@@ -1,5 +1,25 @@
 const { z } = require('zod');
 
+const sendEmailOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\d{8,12}$/, 'Enter a valid mobile number')
+    .optional(),
+  dialCode: z.string().trim().min(2).max(6).default('+91'),
+  intent: z.enum(['register', 'login', 'reset']).default('login'),
+});
+
+const verifyEmailOtpSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{4,6}$/, 'Enter the 4-6 digit OTP'),
+  intent: z.enum(['register', 'login']).default('login'),
+});
+
 const sendOtpSchema = z.object({
   dialCode: z.string().trim().min(2).max(6).default('+91'),
   phone: z
@@ -94,6 +114,8 @@ const resetPasswordSchema = z
   });
 
 module.exports = {
+  sendEmailOtpSchema,
+  verifyEmailOtpSchema,
   sendOtpSchema,
   verifyOtpSchema,
   registerEmailSchema,

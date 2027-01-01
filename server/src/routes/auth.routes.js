@@ -9,7 +9,9 @@ const {
   refreshTokenSchema,
   registerEmailSchema,
   resetPasswordSchema,
+  sendEmailOtpSchema,
   sendOtpSchema,
+  verifyEmailOtpSchema,
   verifyOtpSchema,
 } = require('../validators/auth.validator');
 
@@ -19,6 +21,9 @@ router.post('/register', authLimiter, validate(registerEmailSchema), authControl
 router.post('/login', authLimiter, validate(loginEmailSchema), authController.loginUser);
 router.post('/forgot-password', otpLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authController.resetPassword);
+
+router.post('/send-email-otp', otpLimiter, validate(sendEmailOtpSchema), authController.sendEmailOtp);
+router.post('/verify-email-otp', authLimiter, validate(verifyEmailOtpSchema), authController.verifyEmailOtp);
 
 router.post('/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendOtp);
 router.post('/verify-otp', otpLimiter, validate(verifyOtpSchema), authController.verifyOtp);

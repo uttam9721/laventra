@@ -43,6 +43,11 @@ const envSchema = z.object({
   FIREBASE_CLIENT_EMAIL: trimmedStr,
   FIREBASE_PRIVATE_KEY: trimmedStr,
   FIREBASE_SERVICE_ACCOUNT_PATH: trimmedStr,
+  RESEND_API_KEY: trimmedStr,
+  EMAIL_FROM: trimmedStr,
+  COMPANY_NAME: z.string().trim().optional().default('TheLaventra'),
+  COMPANY_EMAIL: trimmedStr,
+  COMPANY_LOGO_URL: trimmedStr,
   APP_TIMEZONE: z.string().trim().default('Asia/Kolkata'),
 }).superRefine((values, ctx) => {
   if (values.NODE_ENV !== 'production') return;

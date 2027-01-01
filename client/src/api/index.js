@@ -34,6 +34,18 @@ export const authApi = {
       auth: false,
       body: payload,
     }),
+  sendEmailOtp: (email, intent = 'login', extra = {}) =>
+    apiRequest('/auth/send-email-otp', {
+      method: 'POST',
+      auth: false,
+      body: { email, intent, ...extra },
+    }),
+  verifyEmailOtp: (email, otp, intent = 'login') =>
+    apiRequest('/auth/verify-email-otp', {
+      method: 'POST',
+      auth: false,
+      body: { email, otp, intent },
+    }),
   sendOtp: (phone, dialCode = '+91', extra = {}) =>
     apiRequest('/auth/send-otp', {
       method: 'POST',

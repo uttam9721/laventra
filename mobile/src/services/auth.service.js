@@ -54,6 +54,26 @@ export const authService = {
     });
   },
 
+  async sendEmailOtp(payload) {
+    return apiClient.request('/auth/send-email-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async verifyEmailOtp(payload) {
+    const res = await apiClient.request('/auth/verify-email-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.success && res.data?.session) {
+      const { session } = res.data;
+      await setSecureItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+      apiClient.setTokens(session.accessToken, session.refreshToken);
+    }
+    return res;
+  },
+
   /* Twilio OTP methods kept for future use
   */
   async sendOtp(payload) {

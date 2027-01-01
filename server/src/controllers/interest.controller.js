@@ -107,11 +107,11 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
   const reverseSent =
     myProfile && profile.userId
       ? await Interest.findOne({
-          userId: profile.userId,
-          profileId: myProfile._id,
-          direction: "sent",
-          status: { $ne: "declined" },
-        })
+        userId: profile.userId,
+        profileId: myProfile._id,
+        direction: "sent",
+        status: { $ne: "declined" },
+      })
       : null;
 
   const isMutualMatch = Boolean(reverseReceived || reverseSent);
@@ -229,15 +229,14 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
         title: isMutualMatch
           ? "It's a Match!"
           : isSuperLike
-          ? "★ Super Like Received!"
-          : "New Interest Received",
-        body: `${myProfile.fullName || "A Laventra member"} ${
-          isMutualMatch
-            ? "matched with you!"
-            : isSuperLike
+            ? "★ Super Like Received!"
+            : "New Interest Received",
+        body: `${myProfile.fullName || "A Laventra member"} ${isMutualMatch
+          ? "matched with you!"
+          : isSuperLike
             ? "Super Liked your profile!"
             : "sent you an interest."
-        }`,
+          }`,
         profileId: myProfile._id,
         read: false,
       });
@@ -264,7 +263,7 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
           senderProfileId: String(myProfile._id),
           route: `/app/matches?profileId=${String(myProfile._id)}`,
         },
-      }).catch(() => {});
+      }).catch(() => { });
     } else {
       sendNotificationToUser({
         userId: profile.userId,
@@ -278,7 +277,7 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
           interestId: String(created._id),
           route: `/app/interests?profileId=${String(myProfile._id)}`,
         },
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }
 

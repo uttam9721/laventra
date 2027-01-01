@@ -42,6 +42,10 @@ export function AuthProvider({ children }) {
     return authApi.sendOtp(phone, dialCode, extra);
   }, []);
 
+  const sendEmailOtp = useCallback(async (email, intent = 'login', extra = {}) => {
+    return authApi.sendEmailOtp(email, intent, extra);
+  }, []);
+
   const applyAuthResponse = useCallback(
     (res, fallbackLabel = 'Member') => {
       const d = res?.data || res || {};
@@ -145,6 +149,17 @@ export function AuthProvider({ children }) {
     [applyAuthResponse]
   );
 
+  const verifyEmailOtp = useCallback(
+    async (email, otp, intent = 'login') => {
+      const res = await authApi.verifyEmailOtp(email, otp, intent);
+      if (intent === 'login') {
+        return applyAuthResponse(res, email || 'Member');
+      }
+      return res;
+    },
+    [applyAuthResponse]
+  );
+
   const logout = useCallback(async ({ skipApi = false } = {}) => {
     try {
       if (!skipApi && getAccessToken()) {
@@ -171,9 +186,11 @@ export function AuthProvider({ children }) {
         accessToken,
         isAuthenticated,
         sendOtp,
+        sendEmailOtp,
         registerWithEmail,
         loginWithEmail,
         verifyOtp,
+        verifyEmailOtp,
         logout,
       }}
     >

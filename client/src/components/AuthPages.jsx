@@ -15,20 +15,89 @@ import {
   REGISTRATION_STEPS as FALLBACK_STEPS,
 } from '../data/registrationSteps';
 
+function OtpBoxInput({ value = '', onChange, length = 6 }) {
+  const inputRefs = useRef([]);
+  const digits = Array.from({ length }, (_, idx) => value[idx] || '');
+
+  const handleDigitChange = (idx, raw) => {
+    const cleaned = raw.replace(/\D/g, '');
+    if (!cleaned) {
+      const next = digits.map((d, i) => (i === idx ? '' : d)).join('');
+      onChange(next);
+      return;
+    }
+    if (cleaned.length > 1) {
+      const pasted = cleaned.slice(0, length);
+      onChange(pasted);
+      const focusIdx = Math.min(pasted.length, length - 1);
+      inputRefs.current[focusIdx]?.focus();
+      return;
+    }
+    const nextArr = [...digits];
+    nextArr[idx] = cleaned;
+    onChange(nextArr.join(''));
+    if (idx < length - 1) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
+      inputRefs.current[idx - 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
+    if (!pasted) return;
+    e.preventDefault();
+    onChange(pasted);
+    inputRefs.current[Math.min(pasted.length, length - 1)]?.focus();
+  };
+
+  return (
+    <div className="grid grid-cols-6 gap-2 sm:gap-2.5" onPaste={handlePaste}>
+      {digits.map((digit, idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            inputRefs.current[idx] = el;
+          }}
+          type="text"
+          inputMode="numeric"
+          autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+          maxLength={6}
+          value={digit}
+          onChange={(e) => handleDigitChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          aria-label={`OTP digit ${idx + 1}`}
+          className="h-12 w-full rounded-xl bg-slate-50/90 border border-slate-200 text-slate-900 text-center text-lg font-bold outline-none transition focus:bg-white focus:border-[#B41E5C] focus:ring-4 focus:ring-pink-500/10"
+        />
+      ))}
+    </div>
+  );
+}
+
 export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   const { loginWithEmail } = useAuth();
-  const [otpPhone, setOtpPhone] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [forgotMode, setForgotMode] = useState(false); // false | 'request' | 'reset'
-  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
   const [resetOtp, setResetOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resetResendTimer, setResetResendTimer] = useState(0);
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (resetResendTimer <= 0) return;
+    const t = setTimeout(() => setResetResendTimer((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resetResendTimer]);
 
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
@@ -46,19 +115,24 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
   };
 
   const handleRequestReset = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
+    const targetEmail = (resetEmail || identifier).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setError('Please enter a valid registered email address.');
+      return;
+    }
     setError('');
     setInfo('');
     setLoading(true);
     try {
-      const target = (resetIdentifier || otpPhone || identifier).trim();
-      const res = await authApi.forgotPassword({ identifier: target });
-      setResetIdentifier(target);
+      const res = await authApi.forgotPassword({ email: targetEmail });
+      setResetEmail(targetEmail);
+      setResetResendTimer(30);
       const devCode = res?.data?.devCode || res?.data?.demoHint;
       setInfo(
         devCode
-          ? `${res?.message || 'Reset OTP sent'} (${devCode})`
-          : res?.message || 'Reset OTP sent to your registered mobile number.'
+          ? `${res?.message || 'Reset OTP sent to your email'} (${devCode})`
+          : res?.message || `A 6-digit reset OTP has been sent to ${targetEmail}.`
       );
       setForgotMode('reset');
     } catch (err) {
@@ -74,16 +148,13 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
     setInfo('');
     setLoading(true);
     try {
+      const cleanEmail = resetEmail.trim().toLowerCase();
       const res = await authApi.resetPassword({
-        identifier: resetIdentifier.trim(),
+        email: cleanEmail,
         otp: resetOtp.trim(),
         newPassword,
       });
-      if (resetIdentifier.includes('@')) {
-        setIdentifier(resetIdentifier.trim());
-      } else {
-        setOtpPhone(resetIdentifier.replace(/\D/g, '').slice(-10));
-      }
+      setIdentifier(cleanEmail);
       setPassword('');
       setResetOtp('');
       setNewPassword('');
@@ -127,9 +198,9 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
           </h1>
           <p className="text-sm text-slate-500">
             {forgotMode === 'request'
-              ? 'Enter your registered email or mobile number to receive a reset OTP'
+              ? 'Enter your registered email address to receive a 6-digit reset OTP'
               : forgotMode === 'reset'
-                ? 'Enter the OTP sent to your number and choose a new password'
+                ? `Enter the 6-digit OTP sent to ${resetEmail} and choose a new password`
                 : 'Sign in with your email and password'}
           </p>
         </div>
@@ -197,7 +268,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
                   onClick={() => {
                     setError('');
                     setInfo('');
-                    setResetIdentifier(identifier || otpPhone);
+                    setResetEmail(identifier.includes('@') ? identifier.trim() : '');
                     setForgotMode('request');
                   }}
                   className="text-xs font-semibold hover:underline"
@@ -212,23 +283,26 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
               disabled={loading}
               className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
             >
-              {loading ? 'Signing in...' : 'Sign In with Email'}
+              {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
         ) : forgotMode === 'request' ? (
           <form onSubmit={handleRequestReset} className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Registered Mobile Number or Email
+                Registered Email Address
               </label>
-              <input
-                type="text"
-                value={resetIdentifier}
-                onChange={(e) => setResetIdentifier(e.target.value)}
-                placeholder="9876543210 or you@example.com"
-                className={lightInputClass}
-                required
-              />
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={`${lightInputClass} pl-10`}
+                  required
+                />
+              </div>
             </div>
             <button
               type="submit"
@@ -253,32 +327,39 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
         ) : (
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Reset OTP (4-6 digits)
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={resetOtp}
-                onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="1234"
-                className={`${lightInputClass} tracking-widest text-center font-bold`}
-                required
-              />
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-slate-700">
+                  Verification Code
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode('request');
+                    setResetOtp('');
+                    setError('');
+                    setInfo('');
+                  }}
+                  className="text-xs font-semibold hover:underline"
+                  style={{ color: 'var(--brand-primary)' }}
+                >
+                  Change Email
+                </button>
+              </div>
+              <OtpBoxInput value={resetOtp} onChange={setResetOtp} />
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 New Password
               </label>
               <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showNewPassword ? 'text' : 'password'}
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  className={`${lightInputClass} pr-11`}
+                  placeholder="Minimum 6 characters"
+                  className={`${lightInputClass} pl-10 pr-11`}
                   required
                 />
                 <button
@@ -293,7 +374,7 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
             </div>
             <button
               type="submit"
-              disabled={loading || resetOtp.length < 4}
+              disabled={loading || resetOtp.length < 6 || newPassword.length < 6}
               className="w-full py-3 rounded-xl btn-primary text-sm font-bold disabled:opacity-60"
             >
               {loading ? 'Updating password...' : 'Update Password'}
@@ -302,11 +383,11 @@ export function LoginPage({ onLoginSuccess, onGoRegister, onBackHome }) {
               <button
                 type="button"
                 onClick={handleRequestReset}
-                disabled={loading}
-                className="font-semibold hover:underline"
+                disabled={loading || resetResendTimer > 0}
+                className="font-semibold hover:underline disabled:opacity-50"
                 style={{ color: 'var(--brand-primary)' }}
               >
-                Resend OTP
+                {resetResendTimer > 0 ? `Resend OTP in ${resetResendTimer}s` : 'Resend OTP'}
               </button>
               <button
                 type="button"
@@ -360,7 +441,7 @@ export function RegisterPage({
   onLogout,
   onToast,
 }) {
-  const { sendOtp, verifyOtp, registerWithEmail, isAuthenticated } = useAuth();
+  const { sendOtp, sendEmailOtp, verifyOtp, registerWithEmail, isAuthenticated } = useAuth();
   const { data: apiSteps = [] } = useRegistrationStepsQuery();
   const { data: currentUser } = useUserQuery({ enabled: isAuthenticated });
   const STEPS =
@@ -397,6 +478,10 @@ export function RegisterPage({
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [emailOtpStep, setEmailOtpStep] = useState(false);
+  const [emailOtpCode, setEmailOtpCode] = useState('');
+  const [emailOtpResend, setEmailOtpResend] = useState(0);
+  const [emailOtpInfo, setEmailOtpInfo] = useState('');
   const [completedSummary, setCompletedSummary] = useState(null);
   const [locating, setLocating] = useState(false);
   const [launchStates, setLaunchStates] = useState([]);
@@ -529,6 +614,12 @@ export function RegisterPage({
     const t = setTimeout(() => setResendTimer((x) => x - 1), 1000);
     return () => clearTimeout(t);
   }, [s.type, resendTimer]);
+
+  useEffect(() => {
+    if (!emailOtpStep || emailOtpResend <= 0) return;
+    const t = setTimeout(() => setEmailOtpResend((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [emailOtpStep, emailOtpResend]);
 
   // DOB split helper
   const dobParts = (data.dob || '').split('-');
@@ -723,18 +814,48 @@ export function RegisterPage({
     setErr('');
 
     if (s.type === 'email_auth') {
+      const cleanEmail = String(data.email || '').trim().toLowerCase();
       const cleanPhone = String(data.phone || '').replace(/\D/g, '').slice(-10);
+
+      if (!emailOtpStep) {
+        setSubmitting(true);
+        try {
+          const res = await sendEmailOtp(cleanEmail, 'register', { phone: cleanPhone });
+          setEmailOtpStep(true);
+          setEmailOtpCode('');
+          setEmailOtpResend(30);
+          setEmailOtpInfo(res?.message || `6-digit OTP sent to ${cleanEmail}`);
+          onToast?.(`Verification code sent to ${cleanEmail}`, 'check-circle-2');
+        } catch (e) {
+          const msg =
+            e?.status === 409
+              ? e?.message || 'Account already exists! Please go to Login.'
+              : e?.message || 'Unable to send email OTP. Please try again.';
+          setErr(msg);
+          onToast?.(msg, 'alert-circle');
+        } finally {
+          setSubmitting(false);
+        }
+        return;
+      }
+
+      if (emailOtpCode.trim().length < 4) {
+        setErr('Please enter the 6-digit OTP sent to your email.');
+        return;
+      }
+
       setSubmitting(true);
       try {
-        // OTP step disabled during registration — register directly
         await registerWithEmail({
           name: String(data.fullName || '').trim(),
           fullName: String(data.fullName || '').trim(),
-          email: String(data.email || '').trim(),
+          email: cleanEmail,
           phone: cleanPhone,
           password: data.password,
+          otp: emailOtpCode.trim(),
         });
-        onToast?.('Account created! Now complete your profile.', 'check-circle-2');
+        setEmailOtpStep(false);
+        onToast?.('Email verified! Account created.', 'check-circle-2');
         setDir('next');
         setIdx((i) => i + 1);
       } catch (e) {
@@ -851,107 +972,163 @@ export function RegisterPage({
               className="w-24 h-16 rounded-2xl mx-auto shadow-md object-contain bg-white p-1.5 mb-2"
             />
             <h1 className="font-serif-brand text-2xl sm:text-3xl font-bold text-slate-900">
-              Create Account
+              {emailOtpStep ? 'Verify Your Email' : 'Create Account'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Sign up to explore compatible matches
+              {emailOtpStep
+                ? `Enter the 6-digit code sent to ${data.email}`
+                : 'Sign up to explore compatible matches'}
             </p>
           </div>
 
-          <div className="space-y-3">
-            <input
-              type="text"
-              value={data.fullName || ''}
-              onChange={(e) => setData((prev) => ({ ...prev, fullName: e.target.value }))}
-              placeholder="Full Name"
-              autoComplete="name"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
-            />
-            <input
-              type="email"
-              value={data.email || ''}
-              onChange={(e) => setData((prev) => ({ ...prev, email: e.target.value }))}
-              placeholder="Email address"
-              autoComplete="email"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
-            />
-            <input
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              value={data.phone || ''}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                setData((prev) => ({ ...prev, phone: val }));
-              }}
-              placeholder="Mobile Number (10 digits)"
-              autoComplete="tel"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
-            />
-            <div>
-              <div className="relative">
+          {!emailOtpStep ? (
+            <>
+              <div className="space-y-3">
                 <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={data.password || ''}
-                  onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
-                  placeholder="Password (min. 6 characters)"
-                  autoComplete="new-password"
-                  className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+                  type="text"
+                  value={data.fullName || ''}
+                  onChange={(e) => setData((prev) => ({ ...prev, fullName: e.target.value }))}
+                  placeholder="Full Name"
+                  autoComplete="name"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
                 />
+                <input
+                  type="email"
+                  value={data.email || ''}
+                  onChange={(e) => setData((prev) => ({ ...prev, email: e.target.value }))}
+                  placeholder="Email address"
+                  autoComplete="email"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+                />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={data.phone || ''}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                    setData((prev) => ({ ...prev, phone: val }));
+                  }}
+                  placeholder="Mobile Number (10 digits)"
+                  autoComplete="tel"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+                />
+                <div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={data.password || ''}
+                      onChange={(e) => setData((prev) => ({ ...prev, password: e.target.value }))}
+                      placeholder="Password (min. 6 characters)"
+                      autoComplete="new-password"
+                      className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:border-pink-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {data.password && data.password.length < 6 && (
+                    <p className="text-[11px] text-rose-500 mt-1">
+                      Password must be at least 6 characters
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreedTerms}
+                  onChange={(e) => setAgreedTerms(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-pink-600 focus:ring-pink-500"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link
+                    to="/terms"
+                    onClick={(e) => e.stopPropagation()}
+                    className="underline font-medium text-slate-900 hover:text-pink-600"
+                  >
+                    Terms of Service
+                  </Link>
+                  ,{' '}
+                  <Link
+                    to="/refund-policy"
+                    onClick={(e) => e.stopPropagation()}
+                    className="underline font-medium text-slate-900 hover:text-pink-600"
+                  >
+                    Refund Policy
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    to="/privacy-policy"
+                    onClick={(e) => e.stopPropagation()}
+                    className="underline font-medium text-slate-900 hover:text-pink-600"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+            </>
+          ) : (
+            <div className="space-y-4">
+              {emailOtpInfo && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                  {emailOtpInfo}
+                </div>
+              )}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Enter 6-Digit Email OTP
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmailOtpStep(false);
+                      setEmailOtpCode('');
+                      setErr('');
+                    }}
+                    className="text-xs font-semibold text-pink-700 hover:underline"
+                  >
+                    Edit Details
+                  </button>
+                </div>
+                <OtpBoxInput value={emailOtpCode} onChange={setEmailOtpCode} />
+              </div>
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>Sent to {data.email}</span>
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  disabled={submitting || emailOtpResend > 0}
+                  onClick={async () => {
+                    const cleanEmail = String(data.email || '').trim().toLowerCase();
+                    const cleanPhone = String(data.phone || '').replace(/\D/g, '').slice(-10);
+                    setErr('');
+                    setSubmitting(true);
+                    try {
+                      const res = await sendEmailOtp(cleanEmail, 'register', { phone: cleanPhone });
+                      setEmailOtpResend(30);
+                      setEmailOtpInfo(res?.message || `OTP resent to ${cleanEmail}`);
+                    } catch (e) {
+                      setErr(e?.message || 'Unable to resend OTP');
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  className="font-semibold text-pink-700 hover:underline disabled:opacity-50"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {emailOtpResend > 0 ? `Resend in ${emailOtpResend}s` : 'Resend OTP'}
                 </button>
               </div>
-              {data.password && data.password.length < 6 && (
-                <p className="text-[11px] text-rose-500 mt-1">
-                  Password must be at least 6 characters
-                </p>
-              )}
             </div>
-          </div>
-
-          <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={agreedTerms}
-              onChange={(e) => setAgreedTerms(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 text-pink-600 focus:ring-pink-500"
-            />
-            <span>
-              I agree to the{' '}
-              <Link
-                to="/terms"
-                onClick={(e) => e.stopPropagation()}
-                className="underline font-medium text-slate-900 hover:text-pink-600"
-              >
-                Terms of Service
-              </Link>
-              ,{' '}
-              <Link
-                to="/refund-policy"
-                onClick={(e) => e.stopPropagation()}
-                className="underline font-medium text-slate-900 hover:text-pink-600"
-              >
-                Refund Policy
-              </Link>{' '}
-              and{' '}
-              <Link
-                to="/privacy-policy"
-                onClick={(e) => e.stopPropagation()}
-                className="underline font-medium text-slate-900 hover:text-pink-600"
-              >
-                Privacy Policy
-              </Link>
-              .
-            </span>
-          </label>
-
-          {/* OTP step commented out — direct registration enabled */}
+          )}
 
           {err && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium">
@@ -965,7 +1142,13 @@ export function RegisterPage({
             className="w-full py-3 rounded-xl text-sm font-bold text-white transition disabled:opacity-50"
             style={{ backgroundColor: '#C2185B' }}
           >
-            {submitting ? 'Creating Account...' : 'Create Account & Continue'}
+            {submitting
+              ? emailOtpStep
+                ? 'Verifying & Creating Account...'
+                : 'Sending Email OTP...'
+              : emailOtpStep
+                ? 'Verify Email & Create Account'
+                : 'Send Email OTP & Continue'}
           </button>
 
           <div className="text-center text-xs text-slate-500 pt-1">
