@@ -19,6 +19,7 @@ const {
   parseAnnualIncomeMinLpa,
   resolveCityCoordinates,
 } = require('../services/searchFilter.service');
+const { validateAndResolveLaunchLocation } = require('../services/geoLaunch.service');
 
 const getMyProfile = asyncHandler(async (req, res) => {
   let profile = await Profile.findOne({ userId: req.user._id });
@@ -47,7 +48,34 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
     const minLpa = parseAnnualIncomeMinLpa(patch.annualIncome);
     if (minLpa !== null) patch.annualIncomeMinLpa = minLpa;
   }
-  if (patch.city) {
+  const existingProfile = await Profile.findOne({ userId: req.user._id })
+    .select('city state verificationStatus')
+    .lean();
+
+  const isUpdatingLocation = Boolean(
+    (patch.city && String(patch.city).trim() !== String(existingProfile?.city || '').trim()) ||
+    (patch.state && String(patch.state).trim() !== String(existingProfile?.state || '').trim()) ||
+    (!existingProfile?.city && patch.onboardingCompleted === true),
+  );
+
+  if (isUpdatingLocation) {
+    const targetCity = patch.city || existingProfile?.city || '';
+    const targetState = patch.state || existingProfile?.state || '';
+    const locCheck = await validateAndResolveLaunchLocation(
+      targetState,
+      targetCity,
+      patch.country || 'India',
+    );
+    if (!locCheck.valid) {
+      throw new ApiError(400, 'UNSUPPORTED_LOCATION', locCheck.reason, 'city', {
+        city: targetCity,
+        state: targetState,
+      });
+    }
+    patch.city = locCheck.canonicalCity;
+    patch.state = locCheck.canonicalState;
+    patch.location = { type: 'Point', coordinates: locCheck.coordinates };
+  } else if (patch.city) {
     const coords = resolveCityCoordinates(patch.city);
     if (coords) {
       patch.location = { type: 'Point', coordinates: coords };
@@ -56,8 +84,7 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
 
   // Automatically place completed profiles or selfie submissions into Admin Verification Queue
   if (patch.onboardingCompleted === true || patch.liveSelfiePhoto) {
-    const existing = await Profile.findOne({ userId: req.user._id }).select('verificationStatus').lean();
-    if (!existing || ['unverified', 'rejected'].includes(existing.verificationStatus || 'unverified')) {
+    if (!existingProfile || ['unverified', 'rejected'].includes(existingProfile.verificationStatus || 'unverified')) {
       patch.verificationStatus = 'pending';
     }
   }

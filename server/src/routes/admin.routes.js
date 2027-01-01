@@ -1,6 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const adminController = require('../controllers/admin.controller');
+const locationController = require('../controllers/location.controller');
 const { requireAdmin } = require('../middlewares/adminAuth.middleware');
 
 const router = express.Router();
@@ -52,5 +53,12 @@ router.delete('/coupons/:code', adminController.deleteCouponConfig);
 router.post('/content', adminController.saveContentConfig);
 router.post('/roles', adminController.inviteAdminRole);
 router.patch('/settings', adminController.updateSettingsConfig);
+
+router.get('/locations', locationController.adminListLocations);
+router.post('/locations', locationController.adminCreateLocation);
+router.patch('/locations/state/:stateCode', locationController.adminToggleState);
+router.patch('/locations/:id', locationController.adminUpdateLocation);
+router.delete('/locations/:id', locationController.adminDeleteLocation);
+router.get('/waitlist', locationController.adminListWaitlist);
 
 module.exports = router;

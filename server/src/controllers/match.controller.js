@@ -1,10 +1,12 @@
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
+const LaunchLocation = require('../models/LaunchLocation.model');
 const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
 const Notification = require('../models/Notification.model');
 const Shortlist = require('../models/Shortlist.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const User = require('../models/User.model');
+const { ensureLaunchLocationsSeeded } = require('../services/geoLaunch.service');
 const {
   loadPrivacyContext,
   getCandidateSerializationOptions,
@@ -22,15 +24,17 @@ const {
 } = require('../services/searchFilter.service');
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
-  const userProfile = await Profile.findOne({ userId: req.user._id }).lean();
-  const [excluded, shortlistedRows, sentInterestRows, hiddenUsers] = await Promise.all([
+  await ensureLaunchLocationsSeeded();
+  const [userProfile, excluded, shortlistedRows, sentInterestRows, hiddenUsers, allLaunchLocations] = await Promise.all([
+    Profile.findOne({ userId: req.user._id }).select('gender city state').lean(),
     SkipBlock.find({
       userId: req.user._id,
       action: { $in: ['skip', 'block'] },
     }).select('profileId').lean(),
     Shortlist.find({ userId: req.user._id }).select('profileId').lean(),
     Interest.find({ userId: req.user._id, direction: 'sent' }).select('profileId').lean(),
-    User.find({ 'privacy.profileVisible': false }).select('_id').lean(),
+    User.find({ $or: [{ 'privacy.profileVisible': false }, { isSuspended: true }] }).select('_id').lean(),
+    LaunchLocation.find().select('cityName cityAliases isActive').lean(),
   ]);
 
   const excludedIdSet = new Set([
@@ -45,6 +49,16 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
   const skip = (page - 1) * limit;
 
+  const inactiveCityNames = [];
+  for (const loc of allLaunchLocations) {
+    if (!loc.isActive) {
+      inactiveCityNames.push(new RegExp(`^${loc.cityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+      for (const alias of loc.cityAliases || []) {
+        inactiveCityNames.push(new RegExp(`^${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+      }
+    }
+  }
+
   const targetGender = userProfile?.gender === 'Female' ? 'Male' : 'Female';
   const discoverFilter = {
     _id: { $nin: excludedIds },
@@ -54,6 +68,30 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
     onboardingCompleted: true,
     'privacySettings.profileVisibility': { $ne: 'Private' },
   };
+
+  if (inactiveCityNames.length > 0) {
+    discoverFilter.city = { $nin: inactiveCityNames };
+  }
+
+  if (req.query.crossCity !== 'true' && userProfile?.city) {
+    const userCityLower = String(userProfile.city).trim().toLowerCase();
+    const matchedLoc = allLaunchLocations.find(
+      (loc) =>
+        loc.cityName.toLowerCase() === userCityLower ||
+        (loc.cityAliases || []).some((a) => a.toLowerCase() === userCityLower),
+    );
+    const cityVariants = matchedLoc
+      ? [matchedLoc.cityName, ...(matchedLoc.cityAliases || [])]
+      : [userProfile.city];
+    const cityRegexes = cityVariants.map(
+      (c) => new RegExp(`^${String(c).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    );
+    discoverFilter.$and = [
+      ...(discoverFilter.city ? [{ city: discoverFilter.city }] : []),
+      { city: { $in: cityRegexes } },
+    ];
+    delete discoverFilter.city;
+  }
 
   const [candidates, total] = await Promise.all([
     Profile.find(discoverFilter, SEARCH_PROJECTION)
@@ -628,7 +666,7 @@ const requestPhotoAccess = asyncHandler(async (req, res) => {
       body: `${myProfile.fullName || 'A Laventra member'} requested access to view your private photos.`,
       profileId: myProfile._id,
       read: false,
-    }).catch(() => {});
+    }).catch(() => { });
 
     const io = req.app.get('io');
     if (io) {
@@ -713,7 +751,7 @@ const respondPhotoAccess = asyncHandler(async (req, res) => {
       body: `${myProfile.fullName || 'A member'} approved your request to view their photos.`,
       profileId: myProfile._id,
       read: false,
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   const io = req.app.get('io');

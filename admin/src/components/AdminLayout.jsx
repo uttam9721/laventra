@@ -13,6 +13,7 @@ import {
   Crown,
   FileText,
   Settings,
+  MapPin,
 } from 'lucide-react';
 import { useAdmin } from '../context/AdminContext';
 
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { to: '/matches', label: 'Matches', Icon: HeartHandshake },
   { to: '/payments', label: 'Payments', Icon: CreditCard },
   { to: '/plans', label: 'Plans', Icon: Crown },
+  { to: '/locations', label: 'Locations', Icon: MapPin },
   { to: '/content', label: 'Content', Icon: FileText },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];

@@ -109,4 +109,12 @@ export const adminApi = {
   saveContent: (payload) => http.post('/admin/content', payload),
   inviteRole: (payload) => http.post('/admin/roles', payload),
   updateSettings: (payload) => http.patch('/admin/settings', payload),
+
+  getLocations: (params) => http.get('/admin/locations', params),
+  createLocation: (payload) => http.post('/admin/locations', payload),
+  updateLocation: (id, payload) => http.patch(`/admin/locations/${id}`, payload),
+  toggleStateLocations: (stateCode, payload) =>
+    http.patch(`/admin/locations/state/${encodeURIComponent(stateCode)}`, payload),
+  deleteLocation: (id) => http.delete(`/admin/locations/${id}`),
+  getWaitlist: (params) => http.get('/admin/waitlist', params),
 };
