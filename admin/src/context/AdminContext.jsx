@@ -50,7 +50,11 @@ export function AdminProvider({ children }) {
   );
 
   const signOut = useCallback(() => {
-    window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+    try {
+      window.localStorage.clear();
+    } catch {
+      window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
     setIsAuthenticated(false);
   }, []);
 

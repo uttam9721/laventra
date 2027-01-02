@@ -35,19 +35,27 @@ export default function UsersPage() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     adminApi
-      .getUsers({ page, limit: pageSize, filter, search: searchQuery.trim() })
+      .getUsers(
+        { page, limit: pageSize, filter, search: searchQuery.trim() },
+        { signal: controller.signal },
+      )
       .then((res) => {
         if (!active) return;
         setRows(res?.users || []);
         setTotal(res?.pagination?.total || 0);
       })
-      .catch((err) => showToast(err.message))
+      .catch((err) => {
+        if (!active) return;
+        showToast(err.message);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [page, pageSize, filter, searchQuery, reloadTick, showToast]);
 

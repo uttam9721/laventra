@@ -271,9 +271,19 @@ export const notificationsApi = {
 export const testimonialsApi = {
   getPublic: (limit = 24) =>
     apiRequest(`/testimonials/public?limit=${limit}`, { auth: false }),
+  getMine: () => apiRequest('/testimonials/mine'),
   submit: (payload) =>
     apiRequest('/testimonials', {
       method: 'POST',
       body: payload,
+    }),
+  updateMine: (payload) =>
+    apiRequest('/testimonials/mine', {
+      method: 'PATCH',
+      body: payload,
+    }),
+  deleteMine: () =>
+    apiRequest('/testimonials/mine', {
+      method: 'DELETE',
     }),
 };

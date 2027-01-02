@@ -1,7 +1,7 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD ? 'http://localhost:5000/api/v1' : '/api/v1');
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 45000;
 
 export const ADMIN_TOKEN_KEY = 'thelaventra_admin_token';
 
@@ -28,9 +28,14 @@ const buildQuery = (params = {}) => {
   return query ? `?${query}` : '';
 };
 
-async function request(method, path, { params, body, headers = {} } = {}) {
+async function request(method, path, { params, body, headers = {}, signal } = {}) {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const onExternalAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
   const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
 
   try {
@@ -66,11 +71,12 @@ async function request(method, path, { params, body, headers = {} } = {}) {
     throw err;
   } finally {
     window.clearTimeout(timeoutId);
+    if (signal) signal.removeEventListener('abort', onExternalAbort);
   }
 }
 
 const http = {
-  get: (path, params) => request('GET', path, { params }),
+  get: (path, params, options = {}) => request('GET', path, { params, ...options }),
   post: (path, body) => request('POST', path, { body }),
   patch: (path, body) => request('PATCH', path, { body }),
   delete: (path) => request('DELETE', path),
@@ -86,7 +92,7 @@ export const adminApi = {
   disable2FA: (password, code) => http.post('/admin/2fa/disable', { password, code }),
   getDashboard: () => http.get('/admin/dashboard'),
 
-  getUsers: (params) => http.get('/admin/users', params),
+  getUsers: (params, options) => http.get('/admin/users', params, options),
   createUser: (payload) => http.post('/admin/users', payload),
   getUser: (id) => http.get(`/admin/users/${id}`),
   updateUser: (id, payload) => http.patch(`/admin/users/${id}`, payload),

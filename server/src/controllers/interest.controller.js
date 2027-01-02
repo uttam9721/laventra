@@ -52,7 +52,9 @@ const listInterests = asyncHandler(async (req, res) => {
 async function handleSendInterest(req, res, forceSuperLike = false) {
   const { targetProfileId, note } = req.body;
   const isSuperLike = forceSuperLike || Boolean(req.body.isSuperLike);
-  const profile = await Profile.findById(targetProfileId);
+  const profile = await Profile.findById(targetProfileId)
+    .select('userId fullName isDemoSeed')
+    .lean();
   if (!profile || profile.isDemoSeed) {
     throw new ApiError(404, "PROFILE_NOT_FOUND", "Target profile not found");
   }
@@ -97,7 +99,9 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
     await consumeDailyLike(req.user._id);
   }
 
-  const myProfile = await Profile.findOne({ userId: req.user._id });
+  const myProfile = await Profile.findOne({ userId: req.user._id })
+    .select('_id fullName')
+    .lean();
   const reverseReceived = await Interest.findOne({
     userId: req.user._id,
     profileId: targetProfileId,
@@ -116,14 +120,43 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
 
   const isMutualMatch = Boolean(reverseReceived || reverseSent);
 
-  const created = await Interest.create({
-    userId: req.user._id,
-    profileId: targetProfileId,
-    direction: "sent",
-    status: isMutualMatch ? "accepted" : "pending",
-    isSuperLike,
-    note,
-  });
+  let created;
+  try {
+    created = await Interest.create({
+      userId: req.user._id,
+      profileId: targetProfileId,
+      direction: "sent",
+      status: isMutualMatch ? "accepted" : "pending",
+      isSuperLike,
+      note,
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      const existingSent = await Interest.findOne({
+        userId: req.user._id,
+        profileId: targetProfileId,
+        direction: "sent",
+      });
+      if (existingSent) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            id: String(existingSent._id),
+            profileId: String(existingSent.profileId),
+            direction: existingSent.direction,
+            status: existingSent.status,
+            isSuperLike: Boolean(existingSent.isSuperLike),
+            note: existingSent.note,
+            createdAt: existingSent.createdAt.toISOString(),
+            updatedAt: existingSent.updatedAt.toISOString(),
+          },
+          message: isSuperLike ? "Super Like sent!" : "Interest already sent",
+          timestamp: new Date().toISOString(),
+        });
+      }
+    }
+    throw err;
+  }
 
   if (isMutualMatch) {
     if (reverseReceived) {
@@ -140,19 +173,27 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
       profileId: targetProfileId,
     });
     if (!thread) {
-      thread = await ChatThread.create({
-        userId: req.user._id,
-        profileId: targetProfileId,
-        unreadCount: 1,
-        lastMessage: `It's a Match! You and ${profile.fullName} liked each other.`,
-        lastMessageAt: new Date(),
-      });
-      await Message.create({
-        threadId: thread._id,
-        sender: "them",
-        text: `Namaste! We matched on Laventra. Would love to connect with you and your family.`,
-        read: false,
-      });
+      try {
+        thread = await ChatThread.create({
+          userId: req.user._id,
+          profileId: targetProfileId,
+          unreadCount: 1,
+          lastMessage: `It's a Match! You and ${profile.fullName} liked each other.`,
+          lastMessageAt: new Date(),
+        });
+        await Message.create({
+          threadId: thread._id,
+          sender: "them",
+          text: `Namaste! We matched on Laventra. Would love to connect with you and your family.`,
+          read: false,
+        });
+      } catch (err) {
+        if (err?.code !== 11000) throw err;
+        thread = await ChatThread.findOne({
+          userId: req.user._id,
+          profileId: targetProfileId,
+        });
+      }
     }
 
     if (req.user.notificationPrefs?.acceptedInterests !== false) {
@@ -194,14 +235,18 @@ async function handleSendInterest(req, res, forceSuperLike = false) {
       direction: "received",
     });
     if (!existingReceived) {
-      await Interest.create({
-        userId: profile.userId,
-        profileId: myProfile._id,
-        direction: "received",
-        status: isMutualMatch ? "accepted" : "pending",
-        isSuperLike,
-        note,
-      });
+      try {
+        await Interest.create({
+          userId: profile.userId,
+          profileId: myProfile._id,
+          direction: "received",
+          status: isMutualMatch ? "accepted" : "pending",
+          isSuperLike,
+          note,
+        });
+      } catch (err) {
+        if (err?.code !== 11000) throw err;
+      }
     } else {
       let dirty = false;
       if (isMutualMatch && existingReceived.status !== "accepted") {

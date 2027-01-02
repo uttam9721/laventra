@@ -26,8 +26,45 @@ const getPublicTestimonials = asyncHandler(async (req, res) => {
   });
 });
 
+const getMyTestimonial = asyncHandler(async (req, res) => {
+  const item = await Testimonial.findOne({ userId: req.user._id })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  res.status(200).json({
+    success: true,
+    data: {
+      testimonial: item
+        ? {
+            id: String(item._id),
+            name: item.name,
+            profileImage: item.profileImage || '',
+            rating: item.rating,
+            message: item.message,
+            status: item.status,
+            rejectionReason: item.rejectionReason || '',
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+          }
+        : null,
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
 const submitTestimonial = asyncHandler(async (req, res) => {
   const { name, profileImage, rating, message } = req.body;
+
+  if (req.user?._id) {
+    const existing = await Testimonial.findOne({ userId: req.user._id }).select('_id').lean();
+    if (existing) {
+      throw new ApiError(
+        409,
+        'TESTIMONIAL_ALREADY_EXISTS',
+        'You have already submitted a review. Please edit or delete your existing review.',
+      );
+    }
+  }
 
   const created = await Testimonial.create({
     userId: req.user?._id || null,
@@ -46,11 +83,68 @@ const submitTestimonial = asyncHandler(async (req, res) => {
       testimonial: {
         id: String(created._id),
         name: created.name,
+        profileImage: created.profileImage || '',
         rating: created.rating,
+        message: created.message,
         status: created.status,
         createdAt: created.createdAt,
       },
     },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const updateMyTestimonial = asyncHandler(async (req, res) => {
+  const { name, profileImage, rating, message } = req.body;
+
+  const updated = await Testimonial.findOneAndUpdate(
+    { userId: req.user._id },
+    {
+      name,
+      profileImage: profileImage || '',
+      rating,
+      message,
+      status: 'pending',
+      reviewedBy: null,
+      reviewedAt: null,
+      rejectionReason: '',
+    },
+    { new: true },
+  ).lean();
+
+  if (!updated) {
+    throw new ApiError(404, 'TESTIMONIAL_NOT_FOUND', 'No existing review found to update.');
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Your review has been updated and is pending admin approval.',
+    data: {
+      testimonial: {
+        id: String(updated._id),
+        name: updated.name,
+        profileImage: updated.profileImage || '',
+        rating: updated.rating,
+        message: updated.message,
+        status: updated.status,
+        createdAt: updated.createdAt,
+        updatedAt: updated.updatedAt,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const deleteMyTestimonial = asyncHandler(async (req, res) => {
+  const deleted = await Testimonial.findOneAndDelete({ userId: req.user._id }).lean();
+  if (!deleted) {
+    throw new ApiError(404, 'TESTIMONIAL_NOT_FOUND', 'No existing review found to delete.');
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Your review has been deleted.',
+    data: { id: String(deleted._id) },
     timestamp: new Date().toISOString(),
   });
 });
@@ -169,7 +263,10 @@ const adminDeleteTestimonial = asyncHandler(async (req, res) => {
 
 module.exports = {
   getPublicTestimonials,
+  getMyTestimonial,
   submitTestimonial,
+  updateMyTestimonial,
+  deleteMyTestimonial,
   adminListTestimonials,
   adminUpdateTestimonialStatus,
   adminDeleteTestimonial,

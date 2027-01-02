@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { boostApi, matchesApi, profilesApi } from '../api';
+import { useBoostStatusQuery } from '../hooks/useLaventraData';
 
 const DISTANCE_OPTIONS = [5, 10, 25, 50, 100];
 const BOOST_TOTAL_SECONDS = 30 * 60;
@@ -28,8 +29,12 @@ export default function BoostAndNearbyBar({
   onNearbyResults,
   onClearNearby,
 }) {
-  const [boostStatus, setBoostStatus] = useState(null);
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const {
+    data: boostStatus = null,
+    dataUpdatedAt,
+    refetch: refetchBoostStatus,
+  } = useBoostStatusQuery(true);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmBoostOpen, setConfirmBoostOpen] = useState(false);
   const [activatingBoost, setActivatingBoost] = useState(false);
 
@@ -43,44 +48,30 @@ export default function BoostAndNearbyBar({
 
   const loadBoostStatus = useCallback(async () => {
     try {
-      const res = await boostApi.getStatus();
-      const data = res?.data || res;
-      setBoostStatus(data);
-      setRemainingSeconds(data?.remainingSeconds || 0);
+      await refetchBoostStatus();
+      setNowMs(Date.now());
     } catch {
       // Ignore silent status fetch error
     }
-  }, []);
+  }, [refetchBoostStatus]);
 
-  useEffect(() => {
-    let cancelled = false;
-    boostApi
-      .getStatus()
-      .then((res) => {
-        if (cancelled) return;
-        const data = res?.data || res;
-        setBoostStatus(data);
-        setRemainingSeconds(data?.remainingSeconds || 0);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const elapsedSeconds = dataUpdatedAt ? Math.max(0, Math.floor((nowMs - dataUpdatedAt) / 1000)) : 0;
+  const remainingSeconds = boostStatus?.isActive
+    ? Math.max(0, (boostStatus?.remainingSeconds || 0) - elapsedSeconds)
+    : 0;
 
   useEffect(() => {
     if (!boostStatus?.isActive || remainingSeconds <= 0) return undefined;
     const timer = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          loadBoostStatus();
-          return 0;
-        }
-        return prev - 1;
-      });
+      const nextNow = Date.now();
+      setNowMs(nextNow);
+      const nextElapsed = dataUpdatedAt ? Math.max(0, Math.floor((nextNow - dataUpdatedAt) / 1000)) : 0;
+      if ((boostStatus?.remainingSeconds || 0) - nextElapsed <= 0) {
+        loadBoostStatus();
+      }
     }, 1000);
     return () => clearInterval(timer);
-  }, [boostStatus?.isActive, remainingSeconds, loadBoostStatus]);
+  }, [boostStatus?.isActive, boostStatus?.remainingSeconds, remainingSeconds, dataUpdatedAt, loadBoostStatus]);
 
   const handleConfirmBoost = async () => {
     setActivatingBoost(true);

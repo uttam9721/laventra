@@ -440,6 +440,24 @@ const listUsers = asyncHandler(async (req, res) => {
   const [total, profiles] = await Promise.all([
     Profile.countDocuments(profileQuery),
     Profile.find(profileQuery)
+      .select({
+        userId: 1,
+        fullName: 1,
+        age: 1,
+        gender: 1,
+        city: 1,
+        religion: 1,
+        community: 1,
+        motherTongue: 1,
+        education: 1,
+        profession: 1,
+        familyType: 1,
+        phone: 1,
+        email: 1,
+        createdAt: 1,
+        onboardingCompleted: 1,
+        verificationStatus: 1,
+      })
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -447,7 +465,9 @@ const listUsers = asyncHandler(async (req, res) => {
   ]);
 
   const userIds = profiles.map((p) => p.userId).filter(Boolean);
-  const users = await User.find({ _id: { $in: userIds } }).lean();
+  const users = await User.find({ _id: { $in: userIds } })
+    .select('name phone email subscriptionTier isSuspended')
+    .lean();
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   res.status(200).json({

@@ -97,28 +97,26 @@ export function AuthProvider({ children }) {
         plan: d?.settings?.subscriptionTier || d?.subscription?.tier || userObj?.plan || profileObj?.plan || 'Free',
       };
       queryClient.setQueryData(['user'], normalizedUser);
-      queryClient.invalidateQueries();
 
-      // Detect and save current browser/GPS location by default on login
-      void (async () => {
-        try {
-          const detected = await detectCurrentLocation();
-          if (!detected?.city) return;
-          const patch = {
-            city: detected.city,
-            ...(detected.state ? { state: detected.state } : {}),
-          };
-          queryClient.setQueryData(['user'], (prev) =>
-            prev ? { ...prev, ...patch } : prev
-          );
-          await profilesApi.updateMe(patch);
-          queryClient.invalidateQueries({ queryKey: ['user'] });
-          queryClient.invalidateQueries({ queryKey: ['profiles'] });
-          queryClient.invalidateQueries({ queryKey: ['matches'] });
-        } catch {
-          // Non-blocking: ignore location permission or network failures
-        }
-      })();
+      // Detect and save current browser/GPS location only when user has no city yet
+      if (!profileObj?.city) {
+        void (async () => {
+          try {
+            const detected = await detectCurrentLocation();
+            if (!detected?.city) return;
+            const patch = {
+              city: detected.city,
+              ...(detected.state ? { state: detected.state } : {}),
+            };
+            queryClient.setQueryData(['user'], (prev) =>
+              prev ? { ...prev, ...patch } : prev
+            );
+            await profilesApi.updateMe(patch);
+          } catch {
+            // Non-blocking: ignore location permission or network failures
+          }
+        })();
+      }
 
       return { ...res, normalizedUser };
     },
@@ -171,7 +169,7 @@ export function AuthProvider({ children }) {
       disconnectSocket();
       clearTokens();
       try {
-        localStorage.removeItem('laventra_registration_draft');
+        localStorage.clear();
       } catch {
         // ignore
       }

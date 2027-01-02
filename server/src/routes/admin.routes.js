@@ -1,5 +1,6 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+// Rate limiting temporarily commented out per user request
+// const rateLimit = require('express-rate-limit');
 const adminController = require('../controllers/admin.controller');
 const locationController = require('../controllers/location.controller');
 const testimonialController = require('../controllers/testimonial.controller');
@@ -9,19 +10,20 @@ const { adminUpdateTestimonialSchema } = require('../validators/testimonial.vali
 
 const router = express.Router();
 
-const admin2faLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    error: {
-      code: 'RATE_LIMITED',
-      message: 'Too many authentication attempts. Please try again in 15 minutes.',
-    },
-  },
-});
+const admin2faLimiter = (_req, _res, next) => next();
+// const admin2faLimiter = rateLimit({
+//   windowMs: 15 * 60 * 1000,
+//   max: 10,
+//   standardHeaders: true,
+//   legacyHeaders: false,
+//   message: {
+//     success: false,
+//     error: {
+//       code: 'RATE_LIMITED',
+//       message: 'Too many authentication attempts. Please try again in 15 minutes.',
+//     },
+//   },
+// });
 
 router.post('/login', admin2faLimiter, adminController.adminLogin);
 router.post('/login/verify-2fa', admin2faLimiter, adminController.adminVerify2FA);

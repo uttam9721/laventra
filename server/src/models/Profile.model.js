@@ -146,6 +146,7 @@ profileSchema.index({ gender: 1, religion: 1, city: 1, age: 1 });
 profileSchema.index({ onboardingCompleted: 1, gender: 1, age: 1 });
 profileSchema.index({ verificationStatus: 1, lastActiveAt: -1 });
 profileSchema.index({ boostedUntil: -1, subscriptionTier: 1 });
+profileSchema.index({ createdAt: -1 });
 profileSchema.index({ location: '2dsphere' });
 
 module.exports = mongoose.model('Profile', profileSchema);

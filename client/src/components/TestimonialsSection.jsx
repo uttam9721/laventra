@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, MessageSquarePlus, RefreshCw, Star, Trash2, X } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ImagePlus, MessageSquarePlus, Pencil, RefreshCw, Star, Trash2, X } from 'lucide-react';
 import { testimonialsApi } from '../api';
+import { useAuth } from '../context/AuthContext';
 
 function initialsOf(name) {
   return (
@@ -40,13 +42,20 @@ function compressImageToDataUrl(file) {
   });
 }
 
-function SubmitTestimonialModalInner({ onClose, defaultName = '' }) {
-  const [name, setName] = useState(defaultName);
-  const [rating, setRating] = useState(5);
+function SubmitTestimonialModalInner({
+  onClose,
+  defaultName = '',
+  existingTestimonial = null,
+  onMutated,
+}) {
+  const isEditing = Boolean(existingTestimonial?.id);
+  const [name, setName] = useState(existingTestimonial?.name || defaultName);
+  const [rating, setRating] = useState(existingTestimonial?.rating || 5);
   const [hoverRating, setHoverRating] = useState(0);
-  const [profileImage, setProfileImage] = useState('');
-  const [message, setMessage] = useState('');
+  const [profileImage, setProfileImage] = useState(existingTestimonial?.profileImage || '');
+  const [message, setMessage] = useState(existingTestimonial?.message || '');
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const fileRef = useRef(null);
@@ -90,23 +99,51 @@ function SubmitTestimonialModalInner({ onClose, defaultName = '' }) {
 
     setSubmitting(true);
     try {
-      const res = await testimonialsApi.submit({
+      const payload = {
         name: cleanName,
         profileImage: profileImage.trim(),
         rating,
         message: cleanMsg,
-      });
+      };
+      const res = isEditing
+        ? await testimonialsApi.updateMine(payload)
+        : await testimonialsApi.submit(payload);
+      await onMutated?.(res?.data?.testimonial ?? null);
       setSuccessMsg(
         res?.message ||
-          'Thank you for sharing your experience! Your testimonial is pending admin approval.',
+          (isEditing
+            ? 'Your review has been updated and is pending admin approval.'
+            : 'Thank you for sharing your experience! Your testimonial is pending admin approval.'),
       );
-      setMessage('');
-      setProfileImage('');
-      setRating(5);
+      if (!isEditing) {
+        setMessage('');
+        setProfileImage('');
+        setRating(5);
+      }
     } catch (err) {
       setError(err.message || 'Unable to submit your review. Please try again.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!isEditing || deleting || submitting) return;
+    setError('');
+    setSuccessMsg('');
+    setDeleting(true);
+    try {
+      const res = await testimonialsApi.deleteMine();
+      await onMutated?.(null);
+      setName(defaultName);
+      setRating(5);
+      setProfileImage('');
+      setMessage('');
+      setSuccessMsg(res?.message || 'Your review has been deleted.');
+    } catch (err) {
+      setError(err.message || 'Unable to delete your review. Please try again.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -120,15 +157,24 @@ function SubmitTestimonialModalInner({ onClose, defaultName = '' }) {
       <div className="w-full max-w-lg surface-card rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 relative animate-fade-up">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3
-              id="testimonial-modal-title"
-              className="font-serif-brand text-2xl font-bold"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              Share Your Experience
-            </h3>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3
+                id="testimonial-modal-title"
+                className="font-serif-brand text-2xl font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {isEditing ? 'Edit Your Review' : 'Share Your Experience'}
+              </h3>
+              {isEditing && existingTestimonial?.status ? (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize bg-pink-600/10 text-pink-600">
+                  {existingTestimonial.status}
+                </span>
+              ) : null}
+            </div>
             <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              Your review helps others discover genuine connections on Laventra.
+              {isEditing
+                ? 'Update your rating and review, or delete it to submit a fresh one.'
+                : 'Your review helps others discover genuine connections on Laventra.'}
             </p>
           </div>
           <button
@@ -283,21 +329,42 @@ function SubmitTestimonialModalInner({ onClose, defaultName = '' }) {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold disabled:opacity-60"
-              >
-                {submitting ? 'Submitting...' : 'Submit Review'}
-              </button>
+            <div className="flex items-center justify-between gap-2.5 pt-2">
+              {isEditing ? (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting || submitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 text-xs font-semibold hover:bg-rose-500/10 transition disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deleting ? 'Deleting...' : 'Delete Review'}</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2.5 rounded-xl btn-secondary text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || deleting}
+                  className="px-5 py-2.5 rounded-xl btn-primary text-xs font-bold disabled:opacity-60"
+                >
+                  {submitting
+                    ? isEditing
+                      ? 'Updating...'
+                      : 'Submitting...'
+                    : isEditing
+                      ? 'Update Review'
+                      : 'Submit Review'}
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -306,17 +373,52 @@ function SubmitTestimonialModalInner({ onClose, defaultName = '' }) {
   );
 }
 
-export function SubmitTestimonialModal({ open, onClose, defaultName = '' }) {
+export function SubmitTestimonialModal({ open, onClose, defaultName = '', onChanged }) {
+  const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  const { data: myTestimonial = null } = useQuery({
+    queryKey: ['my-testimonial'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const res = await testimonialsApi.getMine();
+      return res?.data?.testimonial || null;
+    },
+  });
+
   if (!open) return null;
-  return <SubmitTestimonialModalInner onClose={onClose} defaultName={defaultName} />;
+
+  const handleMutated = async (nextTestimonial) => {
+    queryClient.setQueryData(['my-testimonial'], nextTestimonial);
+    await onChanged?.();
+  };
+
+  return (
+    <SubmitTestimonialModalInner
+      key={myTestimonial?.id || 'new'}
+      onClose={onClose}
+      defaultName={defaultName}
+      existingTestimonial={myTestimonial}
+      onMutated={handleMutated}
+    />
+  );
 }
 
 export default function TestimonialsSection({ title }) {
+  const { isAuthenticated } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const { data: myTestimonial = null } = useQuery({
+    queryKey: ['my-testimonial'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const res = await testimonialsApi.getMine();
+      return res?.data?.testimonial || null;
+    },
+  });
 
   useEffect(() => {
     let active = true;
@@ -368,8 +470,17 @@ export default function TestimonialsSection({ title }) {
             onClick={() => setModalOpen(true)}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-primary text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto"
           >
-            <MessageSquarePlus className="w-4 h-4" />
-            <span>Share Your Review</span>
+            {myTestimonial ? (
+              <>
+                <Pencil className="w-4 h-4" />
+                <span>Edit Your Review</span>
+              </>
+            ) : (
+              <>
+                <MessageSquarePlus className="w-4 h-4" />
+                <span>Share Your Review</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -475,6 +586,7 @@ export default function TestimonialsSection({ title }) {
       <SubmitTestimonialModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        onChanged={() => setReloadKey((k) => k + 1)}
       />
     </section>
   );

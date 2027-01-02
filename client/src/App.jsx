@@ -31,13 +31,13 @@ import {
 } from './utils/fcm';
 import { useAuth, isProfileComplete } from './context/AuthContext';
 import {
-  useProfilesQuery,
   useInfiniteProfilesQuery,
   useShortlistQuery,
   useWhoLikedMeQuery,
   useInterestsQuery,
   useUserQuery,
   useConversationsQuery,
+  useNotificationsQuery,
   usePlansQuery,
   useToggleLikeMutation,
   useSendInterestMutation,
@@ -196,7 +196,6 @@ export default function App() {
   const [activeChatId, setActiveChatId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
   const [navbarSearch, setNavbarSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [failedAvatarSrc, setFailedAvatarSrc] = useState('');
@@ -211,7 +210,6 @@ export default function App() {
     }, 2600);
   }, []);
 
-  const { data: profiles = [], isLoading: profilesLoading } = useProfilesQuery();
   const {
     data: infiniteProfilesData,
     isLoading: infiniteProfilesLoading,
@@ -222,7 +220,9 @@ export default function App() {
   const homeProfiles =
     infiniteProfilesData?.pages?.length > 0
       ? infiniteProfilesData.pages.flatMap((page) => page.profiles || [])
-      : profiles;
+      : [];
+  const profiles = homeProfiles;
+  const profilesLoading = infiniteProfilesLoading;
   const {
     data: user = null,
     isError: userError,
@@ -234,37 +234,33 @@ export default function App() {
   const canSeeWhoLikedMe =
     Boolean(user?.subscription?.features?.seeWhoLikedYou) ||
     ['gold', 'premium', 'platinum'].includes(userTier);
+  const activeRoutePage = location.pathname.startsWith('/profile/')
+    ? 'detail'
+    : ROUTE_TO_PAGE[location.pathname] || 'home';
   const { data: shortlist = [] } = useShortlistQuery();
-  const { data: whoLikedMe = [] } = useWhoLikedMeQuery({ enabled: canSeeWhoLikedMe });
+  const { data: whoLikedMe = [] } = useWhoLikedMeQuery({
+    enabled: canSeeWhoLikedMe && (activeRoutePage === 'who-liked-me' || activeRoutePage === 'liked'),
+  });
   const { data: interests = { mutual: [], received: [], sent: [] } } =
     useInterestsQuery();
   const { data: conversations = [] } = useConversationsQuery(isAuthenticated);
+  const { data: queriedNotifications = [] } = useNotificationsQuery(isAuthenticated);
   const {
     data: plans = [],
     isLoading: plansLoading,
     isError: plansError,
     refetch: refetchPlans,
-  } = usePlansQuery();
+  } = usePlansQuery({
+    enabled:
+      activeRoutePage === 'membership' ||
+      modalState?.type === 'plan' ||
+      modalState?.type === 'access',
+  });
 
   const toggleLikeMutation = useToggleLikeMutation(showToast);
   const sendInterestMutation = useSendInterestMutation(showToast);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    let active = true;
-    apiRequest('/notifications')
-      .then((res) => {
-        if (!active) return;
-        const rows = Array.isArray(res?.data) ? res.data : [];
-        setNotifications(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, interests.received?.length]);
-
-  const visibleNotifications = isAuthenticated ? notifications : [];
+  const visibleNotifications = isAuthenticated ? queriedNotifications : [];
   const isNotifOpen = isAuthenticated && notifOpen;
   const unreadNotifCount =
     visibleNotifications.filter((n) => !n.read).length || (interests.received?.length || 0);
@@ -281,7 +277,9 @@ export default function App() {
     : [];
 
   const handleMarkAllNotifsRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    queryClient.setQueryData(['notifications'], (prev = []) =>
+      prev.map((n) => ({ ...n, read: true })),
+    );
     try {
       await apiRequest('/notifications/read-all', { method: 'PATCH' });
     } catch {

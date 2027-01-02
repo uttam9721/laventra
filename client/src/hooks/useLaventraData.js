@@ -6,9 +6,11 @@ import {
   profilesApi,
   matchesApi,
   interestsApi,
+  boostApi,
   chatsApi,
   subscriptionsApi,
 } from '../api';
+import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export function normalizeProfile(p = {}) {
@@ -122,6 +124,33 @@ export function useProfilesQuery() {
 
 export function useInfiniteProfilesQuery(limit = 20) {
   const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const socket = getSocket();
+    if (!socket) return;
+    const onProfileUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+      queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
+      queryClient.invalidateQueries({ queryKey: ['interests'] });
+      queryClient.invalidateQueries({ queryKey: ['photoRequests'] });
+    };
+    const onShortlistReceived = () => {
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
+    };
+    socket.on('profile:updated', onProfileUpdated);
+    socket.on('profile:added', onProfileUpdated);
+    socket.on('shortlist:received', onShortlistReceived);
+    return () => {
+      socket.off('profile:updated', onProfileUpdated);
+      socket.off('profile:added', onProfileUpdated);
+      socket.off('shortlist:received', onShortlistReceived);
+    };
+  }, [isAuthenticated, queryClient]);
+
   return useInfiniteQuery({
     queryKey: ['profiles', 'infinite', limit],
     enabled: isAuthenticated,
@@ -368,11 +397,35 @@ export function useConversationsQuery(allowChat = true) {
   return useQuery({
     queryKey: ['conversations'],
     enabled: isAuthenticated && allowChat,
-    refetchInterval: 5000,
     queryFn: async () => {
       const res = await chatsApi.list();
       const list = extractArray(res, ['chats', 'threads', 'conversations']);
       return list;
+    },
+  });
+}
+
+export function useNotificationsQuery(enabled = true) {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['notifications'],
+    enabled: isAuthenticated && enabled,
+    queryFn: async () => {
+      const res = await apiRequest('/notifications');
+      return Array.isArray(res?.data) ? res.data : [];
+    },
+  });
+}
+
+export function useBoostStatusQuery(enabled = true) {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ['boost', 'status'],
+    enabled: isAuthenticated && enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await boostApi.getStatus();
+      return res?.data || res;
     },
   });
 }
@@ -387,9 +440,11 @@ export function useRegistrationStepsQuery() {
   });
 }
 
-export function usePlansQuery() {
+export function usePlansQuery(options = {}) {
+  const { enabled = true } = options;
   return useQuery({
     queryKey: ['plans'],
+    enabled,
     queryFn: async () => {
       const res = await subscriptionsApi.getPlans();
       const list = extractArray(res, ['plans']);
@@ -565,6 +620,38 @@ export function useSendInterestMutation(onSuccessToast) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id) => interestsApi.send(id),
+    onMutate: async (rawId) => {
+      const targetId = String(rawId);
+      await queryClient.cancelQueries({ queryKey: ['profiles'] });
+      const previousProfiles = queryClient.getQueriesData({ queryKey: ['profiles'] });
+      queryClient.setQueriesData({ queryKey: ['profiles'] }, (old) => {
+        if (Array.isArray(old)) {
+          return old.map((p) =>
+            String(p.id) === targetId ? { ...p, status: 'sent', interestStatus: 'sent' } : p,
+          );
+        }
+        if (old && Array.isArray(old.pages)) {
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              profiles: (page.profiles || []).map((p) =>
+                String(p.id) === targetId ? { ...p, status: 'sent', interestStatus: 'sent' } : p,
+              ),
+            })),
+          };
+        }
+        return old;
+      });
+      return { previousProfiles };
+    },
+    onError: (_err, _id, context) => {
+      if (context?.previousProfiles) {
+        context.previousProfiles.forEach(([key, data]) => {
+          queryClient.setQueryData(key, data);
+        });
+      }
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
       queryClient.invalidateQueries({ queryKey: ['interests'] });
