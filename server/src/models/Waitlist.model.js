@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const waitlistSchema = new mongoose.Schema(
   {
@@ -15,4 +15,4 @@ const waitlistSchema = new mongoose.Schema(
 waitlistSchema.index({ email: 1, normalizedCity: 1 }, { unique: true });
 waitlistSchema.index({ state: 1, city: 1 });
 
-module.exports = mongoose.model('Waitlist', waitlistSchema);
+export default mongoose.model('Waitlist', waitlistSchema);

@@ -1,20 +1,20 @@
-const { asyncHandler, ApiError } = require("../middlewares/error.middleware");
-const { ChatThread, Message } = require("../models/Chat.model");
-const Interest = require("../models/Interest.model");
-const Notification = require("../models/Notification.model");
-const Profile = require("../models/Profile.model");
-const Shortlist = require("../models/Shortlist.model");
-const User = require("../models/User.model");
-const {
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import { ChatThread, Message } from '../models/Chat.model.js';
+import Interest from '../models/Interest.model.js';
+import Notification from '../models/Notification.model.js';
+import Profile from '../models/Profile.model.js';
+import Shortlist from '../models/Shortlist.model.js';
+import User from '../models/User.model.js';
+import {
   loadPrivacyContext,
   getCandidateSerializationOptions,
   serializeCandidate,
-} = require("../services/match.service");
-const {
+} from '../services/match.service.js';
+import {
   consumeDailyLike,
   consumeSuperLike,
-} = require("../services/subscription.service");
-const { sendNotificationToUser } = require("../services/fcm.service");
+} from '../services/subscription.service.js';
+import { sendNotificationToUser } from '../services/fcm.service.js';
 
 function serializeInterestProfile(profile, privacyCtx = null) {
   if (!profile) return null;
@@ -448,4 +448,4 @@ const respondInterest = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listInterests, sendInterest, sendSuperLike, respondInterest };
+export { listInterests, sendInterest, sendSuperLike, respondInterest };

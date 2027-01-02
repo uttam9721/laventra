@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const otpSessionSchema = new mongoose.Schema(
   {
@@ -21,4 +21,4 @@ const otpSessionSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model('OtpSession', otpSessionSchema);
+export default mongoose.model('OtpSession', otpSessionSchema);

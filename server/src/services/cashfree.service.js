@@ -1,13 +1,13 @@
-const crypto = require('crypto');
-const { env } = require('../config/env');
-const { logger } = require('../config/logger');
-const { ApiError } = require('../middlewares/error.middleware');
-const Payment = require('../models/Payment.model');
-const User = require('../models/User.model');
-const {
+import crypto from 'crypto';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
+import { ApiError } from '../middlewares/error.middleware.js';
+import Payment from '../models/Payment.model.js';
+import User from '../models/User.model.js';
+import {
   activateSubscriptionForUser,
   normalizeTier,
-} = require('./subscription.service');
+} from './subscription.service.js';
 
 const CASHFREE_API_VERSION = '2023-08-01';
 
@@ -349,7 +349,7 @@ async function handleCashfreeWebhook(rawBody, signature, timestamp) {
   return { received: true, type: eventType };
 }
 
-module.exports = {
+export {
   createPaymentIntent,
   confirmPaymentAndActivate,
   handleCashfreeWebhook,

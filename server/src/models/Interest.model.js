@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const { INTEREST_STATUSES } = require('../constants/enums');
+import mongoose from 'mongoose';
+import { INTEREST_STATUSES } from '../constants/enums.js';
 
 const interestSchema = new mongoose.Schema(
   {
@@ -15,4 +15,4 @@ const interestSchema = new mongoose.Schema(
 
 interestSchema.index({ userId: 1, profileId: 1, direction: 1 }, { unique: true });
 
-module.exports = mongoose.model('Interest', interestSchema);
+export default mongoose.model('Interest', interestSchema);

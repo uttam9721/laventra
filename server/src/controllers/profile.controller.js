@@ -1,27 +1,28 @@
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const { RELATIONSHIP_GOAL_OPTIONS } = require('../constants/enums');
-const { ChatThread, Message } = require('../models/Chat.model');
-const DeletedAccountArchive = require('../models/DeletedAccountArchive.model');
-const Interest = require('../models/Interest.model');
-const Notification = require('../models/Notification.model');
-const Profile = require('../models/Profile.model');
-const ProfileView = require('../models/ProfileView.model');
-const Payment = require('../models/Payment.model');
-const Shortlist = require('../models/Shortlist.model');
-const SkipBlock = require('../models/SkipBlock.model');
-const User = require('../models/User.model');
-const {
+import AdminConfig from '../models/AdminConfig.model.js';
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import { RELATIONSHIP_GOAL_OPTIONS } from '../constants/enums.js';
+import { ChatThread, Message } from '../models/Chat.model.js';
+import DeletedAccountArchive from '../models/DeletedAccountArchive.model.js';
+import Interest from '../models/Interest.model.js';
+import Notification from '../models/Notification.model.js';
+import Profile from '../models/Profile.model.js';
+import ProfileView from '../models/ProfileView.model.js';
+import Payment from '../models/Payment.model.js';
+import Shortlist from '../models/Shortlist.model.js';
+import SkipBlock from '../models/SkipBlock.model.js';
+import User from '../models/User.model.js';
+import {
   calculateAgeFromDob,
   heightToInches,
   loadPrivacyContext,
   getCandidateSerializationOptions,
   serializeCandidate,
-} = require('../services/match.service');
-const {
+} from '../services/match.service.js';
+import {
   parseAnnualIncomeMinLpa,
   resolveCityCoordinates,
-} = require('../services/searchFilter.service');
-const { validateAndResolveLaunchLocation } = require('../services/geoLaunch.service');
+} from '../services/searchFilter.service.js';
+import { validateAndResolveLaunchLocation } from '../services/geoLaunch.service.js';
 
 const getMyProfile = asyncHandler(async (req, res) => {
   let profile = await Profile.findOne({ userId: req.user._id });
@@ -64,7 +65,6 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
   );
 
   if (isUpdatingLocation) {
-    const AdminConfig = require('../models/AdminConfig.model');
     const cfg = await AdminConfig.findOne({ key: 'default' })
       .select('settings.locationRestrictionEnabled')
       .lean();
@@ -738,7 +738,7 @@ const updateMyLocation = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   getRegistrationSteps,
   getMyProfile,
   upsertMyProfile,

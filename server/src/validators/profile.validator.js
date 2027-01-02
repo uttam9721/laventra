@@ -1,5 +1,5 @@
-const { z } = require('zod');
-const {
+import { z } from 'zod';
+import {
   DIET_OPTIONS,
   FAMILY_STATUSES,
   FAMILY_TYPES,
@@ -10,7 +10,7 @@ const {
   PROFILE_FOR,
   RELATIONSHIP_GOALS,
   RELIGIONS,
-} = require('../constants/enums');
+} from '../constants/enums.js';
 
 const updateProfileSchema = z.object({
   profileFor: z.enum(PROFILE_FOR).optional(),
@@ -77,4 +77,4 @@ const updateSettingsSchema = z.object({
   themePreference: z.enum(['light', 'dark', 'system']).optional(),
 });
 
-module.exports = { updateProfileSchema, updateSettingsSchema };
+export { updateProfileSchema, updateSettingsSchema };

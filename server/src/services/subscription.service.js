@@ -1,12 +1,12 @@
-const { ApiError } = require('../middlewares/error.middleware');
-const AdminConfig = require('../models/AdminConfig.model');
-const BoostSession = require('../models/BoostSession.model');
-const Profile = require('../models/Profile.model');
-const User = require('../models/User.model');
-const {
+import { ApiError } from '../middlewares/error.middleware.js';
+import AdminConfig from '../models/AdminConfig.model.js';
+import BoostSession from '../models/BoostSession.model.js';
+import Profile from '../models/Profile.model.js';
+import User from '../models/User.model.js';
+import {
   getDateKeyInTimezone,
   supersedeOldExpiryReminders,
-} = require('../jobs/subscriptionExpiry.job');
+} from '../jobs/subscriptionExpiry.job.js';
 
 const TIER_RANK = {
   free: 0,
@@ -681,7 +681,7 @@ function requireTier(minTier, featureName = 'premiumFeature') {
   };
 }
 
-module.exports = {
+export {
   TIER_RANK,
   PLAN_DEFINITIONS,
   normalizeTier,

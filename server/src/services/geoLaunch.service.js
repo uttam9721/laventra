@@ -1,4 +1,4 @@
-const LaunchLocation = require('../models/LaunchLocation.model');
+import LaunchLocation from '../models/LaunchLocation.model.js';
 
 const EARTH_RADIUS_KM = 6371.0088;
 
@@ -293,7 +293,7 @@ async function validateAndResolveLaunchLocation(stateInput, cityInput, countryIn
   };
 }
 
-module.exports = {
+export {
   HIMACHAL_BOUNDARY_POLYGON,
   INITIAL_LAUNCH_SEEDS,
   distanceToHpBoundaryKm,

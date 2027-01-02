@@ -1,9 +1,9 @@
-const fs = require('fs');
-const path = require('path');
-const admin = require('firebase-admin');
-const { env } = require('../config/env');
-const { logger } = require('../config/logger');
-const User = require('../models/User.model');
+import fs from 'fs';
+import path from 'path';
+import admin from 'firebase-admin';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
+import User from '../models/User.model.js';
 
 let initAttempted = false;
 let firebaseApp = null;
@@ -252,7 +252,7 @@ async function sendNotificationToUser({
   }
 }
 
-module.exports = {
+export {
   getFirebaseApp,
   sendPushNotification,
   sendNotificationToUser,

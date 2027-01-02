@@ -1,9 +1,9 @@
-const express = require('express');
-const matchController = require('../controllers/match.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { requireTier } = require('../services/subscription.service');
-const { validate } = require('../middlewares/validate.middleware');
-const { reportSchema } = require('../validators/interaction.validator');
+import express from 'express';
+import * as matchController from '../controllers/match.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireTier } from '../services/subscription.service.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { reportSchema } from '../validators/interaction.validator.js';
 
 const router = express.Router();
 
@@ -28,4 +28,4 @@ router.post('/:id/photo-request', matchController.requestPhotoAccess);
 router.patch('/photo-request', matchController.respondPhotoAccess);
 router.get('/:id', matchController.getProfileById);
 
-module.exports = router;
+export default router;

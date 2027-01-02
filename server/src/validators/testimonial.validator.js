@@ -1,4 +1,4 @@
-const { z } = require('zod');
+import { z } from 'zod';
 
 const createTestimonialSchema = z.object({
   name: z
@@ -36,7 +36,7 @@ const adminUpdateTestimonialSchema = z.object({
   rejectionReason: z.string().trim().max(300).optional().default(''),
 });
 
-module.exports = {
+export {
   createTestimonialSchema,
   adminUpdateTestimonialSchema,
 };

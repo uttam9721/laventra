@@ -84,7 +84,7 @@ const NOTIFICATION_TYPES = [
   'subscription_expiry',
 ];
 
-module.exports = {
+export {
   PROFILE_FOR,
   GENDERS,
   MARITAL_STATUSES,

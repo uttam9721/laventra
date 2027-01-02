@@ -35,7 +35,7 @@ export default function BoostAndNearbyBar({
     refetch: refetchBoostStatus,
   } = useBoostStatusQuery(true);
   const { data: locationSettings } = useLocationSettingsQuery();
-  const locationRestrictionEnabled = locationSettings?.locationRestrictionEnabled !== false;
+  const locationRestrictionEnabled = locationSettings?.locationRestrictionEnabled === true;
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmBoostOpen, setConfirmBoostOpen] = useState(false);
   const [activatingBoost, setActivatingBoost] = useState(false);

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const boostSessionSchema = new mongoose.Schema(
   {
@@ -19,4 +19,4 @@ const boostSessionSchema = new mongoose.Schema(
 
 boostSessionSchema.index({ userId: 1, status: 1, expiresAt: -1 });
 
-module.exports = mongoose.model('BoostSession', boostSessionSchema);
+export default mongoose.model('BoostSession', boostSessionSchema);

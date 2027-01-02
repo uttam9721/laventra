@@ -1,12 +1,9 @@
-const { after, before, describe, it } = require('node:test');
-const assert = require('node:assert/strict');
-const http = require('node:http');
-const mongoose = require('mongoose');
-const { createApp } = require('../src/app');
-const { connectDB, disconnectDB } = require('../src/config/db');
-const { seedDemoProfiles } = require('../src/seeds/seedProfiles');
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { api, member, startLocalApp } from './support/local-app.js';
 
-let server;
+let app;
+let candidate;
 let baseUrl;
 let accessToken;
 let firstCandidateId;
@@ -25,24 +22,13 @@ async function reqJson(path, options = {}) {
 }
 
 before(async () => {
-  const testUri = 'mongodb://127.0.0.1:27017/saath_matrimonial_test';
-  await connectDB(testUri);
-  await mongoose.connection.dropDatabase();
-  await seedDemoProfiles();
-
-  const app = createApp();
-  server = http.createServer(app);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const addr = server.address();
-  baseUrl = `http://127.0.0.1:${addr.port}/api/v1`;
+  app = await startLocalApp();
+  baseUrl = app.baseUrl;
+  candidate = await member(app, 'QA Candidate', 'Female');
 });
 
 after(async () => {
-  await mongoose.connection.dropDatabase();
-  await disconnectDB();
-  if (server) {
-    await new Promise((resolve) => server.close(resolve));
-  }
+  await app?.close();
 });
 
 describe('SAATH Backend Integration Suite', () => {
@@ -53,26 +39,31 @@ describe('SAATH Backend Integration Suite', () => {
     assert.equal(body.data.dbState, 'connected');
   });
 
-  it('POST /auth/send-otp & /auth/verify-otp issues JWT tokens', async () => {
-    const sendRes = await reqJson('/auth/send-otp', {
+  it('Email OTP reaches the test inbox and verifies a new registration', async () => {
+    const email = 'qa-member@example.test';
+    const sendRes = await reqJson('/auth/send-email-otp', {
       method: 'POST',
-      body: JSON.stringify({ dialCode: '+91', phone: '9876543210' }),
+      body: JSON.stringify({ email, intent: 'register' }),
     });
     assert.equal(sendRes.status, 200);
     assert.equal(sendRes.body.data.otpSent, true);
 
-    const badVerify = await reqJson('/auth/verify-otp', {
+    const otp = app.inbox.get(email)?.html.match(/>(\d{6})</)?.[1];
+    assert.ok(otp, 'OTP must be present in the delivered email');
+    const badVerify = await reqJson('/auth/verify-email-otp', {
       method: 'POST',
-      body: JSON.stringify({ dialCode: '+91', phone: '9876543210', otp: '9999' }),
+      body: JSON.stringify({ email, otp: '9999', intent: 'register' }),
     });
     assert.equal(badVerify.status, 400);
     assert.equal(badVerify.body.error.code, 'INVALID_OTP');
 
-    const okVerify = await reqJson('/auth/verify-otp', {
+    const verified = await api(app, 'POST', '/auth/verify-email-otp', { body: { email, otp, intent: 'register' } });
+    assert.equal(verified.data?.verified, true);
+    const okVerify = await reqJson('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ dialCode: '+91', phone: '9876543210', otp: '1234' }),
+      body: JSON.stringify({ email, otp, fullName: 'QA Member', password: 'LocalPass123' }),
     });
-    assert.equal(okVerify.status, 200);
+    assert.equal(okVerify.status, 201);
     assert.equal(okVerify.body.success, true);
     assert.ok(okVerify.body.data.session.accessToken);
     accessToken = okVerify.body.data.session.accessToken;
@@ -85,7 +76,8 @@ describe('SAATH Backend Integration Suite', () => {
         fullName: 'Aarav Verma',
         gender: 'Male',
         dob: '1997-08-15',
-        city: 'Delhi NCR',
+        city: 'Delhi',
+        state: 'Delhi',
         religion: 'Hindu',
         community: 'Khatri',
         profession: 'Product Lead',
@@ -99,8 +91,8 @@ describe('SAATH Backend Integration Suite', () => {
 
     const discoverRes = await reqJson('/matches/discover');
     assert.equal(discoverRes.status, 200);
-    assert.ok(discoverRes.body.data.length >= 6);
-    firstCandidateId = discoverRes.body.data[0].id;
+    assert.ok(discoverRes.body.data.some(profile => profile.id === candidate.id));
+    firstCandidateId = candidate.id;
   });
 
   it('Shortlist, Interests, Chat, Notifications & Plans endpoints work end-to-end', async () => {
@@ -119,6 +111,10 @@ describe('SAATH Backend Integration Suite', () => {
     });
     assert.equal(sendInt.status, 201);
 
+    const me = await reqJson('/profiles/me');
+    const reciprocal = await api(app, 'POST', '/interests', { token: candidate.token,
+      body: { targetProfileId: me.body.data._id || me.body.data.id } });
+    assert.equal(reciprocal.data?.status, 'accepted');
     const msgRes = await reqJson(`/chats/${firstCandidateId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ text: 'Namaste! Great connecting with you.' }),

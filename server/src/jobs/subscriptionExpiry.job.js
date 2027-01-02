@@ -1,9 +1,9 @@
-const cron = require('node-cron');
-const User = require('../models/User.model');
-const Notification = require('../models/Notification.model');
-const { sendNotificationToMultipleDevices } = require('../services/fcm.service');
-const { logger } = require('../config/logger');
-const { env } = require('../config/env');
+import cron from 'node-cron';
+import User from '../models/User.model.js';
+import Notification from '../models/Notification.model.js';
+import { sendNotificationToMultipleDevices } from '../services/fcm.service.js';
+import { logger } from '../config/logger.js';
+import { env } from '../config/env.js';
 
 const TITLE = 'Your Subscription Is Expiring Soon! ⏰';
 const BODY =
@@ -190,7 +190,7 @@ function startSubscriptionExpiryScheduler() {
   return scheduledTask;
 }
 
-module.exports = {
+export {
   getDateKeyInTimezone,
   getTargetExpiryDayRange,
   supersedeOldExpiryReminders,

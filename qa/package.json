@@ -1,0 +1,11 @@
+{
+  "name": "laventra-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 ../server/tests/*.test.js ../mobile/tests/*.test.mjs browser.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.58.0"
+  }
+}

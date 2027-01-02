@@ -1,23 +1,23 @@
-const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
-const { env } = require('../config/env');
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const { ChatThread, Message } = require('../models/Chat.model');
-const Interest = require('../models/Interest.model');
-const Notification = require('../models/Notification.model');
-const OtpSession = require('../models/OtpSession.model');
-const Profile = require('../models/Profile.model');
-const Shortlist = require('../models/Shortlist.model');
-const SkipBlock = require('../models/SkipBlock.model');
-const User = require('../models/User.model');
-const {
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import { env } from '../config/env.js';
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import { ChatThread, Message } from '../models/Chat.model.js';
+import Interest from '../models/Interest.model.js';
+import Notification from '../models/Notification.model.js';
+import OtpSession from '../models/OtpSession.model.js';
+import Profile from '../models/Profile.model.js';
+import Shortlist from '../models/Shortlist.model.js';
+import SkipBlock from '../models/SkipBlock.model.js';
+import User from '../models/User.model.js';
+import {
   hashToken,
   signAccessToken,
   signRefreshToken,
   verifyRefreshToken,
-} = require('../services/token.service');
-const emailService = require('../services/email.service');
-const { syncAndEvaluateSubscription } = require('../services/subscription.service');
+} from '../services/token.service.js';
+import * as emailService from '../services/email.service.js';
+import { syncAndEvaluateSubscription } from '../services/subscription.service.js';
 
 function formatE164(dialCode = '+91', phone = '') {
   const cleanDial = String(dialCode).trim().startsWith('+')
@@ -418,7 +418,9 @@ const registerUser = asyncHandler(async (req, res) => {
 
 const loginUser = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email }).select('+password +passwordHash');
+  const user = await User.findOne({ email })
+    .select('+password +passwordHash -subscriptionUsage.history -fcmTokens')
+    .lean();
   if (!user) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
@@ -428,13 +430,19 @@ const loginUser = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
-  user.lastLoginAt = new Date();
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
-  user.refreshTokenHash = hashToken(refreshToken);
-  await user.save();
+  const refreshTokenHash = hashToken(refreshToken);
 
-  const profile = await Profile.findOne({ userId: user._id });
+  const [, profile] = await Promise.all([
+    User.updateOne(
+      { _id: user._id },
+      { $set: { lastLoginAt: new Date(), refreshTokenHash } },
+    ),
+    Profile.findOne({ userId: user._id })
+      .select('-liveSelfiePhoto')
+      .lean(),
+  ]);
   const safeUser = {
     _id: user._id,
     name: user.name || profile?.fullName || '',
@@ -640,13 +648,13 @@ const resetPassword = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   sendEmailOtp,
   verifyEmailOtp,
   registerUser,
   loginUser,
-  registerWithEmail: registerUser,
-  loginWithEmail: loginUser,
+  registerUser as registerWithEmail,
+  loginUser as loginWithEmail,
   forgotPassword,
   resetPassword,
   updatebyID,

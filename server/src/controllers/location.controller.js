@@ -1,15 +1,15 @@
-const { z } = require('zod');
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const AdminConfig = require('../models/AdminConfig.model');
-const LaunchLocation = require('../models/LaunchLocation.model');
-const Profile = require('../models/Profile.model');
-const Waitlist = require('../models/Waitlist.model');
-const {
+import { z } from 'zod';
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import AdminConfig from '../models/AdminConfig.model.js';
+import LaunchLocation from '../models/LaunchLocation.model.js';
+import Profile from '../models/Profile.model.js';
+import Waitlist from '../models/Waitlist.model.js';
+import {
   distanceToHpBoundaryKm,
   ensureLaunchLocationsSeeded,
   slugifyCityId,
   validateAndResolveLaunchLocation,
-} = require('../services/geoLaunch.service');
+} from '../services/geoLaunch.service.js';
 
 const waitlistSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(100),
@@ -415,7 +415,7 @@ const adminListWaitlist = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   getAvailableLocations,
   getActiveStates,
   getCitiesByState,

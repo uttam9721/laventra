@@ -4,4 +4,4 @@ const validate = (schema, source = 'body') => (req, _res, next) => {
   next();
 };
 
-module.exports = { validate };
+export { validate };

@@ -1,10 +1,10 @@
-const { logger } = require('../config/logger');
-const { ChatThread } = require('../models/Chat.model');
-const Profile = require('../models/Profile.model');
-const Interest = require('../models/Interest.model');
-const SkipBlock = require('../models/SkipBlock.model');
-const User = require('../models/User.model');
-const { verifyAccessToken } = require('../services/token.service');
+import { logger } from '../config/logger.js';
+import { ChatThread } from '../models/Chat.model.js';
+import Profile from '../models/Profile.model.js';
+import Interest from '../models/Interest.model.js';
+import SkipBlock from '../models/SkipBlock.model.js';
+import User from '../models/User.model.js';
+import { verifyAccessToken } from '../services/token.service.js';
 
 const offlineTimers = new Map();
 
@@ -172,4 +172,4 @@ function isUserViewingConversation(io, userId, targetProfileId) {
   return false;
 }
 
-module.exports = { registerChatSocket, isUserViewingConversation };
+export { registerChatSocket, isUserViewingConversation };

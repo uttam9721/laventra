@@ -163,7 +163,7 @@ export default function App() {
     : ROUTE_TO_PAGE[location.pathname] || 'home';
   const { data: shortlist = [] } = useShortlistQuery();
   const { data: whoLikedMe = [] } = useWhoLikedMeQuery({
-    enabled: canSeeWhoLikedMe && (activeRoutePage === 'who-liked-me' || activeRoutePage === 'liked'),
+    enabled: canSeeWhoLikedMe,
   });
   const { data: interests = { mutual: [], received: [], sent: [] } } =
     useInterestsQuery();

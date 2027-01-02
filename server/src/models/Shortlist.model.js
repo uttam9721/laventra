@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const shortlistSchema = new mongoose.Schema(
   {
@@ -10,4 +10,4 @@ const shortlistSchema = new mongoose.Schema(
 
 shortlistSchema.index({ userId: 1, profileId: 1 }, { unique: true });
 
-module.exports = mongoose.model('Shortlist', shortlistSchema);
+export default mongoose.model('Shortlist', shortlistSchema);

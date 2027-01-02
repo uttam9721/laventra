@@ -469,18 +469,38 @@ export function useConversationsQuery(allowChat = true) {
     const onNewMessage = () => {
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
     };
+    const onChatSeen = ({ profileId } = {}) => {
+      if (profileId) {
+        const pid = String(profileId);
+        queryClient.setQueryData(['conversations'], (old) =>
+          Array.isArray(old)
+            ? old.map((t) => {
+                const tid = String(t?.id || t?.profileId || t?.profile?.id || t?.profile?._id || '');
+                if (tid !== pid) return t;
+                return {
+                  ...t,
+                  messages: Array.isArray(t.messages)
+                    ? t.messages.map((m) => (m.sender === 'me' ? { ...m, read: true } : m))
+                    : t.messages,
+                };
+              })
+            : old,
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    };
     socket.on('chat:message', onNewMessage);
     socket.on('message:new', onNewMessage);
     socket.on('chat:message:updated', onNewMessage);
     socket.on('chat:message:deleted', onNewMessage);
-    socket.on('chat:seen', onNewMessage);
+    socket.on('chat:seen', onChatSeen);
     socket.on('profile:updated', onNewMessage);
     return () => {
       socket.off('chat:message', onNewMessage);
       socket.off('message:new', onNewMessage);
       socket.off('chat:message:updated', onNewMessage);
       socket.off('chat:message:deleted', onNewMessage);
-      socket.off('chat:seen', onNewMessage);
+      socket.off('chat:seen', onChatSeen);
       socket.off('profile:updated', onNewMessage);
     };
   }, [isAuthenticated, queryClient]);
@@ -524,7 +544,8 @@ export function useBoostStatusQuery(enabled = true) {
 export function useLocationSettingsQuery() {
   return useQuery({
     queryKey: ['locationSettings'],
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const res = await locationsApi.getAvailable();
       return {

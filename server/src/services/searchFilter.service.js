@@ -1,5 +1,5 @@
-const { ApiError } = require('../middlewares/error.middleware');
-const { TIER_RANK } = require('./subscription.service');
+import { ApiError } from '../middlewares/error.middleware.js';
+import { TIER_RANK } from './subscription.service.js';
 
 const escapeRegex = (value) =>
   String(value || '')
@@ -435,7 +435,7 @@ const SEARCH_PROJECTION = {
   createdAt: 1,
 };
 
-module.exports = {
+export {
   resolveCityCoordinates,
   parseAnnualIncomeMinLpa,
   buildAdvancedProfileQuery,

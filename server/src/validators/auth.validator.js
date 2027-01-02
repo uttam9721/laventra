@@ -1,4 +1,4 @@
-const { z } = require('zod');
+import { z } from 'zod';
 
 const sendEmailOtpSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
@@ -90,7 +90,7 @@ const resetPasswordSchema = z
     message: 'Registered mobile number or email is required',
   });
 
-module.exports = {
+export {
   sendEmailOtpSchema,
   verifyEmailOtpSchema,
   registerEmailSchema,

@@ -1,14 +1,14 @@
-const express = require('express');
-const profileController = require('../controllers/profile.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { requireTier } = require('../services/subscription.service');
-const { uploadLimiter, writeActionLimiter } = require('../middlewares/rateLimit.middleware');
-const { uploadPhotoMiddleware } = require('../middlewares/upload.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const {
+import express from 'express';
+import * as profileController from '../controllers/profile.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireTier } from '../services/subscription.service.js';
+import { uploadLimiter, writeActionLimiter } from '../middlewares/rateLimit.middleware.js';
+import { uploadPhotoMiddleware } from '../middlewares/upload.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import {
   updateProfileSchema,
   updateSettingsSchema,
-} = require('../validators/profile.validator');
+} from '../validators/profile.validator.js';
 
 const router = express.Router();
 
@@ -26,4 +26,4 @@ router.get('/me/views', requireTier('basic', 'See Profile Visitors'), profileCon
 router.post('/:id/view', profileController.recordProfileView);
 router.delete('/me', profileController.deleteMyAccount);
 
-module.exports = router;
+export default router;

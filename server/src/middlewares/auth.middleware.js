@@ -1,6 +1,6 @@
-const User = require('../models/User.model');
-const { verifyAccessToken } = require('../services/token.service');
-const { ApiError, asyncHandler } = require('./error.middleware');
+import User from '../models/User.model.js';
+import { verifyAccessToken } from '../services/token.service.js';
+import { ApiError, asyncHandler } from './error.middleware.js';
 
 const AUTH_CACHE_TTL_MS = 3000;
 const authUserCache = new Map();
@@ -42,4 +42,4 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
   next();
 });
 
-module.exports = { requireAuth, invalidateAuthCache };
+export { requireAuth, invalidateAuthCache };

@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const { MEMBERSHIP_TIERS } = require('../constants/enums');
+import mongoose from 'mongoose';
+import { MEMBERSHIP_TIERS } from '../constants/enums.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -113,4 +113,4 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model('User', userSchema);
+export default mongoose.model('User', userSchema);

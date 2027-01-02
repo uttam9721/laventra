@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const skipBlockSchema = new mongoose.Schema(
   {
@@ -13,4 +13,4 @@ const skipBlockSchema = new mongoose.Schema(
 
 skipBlockSchema.index({ userId: 1, profileId: 1, action: 1 }, { unique: true });
 
-module.exports = mongoose.model('SkipBlock', skipBlockSchema);
+export default mongoose.model('SkipBlock', skipBlockSchema);

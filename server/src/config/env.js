@@ -1,6 +1,9 @@
-const path = require('path');
-const dotenv = require('dotenv');
-const { z } = require('zod');
+import { fileURLToPath as __fileURLToPath } from 'url';
+const __filename = __fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+import path from 'path';
+import dotenv from 'dotenv';
+import { z } from 'zod';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -64,4 +67,4 @@ env.hasFirebase = Boolean(
     (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY),
 );
 
-module.exports = { env };
+export { env };

@@ -1,17 +1,17 @@
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const { ChatThread, Message } = require('../models/Chat.model');
-const Profile = require('../models/Profile.model');
-const Interest = require('../models/Interest.model');
-const Notification = require('../models/Notification.model');
-const SkipBlock = require('../models/SkipBlock.model');
-const User = require('../models/User.model');
-const {
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import { ChatThread, Message } from '../models/Chat.model.js';
+import Profile from '../models/Profile.model.js';
+import Interest from '../models/Interest.model.js';
+import Notification from '../models/Notification.model.js';
+import SkipBlock from '../models/SkipBlock.model.js';
+import User from '../models/User.model.js';
+import {
   loadPrivacyContext,
   getCandidateSerializationOptions,
   serializeCandidate,
-} = require('../services/match.service');
-const { sendNotificationToUser } = require('../services/fcm.service');
-const { isUserViewingConversation } = require('../sockets/chat.socket');
+} from '../services/match.service.js';
+import { sendNotificationToUser } from '../services/fcm.service.js';
+import { isUserViewingConversation } from '../sockets/chat.socket.js';
 
 function assertChatPlan() {
   // Free users are allowed to chat after a mutual match (enforced by assertChatAccess).
@@ -276,20 +276,18 @@ const sendMessage = asyncHandler(async (req, res) => {
   thread.unreadCount = 0;
   await thread.save();
 
-  const serializedMsg = serializeMessage(msg, thread._id);
-
-  // Emit real-time Socket.io event if attached
   const io = req.app.get('io');
-  if (io) {
-    io.to(`user:${String(req.user._id)}`).emit('chat:message', {
-      profileId,
-      message: serializedMsg,
-    });
-  }
+  let receiverViewingThisChat = false;
 
   // Deliver real-time message to real recipient user's thread & Socket.io room
   if (!profile.isDemoSeed && profile.userId && String(profile.userId) !== String(req.user._id)) {
     if (senderProfile) {
+      receiverViewingThisChat = isUserViewingConversation(
+        io,
+        profile.userId,
+        senderProfile._id,
+      );
+
       let recipientThread = await ChatThread.findOne({
         userId: profile.userId,
         profileId: senderProfile._id,
@@ -304,16 +302,23 @@ const sendMessage = asyncHandler(async (req, res) => {
         threadId: recipientThread._id,
         sender: 'them',
         text,
-        read: false,
+        read: receiverViewingThisChat,
       });
       recipientThread.lastMessage = text;
       recipientThread.lastMessageAt = recipientMsg.createdAt;
-      recipientThread.unreadCount = (recipientThread.unreadCount || 0) + 1;
+      recipientThread.unreadCount = receiverViewingThisChat
+        ? 0
+        : (recipientThread.unreadCount || 0) + 1;
       await recipientThread.save();
+
+      if (receiverViewingThisChat) {
+        msg.read = true;
+        await msg.save();
+      }
 
       const recipientUser = await User.findById(profile.userId).select('subscriptionTier notificationPrefs');
       const recipientCanChat = String(recipientUser?.subscriptionTier || 'free').toLowerCase() !== 'free';
-      if (recipientUser?.notificationPrefs?.messages !== false) {
+      if (!receiverViewingThisChat && recipientUser?.notificationPrefs?.messages !== false) {
         const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
         const recentMsgNotif = await Notification.exists({
           userId: profile.userId,
@@ -341,16 +346,11 @@ const sendMessage = asyncHandler(async (req, res) => {
             sender: 'them',
             text: recipientMsg.text,
             createdAt: recipientMsg.createdAt.toISOString(),
-            read: false,
+            read: receiverViewingThisChat,
           },
         });
       }
 
-      const receiverViewingThisChat = isUserViewingConversation(
-        io,
-        profile.userId,
-        senderProfile._id,
-      );
       if (!receiverViewingThisChat) {
         const senderName = senderProfile.fullName || 'New Match';
         const preview = String(text || '').trim().slice(0, 120);
@@ -368,6 +368,20 @@ const sendMessage = asyncHandler(async (req, res) => {
           },
         }).catch(() => {});
       }
+    }
+  }
+
+  const serializedMsg = serializeMessage(msg, thread._id);
+  if (io) {
+    io.to(`user:${String(req.user._id)}`).emit('chat:message', {
+      profileId,
+      message: serializedMsg,
+    });
+    if (receiverViewingThisChat) {
+      io.to(`user:${String(req.user._id)}`).emit('chat:seen', {
+        profileId,
+        seenAt: new Date().toISOString(),
+      });
     }
   }
 
@@ -577,4 +591,4 @@ const clearThread = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listThreads, markThreadRead, sendMessage, editMessage, deleteMessage, clearThread };
+export { listThreads, markThreadRead, sendMessage, editMessage, deleteMessage, clearThread };

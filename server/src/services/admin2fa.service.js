@@ -1,9 +1,9 @@
-const crypto = require('crypto');
-const speakeasy = require('speakeasy');
-const QRCode = require('qrcode');
-const { env } = require('../config/env');
-const { ApiError } = require('../middlewares/error.middleware');
-const User = require('../models/User.model');
+import crypto from 'crypto';
+import speakeasy from 'speakeasy';
+import QRCode from 'qrcode';
+import { env } from '../config/env.js';
+import { ApiError } from '../middlewares/error.middleware.js';
+import User from '../models/User.model.js';
 
 function getEncryptionKey() {
   const material = process.env.ADMIN_2FA_ENCRYPTION_KEY || env.JWT_ACCESS_SECRET;
@@ -202,7 +202,7 @@ async function disableAdmin2FA(adminId, rawCode) {
   return { twoFactorEnabled: false };
 }
 
-module.exports = {
+export {
   encryptSecret,
   decryptSecret,
   setupAdmin2FA,

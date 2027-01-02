@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const adminConfigSchema = new mongoose.Schema(
   {
@@ -87,4 +87,4 @@ const adminConfigSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model('AdminConfig', adminConfigSchema);
+export default mongoose.model('AdminConfig', adminConfigSchema);

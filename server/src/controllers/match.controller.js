@@ -1,28 +1,28 @@
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const AdminConfig = require('../models/AdminConfig.model');
-const LaunchLocation = require('../models/LaunchLocation.model');
-const Profile = require('../models/Profile.model');
-const Interest = require('../models/Interest.model');
-const Notification = require('../models/Notification.model');
-const Shortlist = require('../models/Shortlist.model');
-const SkipBlock = require('../models/SkipBlock.model');
-const User = require('../models/User.model');
-const { ensureLaunchLocationsSeeded } = require('../services/geoLaunch.service');
-const {
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import AdminConfig from '../models/AdminConfig.model.js';
+import LaunchLocation from '../models/LaunchLocation.model.js';
+import Profile from '../models/Profile.model.js';
+import Interest from '../models/Interest.model.js';
+import Notification from '../models/Notification.model.js';
+import Shortlist from '../models/Shortlist.model.js';
+import SkipBlock from '../models/SkipBlock.model.js';
+import User from '../models/User.model.js';
+import { ensureLaunchLocationsSeeded } from '../services/geoLaunch.service.js';
+import {
   loadPrivacyContext,
   getCandidateSerializationOptions,
   serializeCandidate,
-} = require('../services/match.service');
-const {
+} from '../services/match.service.js';
+import {
   consumeDailyLike,
   syncAndEvaluateSubscription,
   getAdminPlanLimitOverrides,
-} = require('../services/subscription.service');
-const {
+} from '../services/subscription.service.js';
+import {
   buildAdvancedProfileQuery,
   resolveCityCoordinates,
   SEARCH_PROJECTION,
-} = require('../services/searchFilter.service');
+} from '../services/searchFilter.service.js';
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
   await ensureLaunchLocationsSeeded();
@@ -318,7 +318,9 @@ const getShortlist = asyncHandler(async (req, res) => {
 });
 
 const getWhoLikedMe = asyncHandler(async (req, res) => {
-  const userProfile = await Profile.findOne({ userId: req.user._id });
+  const userProfile = await Profile.findOne({ userId: req.user._id })
+    .select('-photos -liveSelfiePhoto')
+    .lean();
   if (!userProfile) {
     return res.status(200).json({
       success: true,
@@ -338,22 +340,49 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
       userId: req.user._id,
       action: { $in: ['skip', 'block'] },
     }).select('profileId').lean(),
-    Interest.find({
-      $or: [{ userId: req.user._id }, { targetUserId: req.user._id }],
-    }).lean(),
+    Interest.find({ userId: req.user._id }).lean(),
     User.find({ 'privacy.profileVisible': false }).select('_id').lean(),
   ]);
 
+  const receivedInterests = myInterests.filter(
+    (row) => row.direction === 'received' && row.status !== 'declined',
+  );
+  const receivedProfileIds = receivedInterests.map((row) => row.profileId).filter(Boolean);
+  const receivedProfiles = receivedProfileIds.length
+    ? await Profile.find({
+        _id: { $in: receivedProfileIds },
+        isDemoSeed: { $ne: true },
+        onboardingCompleted: true,
+      })
+        .select('-liveSelfiePhoto')
+        .lean()
+    : [];
+  const receivedProfileById = new Map(
+    receivedProfiles.map((doc) => [String(doc._id), doc]),
+  );
+
   const incomingLikes = [
-    ...incomingShortlists.map((row) => ({ userId: row.userId, createdAt: row.createdAt })),
-    ...myInterests
-      .filter((row) => String(row.targetUserId) === String(req.user._id) && row.status !== 'declined')
-      .map((row) => ({ userId: row.userId, createdAt: row.createdAt })),
+    ...incomingShortlists.map((row) => ({ userId: row.userId, profileId: null, createdAt: row.createdAt })),
+    ...receivedInterests
+      .map((row) => {
+        const senderDoc = receivedProfileById.get(String(row.profileId));
+        if (!senderDoc?.userId) return null;
+        return {
+          userId: senderDoc.userId,
+          profileId: senderDoc._id,
+          createdAt: row.createdAt,
+        };
+      })
+      .filter(Boolean),
   ].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
-  const likerUserIds = incomingLikes
-    .map((row) => row.userId)
-    .filter((id) => String(id) !== String(req.user._id));
+  const likerUserIds = Array.from(
+    new Set(
+      incomingLikes
+        .map((row) => String(row.userId))
+        .filter((id) => id !== String(req.user._id)),
+    ),
+  );
 
   if (!likerUserIds.length) {
     return res.status(200).json({
@@ -368,35 +397,41 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
   const hiddenUserSet = new Set(hiddenUsers.map((u) => String(u._id)));
   const myShortlistSet = new Set(myShortlist.map((s) => String(s.profileId)));
 
-  const interestByUser = new Map();
+  const interestByProfileId = new Map();
   myInterests.forEach((intDoc) => {
-    const otherUserId =
-      String(intDoc.userId) === String(req.user._id)
-        ? String(intDoc.targetUserId)
-        : String(intDoc.userId);
-    const prev = interestByUser.get(otherUserId);
-    if (!prev || intDoc.status === 'accepted') {
-      interestByUser.set(otherUserId, intDoc);
+    const pid = String(intDoc.profileId);
+    const prev = interestByProfileId.get(pid);
+    if (!prev || intDoc.status === 'accepted' || (intDoc.direction === 'sent' && prev.status !== 'accepted')) {
+      interestByProfileId.set(pid, intDoc);
     }
   });
 
-  const likerProfiles = await Profile.find({
-    userId: { $in: likerUserIds },
-    isDemoSeed: { $ne: true },
-    onboardingCompleted: true,
-  });
-
-  const privacyCtx = await loadPrivacyContext(likerProfiles, req.user);
+  // Reuse already-fetched receivedProfiles; only query shortlist-only userIds
   const profileByUserId = new Map(
-    likerProfiles.map((doc) => [String(doc.userId), doc]),
+    receivedProfiles.map((doc) => [String(doc.userId), doc]),
   );
+  const missingUserIds = likerUserIds.filter((uid) => !profileByUserId.has(uid));
+  const extraProfiles = missingUserIds.length
+    ? await Profile.find({
+        userId: { $in: missingUserIds },
+        isDemoSeed: { $ne: true },
+        onboardingCompleted: true,
+      })
+        .select('-liveSelfiePhoto')
+        .lean()
+    : [];
+  for (const doc of extraProfiles) {
+    profileByUserId.set(String(doc.userId), doc);
+  }
+  const likerProfiles = Array.from(profileByUserId.values());
+  const privacyCtx = await loadPrivacyContext(likerProfiles, req.user);
 
   const enriched = [];
   const seenProfileIds = new Set();
 
   for (const likeRow of incomingLikes) {
     const uid = String(likeRow.userId);
-    if (hiddenUserSet.has(uid)) continue;
+    if (uid === String(req.user._id) || hiddenUserSet.has(uid)) continue;
     const doc = profileByUserId.get(uid);
     if (!doc) continue;
     const pid = String(doc._id);
@@ -409,11 +444,11 @@ const getWhoLikedMe = asyncHandler(async (req, res) => {
       getCandidateSerializationOptions(doc, privacyCtx),
     );
     const likedBack = myShortlistSet.has(pid);
-    const intDoc = interestByUser.get(uid);
+    const intDoc = interestByProfileId.get(pid);
     const interestStatus = intDoc
       ? intDoc.status === 'accepted'
         ? 'mutual'
-        : String(intDoc.userId) === String(req.user._id)
+        : intDoc.direction === 'sent'
           ? 'sent'
           : 'received'
       : 'none';
@@ -470,7 +505,7 @@ const toggleShortlist = asyncHandler(async (req, res) => {
   const targetProfile = await Profile.findById(profileId).select('userId').lean();
   const io = req.app.get('io');
   if (io && targetProfile?.userId && String(targetProfile.userId) !== String(req.user._id)) {
-    io.to(String(targetProfile.userId)).emit('shortlist:received', {
+    io.to(`user:${String(targetProfile.userId)}`).emit('shortlist:received', {
       fromUserId: String(req.user._id),
       profileId: String(profileId),
     });
@@ -958,7 +993,7 @@ const getNearbyUsers = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   getDiscoverFeed,
   searchProfiles,
   getNearbyUsers,

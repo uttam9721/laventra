@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const profileViewSchema = new mongoose.Schema(
   {
@@ -10,4 +10,4 @@ const profileViewSchema = new mongoose.Schema(
 
 profileViewSchema.index({ viewerUserId: 1, targetProfileId: 1 }, { unique: true });
 
-module.exports = mongoose.model('ProfileView', profileViewSchema);
+export default mongoose.model('ProfileView', profileViewSchema);

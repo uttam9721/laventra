@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const activationHistorySchema = new mongoose.Schema(
   {
@@ -55,4 +55,4 @@ const launchLocationSchema = new mongoose.Schema(
 launchLocationSchema.index({ stateCode: 1, isActive: 1 });
 launchLocationSchema.index({ location: '2dsphere' });
 
-module.exports = mongoose.model('LaunchLocation', launchLocationSchema);
+export default mongoose.model('LaunchLocation', launchLocationSchema);

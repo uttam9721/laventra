@@ -1,11 +1,11 @@
-const { asyncHandler } = require('../middlewares/error.middleware');
-const BoostSession = require('../models/BoostSession.model');
-const Profile = require('../models/Profile.model');
-const {
+import { asyncHandler } from '../middlewares/error.middleware.js';
+import BoostSession from '../models/BoostSession.model.js';
+import Profile from '../models/Profile.model.js';
+import {
   consumeProfileBoost,
   syncAndEvaluateSubscription,
   getAdminPlanLimitOverrides,
-} = require('../services/subscription.service');
+} from '../services/subscription.service.js';
 
 const activateBoost = asyncHandler(async (req, res) => {
   const result = await consumeProfileBoost(req.user._id);
@@ -102,7 +102,7 @@ const getBoostHistory = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   activateBoost,
   getBoostStatus,
   getBoostUsage,

@@ -1,5 +1,5 @@
-const Interest = require('../models/Interest.model');
-const User = require('../models/User.model');
+import Interest from '../models/Interest.model.js';
+import User from '../models/User.model.js';
 
 function heightToInches(height) {
   const m = String(height || '').match(/(\d+)'(\d+)/);
@@ -246,7 +246,7 @@ function serializeCandidate(doc, userProfile, options = {}) {
   };
 }
 
-module.exports = {
+export {
   heightToInches,
   calculateAgeFromDob,
   calculateMatchPercentage,

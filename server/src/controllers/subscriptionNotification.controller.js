@@ -1,18 +1,18 @@
-const { env } = require('../config/env');
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const AdminConfig = require('../models/AdminConfig.model');
-const Notification = require('../models/Notification.model');
-const Payment = require('../models/Payment.model');
-const Profile = require('../models/Profile.model');
-const User = require('../models/User.model');
-const cashfreeService = require('../services/cashfree.service');
-const {
+import { env } from '../config/env.js';
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import AdminConfig from '../models/AdminConfig.model.js';
+import Notification from '../models/Notification.model.js';
+import Payment from '../models/Payment.model.js';
+import Profile from '../models/Profile.model.js';
+import User from '../models/User.model.js';
+import * as cashfreeService from '../services/cashfree.service.js';
+import {
   PLAN_DEFINITIONS,
   activateSubscriptionForUser,
   consumeProfileBoost,
   normalizeTier,
   syncAndEvaluateSubscription,
-} = require('../services/subscription.service');
+} from '../services/subscription.service.js';
 
 const MEMBERSHIP_PLANS = PLAN_DEFINITIONS;
 
@@ -599,7 +599,7 @@ const updateNotificationPreferences = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   MEMBERSHIP_PLANS,
   getPlans,
   getMySubscription,

@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
-const Testimonial = require('../models/Testimonial.model');
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
+import mongoose from 'mongoose';
+import Testimonial from '../models/Testimonial.model.js';
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
 
 const getPublicTestimonials = asyncHandler(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 24, 1), 50);
@@ -261,7 +261,7 @@ const adminDeleteTestimonial = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   getPublicTestimonials,
   getMyTestimonial,
   submitTestimonial,

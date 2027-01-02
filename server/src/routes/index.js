@@ -1,16 +1,16 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const authRoutes = require('./auth.routes');
-const chatRoutes = require('./chat.routes');
-const interestRoutes = require('./interest.routes');
-const matchRoutes = require('./match.routes');
-const profileRoutes = require('./profile.routes');
-const subscriptionNotificationRoutes = require('./subscriptionNotification.routes');
-const adminRoutes = require('./admin.routes');
-const boostRoutes = require('./boost.routes');
-const locationRoutes = require('./location.routes');
-const testimonialRoutes = require('./testimonial.routes');
-const adminController = require('../controllers/admin.controller');
+import express from 'express';
+import mongoose from 'mongoose';
+import authRoutes from './auth.routes.js';
+import chatRoutes from './chat.routes.js';
+import interestRoutes from './interest.routes.js';
+import matchRoutes from './match.routes.js';
+import profileRoutes from './profile.routes.js';
+import subscriptionNotificationRoutes from './subscriptionNotification.routes.js';
+import adminRoutes from './admin.routes.js';
+import boostRoutes from './boost.routes.js';
+import locationRoutes from './location.routes.js';
+import testimonialRoutes from './testimonial.routes.js';
+import * as adminController from '../controllers/admin.controller.js';
 
 const router = express.Router();
 
@@ -39,4 +39,4 @@ router.use('/', locationRoutes);
 router.use('/', testimonialRoutes);
 router.use('/', subscriptionNotificationRoutes);
 
-module.exports = router;
+export default router;

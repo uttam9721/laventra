@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const testimonialSchema = new mongoose.Schema(
   {
@@ -60,4 +60,4 @@ const testimonialSchema = new mongoose.Schema(
 
 testimonialSchema.index({ status: 1, createdAt: -1 });
 
-module.exports = mongoose.model('Testimonial', testimonialSchema);
+export default mongoose.model('Testimonial', testimonialSchema);

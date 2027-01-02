@@ -1,6 +1,6 @@
 // Rate limiting temporarily commented out per user request
-// const rateLimit = require('express-rate-limit');
-// const { env } = require('../config/env');
+// import rateLimit from 'express-rate-limit';
+// import { env } from '../config/env.js';
 //
 // const isTestEnv = env.NODE_ENV === 'test';
 //
@@ -97,7 +97,7 @@ const paymentLimiter = noopLimiter;
 //   message: 'Too many billing requests. Please try again shortly.',
 // });
 
-module.exports = {
+export {
   apiLimiter,
   authLimiter,
   otpLimiter,

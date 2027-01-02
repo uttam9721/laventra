@@ -1,6 +1,6 @@
-const express = require('express');
-const locationController = require('../controllers/location.controller');
-const { writeActionLimiter } = require('../middlewares/rateLimit.middleware');
+import express from 'express';
+import * as locationController from '../controllers/location.controller.js';
+import { writeActionLimiter } from '../middlewares/rateLimit.middleware.js';
 
 const router = express.Router();
 
@@ -10,4 +10,4 @@ router.get('/locations/cities/:stateCode', locationController.getCitiesByState);
 router.post('/locations/validate', locationController.validateLocation);
 router.post('/waitlist', writeActionLimiter, locationController.joinWaitlist);
 
-module.exports = router;
+export default router;

@@ -1,12 +1,12 @@
-const express = require('express');
-const interestController = require('../controllers/interest.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { writeActionLimiter } = require('../middlewares/rateLimit.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const {
+import express from 'express';
+import * as interestController from '../controllers/interest.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { writeActionLimiter } from '../middlewares/rateLimit.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import {
   respondInterestSchema,
   sendInterestSchema,
-} = require('../validators/interaction.validator');
+} from '../validators/interaction.validator.js';
 
 const router = express.Router();
 
@@ -17,4 +17,4 @@ router.post('/', writeActionLimiter, validate(sendInterestSchema), interestContr
 router.post('/super-like', writeActionLimiter, validate(sendInterestSchema), interestController.sendSuperLike);
 router.patch('/:id', writeActionLimiter, validate(respondInterestSchema), interestController.respondInterest);
 
-module.exports = router;
+export default router;

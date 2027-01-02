@@ -1,5 +1,6 @@
-const { ZodError } = require('zod');
-const { logger } = require('../config/logger');
+import multer from 'multer';
+import { ZodError } from 'zod';
+import { logger } from '../config/logger.js';
 
 class ApiError extends Error {
   constructor(statusCode, code, message, field, details) {
@@ -54,7 +55,7 @@ function errorHandler(err, req, res, _next) {
     statusCode = 401;
     code = 'INVALID_TOKEN';
     message = 'Session expired or invalid token';
-  } else if (err instanceof require('multer').MulterError) {
+  } else if (err instanceof multer.MulterError) {
     statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
     code = 'INVALID_UPLOAD';
     message = err.code === 'LIMIT_FILE_SIZE'
@@ -80,4 +81,4 @@ function errorHandler(err, req, res, _next) {
   });
 }
 
-module.exports = { ApiError, asyncHandler, notFoundHandler, errorHandler };
+export { ApiError, asyncHandler, notFoundHandler, errorHandler };

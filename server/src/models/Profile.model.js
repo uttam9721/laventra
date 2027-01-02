@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const {
+import mongoose from 'mongoose';
+import {
   DIET_OPTIONS,
   FAMILY_STATUSES,
   FAMILY_TYPES,
@@ -11,7 +11,7 @@ const {
   RELATIONSHIP_GOALS,
   RELIGIONS,
   VERIFICATION_STATUSES,
-} = require('../constants/enums');
+} from '../constants/enums.js';
 
 const profileSchema = new mongoose.Schema(
   {
@@ -149,4 +149,4 @@ profileSchema.index({ boostedUntil: -1, subscriptionTier: 1 });
 profileSchema.index({ createdAt: -1 });
 profileSchema.index({ location: '2dsphere' });
 
-module.exports = mongoose.model('Profile', profileSchema);
+export default mongoose.model('Profile', profileSchema);

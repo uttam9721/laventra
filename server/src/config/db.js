@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
-const { env } = require('./env');
-const { logger } = require('./logger');
+import mongoose from 'mongoose';
+import { env } from './env.js';
+import { logger } from './logger.js';
 
 async function connectDB(uri = env.MONGODB_URI) {
   mongoose.set('strictQuery', true);
@@ -8,7 +8,7 @@ async function connectDB(uri = env.MONGODB_URI) {
     autoIndex: true,
     serverSelectionTimeoutMS: 30000,
     connectTimeoutMS: 30000,
-    socketTimeoutMS: 45000,
+    socketTimeoutMS: 120000,
   };
 
   let lastError;
@@ -33,4 +33,4 @@ async function disconnectDB() {
   logger.info('MongoDB disconnected cleanly');
 }
 
-module.exports = { connectDB, disconnectDB };
+export { connectDB, disconnectDB };

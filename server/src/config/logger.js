@@ -10,4 +10,4 @@ const logger = {
   error: (msg, meta) => console.error(format('ERROR', msg, meta)),
 };
 
-module.exports = { logger };
+export { logger };

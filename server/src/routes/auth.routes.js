@@ -1,9 +1,9 @@
-const express = require('express');
-const authController = require('../controllers/auth.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { authLimiter, otpLimiter } = require('../middlewares/rateLimit.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const {
+import express from 'express';
+import * as authController from '../controllers/auth.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { authLimiter, otpLimiter } from '../middlewares/rateLimit.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import {
   forgotPasswordSchema,
   loginEmailSchema,
   refreshTokenSchema,
@@ -11,7 +11,7 @@ const {
   resetPasswordSchema,
   sendEmailOtpSchema,
   verifyEmailOtpSchema,
-} = require('../validators/auth.validator');
+} from '../validators/auth.validator.js';
 
 const router = express.Router();
 
@@ -27,4 +27,4 @@ router.post('/refresh', authLimiter, validate(refreshTokenSchema), authControlle
 router.post('/logout', requireAuth, authController.logout);
 router.get('/me', requireAuth, authController.getMe);
 
-module.exports = router;
+export default router;

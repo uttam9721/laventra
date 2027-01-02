@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const chatThreadSchema = new mongoose.Schema(
   {
@@ -27,7 +27,10 @@ const messageSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = {
-  ChatThread: mongoose.model('ChatThread', chatThreadSchema),
-  Message: mongoose.model('Message', messageSchema),
+const ChatThread = mongoose.model('ChatThread', chatThreadSchema);
+const Message = mongoose.model('Message', messageSchema);
+
+export {
+  ChatThread,
+  Message,
 };

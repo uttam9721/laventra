@@ -1,7 +1,8 @@
+import axios from 'axios';
+
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? 'http://localhost:5000/api/v1' : '/api/v1');
-const REQUEST_TIMEOUT_MS = 45000;
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+const REQUEST_TIMEOUT_MS = 90000;
 
 export const ADMIN_TOKEN_KEY = 'thelaventra_admin_token';
 
@@ -17,61 +18,72 @@ export class AdminApiError extends Error {
   }
 }
 
-const buildQuery = (params = {}) => {
-  const sp = new URLSearchParams();
+const adminAxios = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: REQUEST_TIMEOUT_MS,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+adminAxios.interceptors.request.use((config) => {
+  const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+adminAxios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401) {
+      window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
+    return Promise.reject(error);
+  },
+);
+
+function cleanParams(params = {}) {
+  const out = {};
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
-      sp.set(key, String(value));
+      out[key] = value;
     }
   });
-  const query = sp.toString();
-  return query ? `?${query}` : '';
-};
+  return out;
+}
 
 async function request(method, path, { params, body, headers = {}, signal } = {}) {
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const onExternalAbort = () => controller.abort();
-  if (signal) {
-    if (signal.aborted) controller.abort();
-    else signal.addEventListener('abort', onExternalAbort, { once: true });
-  }
-  const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
-
   try {
-    const res = await fetch(`${API_BASE_URL}${path}${buildQuery(params)}`, {
+    const res = await adminAxios.request({
       method,
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...headers,
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      url: path,
+      params: cleanParams(params),
+      data: body,
+      headers,
+      signal,
     });
-
-    const payload = await res.json().catch(() => null);
-
-    if (!res.ok) {
-      if (res.status === 401) {
-        window.localStorage.removeItem(ADMIN_TOKEN_KEY);
-      }
-      const message =
-        payload?.error?.message ||
-        payload?.message ||
-        `Request failed (${res.status})`;
-      throw new AdminApiError(message, res.status, payload?.error?.code);
-    }
-
+    const payload = res.data;
     return payload?.data ?? payload;
   } catch (err) {
-    if (err.name === 'AbortError') {
+    if (axios.isCancel(err) || err?.code === 'ERR_CANCELED') {
+      const cancelErr = new AdminApiError('Request canceled', 499, 'CANCELED');
+      cancelErr.name = 'AbortError';
+      throw cancelErr;
+    }
+    if (err?.code === 'ECONNABORTED') {
       throw new AdminApiError('Request timed out. Please try again.', 408, 'TIMEOUT');
     }
-    throw err;
-  } finally {
-    window.clearTimeout(timeoutId);
-    if (signal) signal.removeEventListener('abort', onExternalAbort);
+    const status = err?.response?.status || 500;
+    const payload = err?.response?.data;
+    const message =
+      payload?.error?.message ||
+      payload?.message ||
+      err?.message ||
+      `Request failed (${status})`;
+    throw new AdminApiError(message, status, payload?.error?.code);
   }
 }
 

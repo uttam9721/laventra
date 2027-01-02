@@ -1,12 +1,12 @@
-const http = require('http');
-const { Server } = require('socket.io');
-const { createApp } = require('./app');
-const { connectDB, disconnectDB } = require('./config/db');
-const { env } = require('./config/env');
-const { logger } = require('./config/logger');
-const Payment = require('./models/Payment.model');
-const { registerChatSocket } = require('./sockets/chat.socket');
-const { startSubscriptionExpiryScheduler } = require('./jobs/subscriptionExpiry.job');
+import http from 'http';
+import { Server } from 'socket.io';
+import { createApp } from './app.js';
+import { connectDB, disconnectDB } from './config/db.js';
+import { env } from './config/env.js';
+import { logger } from './config/logger.js';
+import Payment from './models/Payment.model.js';
+import { registerChatSocket } from './sockets/chat.socket.js';
+import { startSubscriptionExpiryScheduler } from './jobs/subscriptionExpiry.job.js';
 
 async function bootstrap() {
   await connectDB();

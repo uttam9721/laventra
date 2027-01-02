@@ -1,12 +1,12 @@
-const express = require('express');
+import express from 'express';
 // Rate limiting temporarily commented out per user request
-// const rateLimit = require('express-rate-limit');
-const adminController = require('../controllers/admin.controller');
-const locationController = require('../controllers/location.controller');
-const testimonialController = require('../controllers/testimonial.controller');
-const { requireAdmin } = require('../middlewares/adminAuth.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const { adminUpdateTestimonialSchema } = require('../validators/testimonial.validator');
+// import rateLimit from 'express-rate-limit';
+import * as adminController from '../controllers/admin.controller.js';
+import * as locationController from '../controllers/location.controller.js';
+import * as testimonialController from '../controllers/testimonial.controller.js';
+import { requireAdmin } from '../middlewares/adminAuth.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { adminUpdateTestimonialSchema } from '../validators/testimonial.validator.js';
 
 const router = express.Router();
 
@@ -76,4 +76,4 @@ router.patch(
 );
 router.delete('/testimonials/:id', testimonialController.adminDeleteTestimonial);
 
-module.exports = router;
+export default router;

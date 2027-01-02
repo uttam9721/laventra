@@ -1,8 +1,8 @@
-const express = require('express');
-const chatController = require('../controllers/chat.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const { sendMessageSchema } = require('../validators/interaction.validator');
+import express from 'express';
+import * as chatController from '../controllers/chat.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { sendMessageSchema } from '../validators/interaction.validator.js';
 
 const router = express.Router();
 
@@ -15,4 +15,4 @@ router.patch('/:profileId/messages/:messageId', validate(sendMessageSchema), cha
 router.delete('/:profileId', chatController.clearThread);
 router.delete('/:profileId/messages/:messageId', chatController.deleteMessage);
 
-module.exports = router;
+export default router;

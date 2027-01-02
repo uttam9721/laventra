@@ -1139,6 +1139,36 @@ export function ChatPage({
     };
   }, []);
 
+  const onSelectChatRef = useRef(onSelectChat);
+  useEffect(() => {
+    onSelectChatRef.current = onSelectChat;
+  }, [onSelectChat]);
+  const lastMarkedReadKeyRef = useRef('');
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return undefined;
+    socket.emit('chat:active', { profileId: activeProfile?.id || null });
+    return () => {
+      socket.emit('chat:active', { profileId: null });
+    };
+  }, [activeProfile?.id]);
+
+  const latestUnreadIncoming = [...msgs]
+    .reverse()
+    .find((m) => m.sender === 'them' && !m.read);
+  const unreadReadKey =
+    activeProfile?.id && (Number(activeThread?.unreadCount || 0) > 0 || latestUnreadIncoming)
+      ? `${activeProfile.id}:${latestUnreadIncoming?.id || msgs.length}:${activeThread?.unreadCount || 0}`
+      : '';
+
+  useEffect(() => {
+    if (!unreadReadKey || !activeProfile?.id) return;
+    if (lastMarkedReadKeyRef.current === unreadReadKey) return;
+    lastMarkedReadKeyRef.current = unreadReadKey;
+    onSelectChatRef.current?.(activeProfile.id);
+  }, [unreadReadKey, activeProfile?.id]);
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;

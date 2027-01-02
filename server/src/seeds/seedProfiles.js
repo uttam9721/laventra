@@ -1,6 +1,9 @@
-const { connectDB, disconnectDB } = require('../config/db');
-const { logger } = require('../config/logger');
-const Profile = require('../models/Profile.model');
+import __path from 'path';
+import { fileURLToPath as __fileURLToPath } from 'url';
+const __filename = __fileURLToPath(import.meta.url);
+import { connectDB, disconnectDB } from '../config/db.js';
+import { logger } from '../config/logger.js';
+import Profile from '../models/Profile.model.js';
 
 const SEED_PROFILES = [
   {
@@ -1412,7 +1415,7 @@ async function seedDemoProfiles() {
   logger.info(`Seeded/verified ${SEED_PROFILES.length} matrimonial demo profiles in MongoDB`);
 }
 
-if (require.main === module) {
+if ((process.argv[1] && __path.resolve(process.argv[1]) === __filename)) {
   connectDB()
     .then(() => seedDemoProfiles())
     .then(() => disconnectDB())
@@ -1423,4 +1426,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { seedDemoProfiles, SEED_PROFILES };
+export { seedDemoProfiles, SEED_PROFILES };

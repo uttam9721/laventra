@@ -1,15 +1,15 @@
-const compression = require('compression');
-const cors = require('cors');
-const express = require('express');
-const helmet = require('helmet');
-const morgan = require('morgan');
-const swaggerUi = require('swagger-ui-express');
-const { env } = require('./config/env');
-const swaggerSpec = require('./config/swagger');
-const { cashfreeWebhook } = require('./controllers/subscriptionNotification.controller');
-const { errorHandler, notFoundHandler } = require('./middlewares/error.middleware');
-const { UPLOAD_DIR } = require('./middlewares/upload.middleware');
-const apiRoutes = require('./routes');
+import compression from 'compression';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import swaggerUi from 'swagger-ui-express';
+import { env } from './config/env.js';
+import swaggerSpec from './config/swagger.js';
+import { cashfreeWebhook } from './controllers/subscriptionNotification.controller.js';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
+import { UPLOAD_DIR } from './middlewares/upload.middleware.js';
+import apiRoutes from './routes/index.js';
 
 function createApp() {
   const app = express();
@@ -49,4 +49,4 @@ function createApp() {
   return app;
 }
 
-module.exports = { createApp };
+export { createApp };

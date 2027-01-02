@@ -1,14 +1,14 @@
-const express = require('express');
-const subNotifController = require('../controllers/subscriptionNotification.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { paymentLimiter } = require('../middlewares/rateLimit.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const {
+import express from 'express';
+import * as subNotifController from '../controllers/subscriptionNotification.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { paymentLimiter } from '../middlewares/rateLimit.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import {
   confirmPaymentSchema,
   createPaymentIntentSchema,
   selectPlanSchema,
   validateCouponSchema,
-} = require('../validators/interaction.validator');
+} from '../validators/interaction.validator.js';
 
 const router = express.Router();
 
@@ -55,4 +55,4 @@ router.delete('/notifications/fcm-token', requireAuth, subNotifController.remove
 router.get('/notifications/preferences', requireAuth, subNotifController.getNotificationPreferences);
 router.patch('/notifications/preferences', requireAuth, subNotifController.updateNotificationPreferences);
 
-module.exports = router;
+export default router;

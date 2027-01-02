@@ -1,6 +1,6 @@
-const jwt = require('jsonwebtoken');
-const { env } = require('../config/env');
-const { ApiError, asyncHandler } = require('./error.middleware');
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
+import { ApiError, asyncHandler } from './error.middleware.js';
 
 const requireAdmin = asyncHandler(async (req, _res, next) => {
   const header = req.headers.authorization || '';
@@ -28,4 +28,4 @@ const requireAdmin = asyncHandler(async (req, _res, next) => {
   next();
 });
 
-module.exports = { requireAdmin };
+export { requireAdmin };

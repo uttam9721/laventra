@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const { NOTIFICATION_TYPES } = require('../constants/enums');
+import mongoose from 'mongoose';
+import { NOTIFICATION_TYPES } from '../constants/enums.js';
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -32,4 +32,4 @@ notificationSchema.index(
   },
 );
 
-module.exports = mongoose.model('Notification', notificationSchema);
+export default mongoose.model('Notification', notificationSchema);

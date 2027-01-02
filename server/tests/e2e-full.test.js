@@ -1,15 +1,9 @@
-const { describe, it, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const http = require('node:http');
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { member, startLocalApp } from './support/local-app.js';
 
-process.env.NODE_ENV = 'test';
-process.env.MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/saath_matrimonial_test';
-
-const { connectDB, disconnectDB } = require('../src/config/db');
-const { createApp } = require('../src/app');
-const { seedDemoProfiles } = require('../src/seeds/seedProfiles');
-
-let server;
+let app;
+let partner;
 let baseUrl;
 let accessToken;
 let targetProfileId;
@@ -29,18 +23,13 @@ async function api(path, { method = 'GET', body, token } = {}) {
 
 describe('Laventra Full Website & API E2E Automation', () => {
   before(async () => {
-    await connectDB();
-    await seedDemoProfiles();
-    const app = createApp();
-    server = http.createServer(app);
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = server.address();
-    baseUrl = `http://127.0.0.1:${port}/api/v1`;
+    app = await startLocalApp();
+    baseUrl = app.baseUrl;
+    partner = await member(app, 'QA Partner', 'Female');
   });
 
   after(async () => {
-    if (server) await new Promise((resolve) => server.close(resolve));
-    await disconnectDB();
+    await app?.close();
   });
 
   it('1. Health check & Swagger docs are reachable', async () => {
@@ -48,6 +37,7 @@ describe('Laventra Full Website & API E2E Automation', () => {
     assert.equal(res.status, 200);
     assert.equal(res.json.data.status, 'ok');
     assert.equal(res.json.data.dbState, 'connected');
+    assert.match(await (await fetch(baseUrl + '/docs/')).text(), /swagger-ui/i);
   });
 
   it('2. Email Register (new user) + Duplicate Email (409) + Email Login', async () => {
@@ -83,7 +73,8 @@ describe('Laventra Full Website & API E2E Automation', () => {
         fullName: 'E2E Tester',
         gender: 'Male',
         dob: '14-05-1999',
-        city: 'Delhi NCR',
+        city: 'Delhi',
+        state: 'Delhi',
         religion: 'Hindu',
         profession: 'Software Engineer',
         onboardingCompleted: true,
@@ -95,6 +86,7 @@ describe('Laventra Full Website & API E2E Automation', () => {
     assert.equal(discover.status, 200);
     assert.ok(Array.isArray(discover.json.data) && discover.json.data.length > 0);
     targetProfileId = discover.json.data[0].id;
+    assert.equal(targetProfileId, partner.id);
     assert.equal(typeof discover.json.data[0].liked, 'boolean');
   });
 
@@ -124,6 +116,10 @@ describe('Laventra Full Website & API E2E Automation', () => {
     });
     assert.equal(intRes.status, 201);
 
+    const me = await api('/profiles/me', { token: accessToken });
+    const answer = await api('/interests', { method: 'POST', token: partner.token,
+      body: { targetProfileId: me.json.data._id || me.json.data.id } });
+    assert.equal(answer.json.data?.status, 'accepted');
     const mutualRes = await api('/matches/mutual', { token: accessToken });
     assert.equal(mutualRes.status, 200);
 

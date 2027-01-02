@@ -1,7 +1,7 @@
-const { Resend } = require('resend');
-const { env } = require('../config/env');
-const { logger } = require('../config/logger');
-const { ApiError } = require('../middlewares/error.middleware');
+import { Resend } from 'resend';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
+import { ApiError } from '../middlewares/error.middleware.js';
 
 let resendClient = null;
 
@@ -172,8 +172,8 @@ async function sendOtpEmail(email, otp, purpose = 'verify') {
   }
 }
 
-module.exports = {
+export {
   otpTemplate,
-  sendEmail: sendOtpEmail,
+  sendOtpEmail as sendEmail,
   sendOtpEmail,
 };

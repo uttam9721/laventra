@@ -1,23 +1,23 @@
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
-const { env } = require('../config/env');
-const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
-const User = require('../models/User.model');
-const Profile = require('../models/Profile.model');
-const Interest = require('../models/Interest.model');
-const Notification = require('../models/Notification.model');
-const Payment = require('../models/Payment.model');
-const SkipBlock = require('../models/SkipBlock.model');
-const AdminConfig = require('../models/AdminConfig.model');
-const DeletedAccountArchive = require('../models/DeletedAccountArchive.model');
-const { MEMBERSHIP_PLANS } = require('./subscriptionNotification.controller');
-const {
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
+import { env } from '../config/env.js';
+import { asyncHandler, ApiError } from '../middlewares/error.middleware.js';
+import User from '../models/User.model.js';
+import Profile from '../models/Profile.model.js';
+import Interest from '../models/Interest.model.js';
+import Notification from '../models/Notification.model.js';
+import Payment from '../models/Payment.model.js';
+import SkipBlock from '../models/SkipBlock.model.js';
+import AdminConfig from '../models/AdminConfig.model.js';
+import DeletedAccountArchive from '../models/DeletedAccountArchive.model.js';
+import { MEMBERSHIP_PLANS } from './subscriptionNotification.controller.js';
+import {
   setupAdmin2FA,
   verifyAndEnableAdmin2FA,
   verifyAdminLoginOtp,
   disableAdmin2FA,
-} = require('../services/admin2fa.service');
+} from '../services/admin2fa.service.js';
 
 const escapeRegex = (val) => String(val || '').slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -351,7 +351,11 @@ const getDashboard = asyncHandler(async (_req, res) => {
     ]),
     Profile.countDocuments({ isDemoSeed: { $ne: true }, verificationStatus: 'pending' }),
     SkipBlock.countDocuments({ action: 'report', status: { $ne: 'Resolved' } }),
-    Profile.find({ isDemoSeed: { $ne: true } }).sort({ createdAt: -1 }).limit(6).lean(),
+    Profile.find({ isDemoSeed: { $ne: true } })
+      .select('userId fullName age gender city religion community motherTongue education profession familyType phone email createdAt onboardingCompleted verificationStatus')
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .lean(),
     Profile.aggregate([
       { $match: { isDemoSeed: { $ne: true }, createdAt: { $gte: sevenDaysAgo } } },
       {
@@ -364,7 +368,9 @@ const getDashboard = asyncHandler(async (_req, res) => {
   ]);
 
   const userIds = recentProfiles.map((p) => p.userId).filter(Boolean);
-  const users = await User.find({ _id: { $in: userIds } }).lean();
+  const users = await User.find({ _id: { $in: userIds } })
+    .select('name phone email subscriptionTier isSuspended')
+    .lean();
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   const signupMap = new Map(signupsAgg.map((r) => [r._id, r.count]));
@@ -612,7 +618,11 @@ const getVerifications = asyncHandler(async (req, res) => {
   todayStart.setHours(0, 0, 0, 0);
 
   const [pendingProfiles, approvedToday, rejectedToday] = await Promise.all([
-    Profile.find(query).sort({ updatedAt: -1 }).limit(30).lean(),
+    Profile.find(query)
+      .select({ fullName: 1, city: 1, dob: 1, liveSelfiePhoto: 1, photos: { $slice: 1 } })
+      .sort({ updatedAt: -1 })
+      .limit(20)
+      .lean(),
     Profile.countDocuments({ isDemoSeed: { $ne: true }, verificationStatus: 'verified', updatedAt: { $gte: todayStart } }),
     Profile.countDocuments({ isDemoSeed: { $ne: true }, verificationStatus: 'rejected', updatedAt: { $gte: todayStart } }),
   ]);
@@ -1080,24 +1090,43 @@ const inviteAdminRole = asyncHandler(async (req, res) => {
 });
 
 const updateSettingsConfig = asyncHandler(async (req, res) => {
-  const cfg = await getOrCreateConfig();
   const {
     requireIdForChat,
     hidePhonesUntilMutual,
     auditAdminActions,
     locationRestrictionEnabled,
   } = req.body || {};
-  if (typeof requireIdForChat === 'boolean') cfg.settings.requireIdForChat = requireIdForChat;
-  if (typeof hidePhonesUntilMutual === 'boolean') cfg.settings.hidePhonesUntilMutual = hidePhonesUntilMutual;
-  if (typeof auditAdminActions === 'boolean') cfg.settings.auditAdminActions = auditAdminActions;
-  if (typeof locationRestrictionEnabled === 'boolean') {
-    cfg.settings.locationRestrictionEnabled = locationRestrictionEnabled;
+
+  const setFields = {};
+  if (typeof requireIdForChat === 'boolean') {
+    setFields['settings.requireIdForChat'] = requireIdForChat;
   }
-  await cfg.save();
+  if (typeof hidePhonesUntilMutual === 'boolean') {
+    setFields['settings.hidePhonesUntilMutual'] = hidePhonesUntilMutual;
+  }
+  if (typeof auditAdminActions === 'boolean') {
+    setFields['settings.auditAdminActions'] = auditAdminActions;
+  }
+  if (typeof locationRestrictionEnabled === 'boolean') {
+    setFields['settings.locationRestrictionEnabled'] = locationRestrictionEnabled;
+  }
+
+  const updated = Object.keys(setFields).length
+    ? await AdminConfig.findOneAndUpdate(
+        { key: 'default' },
+        { $set: setFields },
+        { new: true, upsert: true, setDefaultsOnInsert: true },
+      ).lean()
+    : await AdminConfig.findOne({ key: 'default' }).lean();
 
   res.status(200).json({
     success: true,
-    data: cfg.settings,
+    data: updated?.settings || {
+      requireIdForChat: true,
+      hidePhonesUntilMutual: true,
+      auditAdminActions: true,
+      locationRestrictionEnabled: true,
+    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -1181,7 +1210,7 @@ const getDeletedUserById = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   adminLogin,
   adminVerify2FA,
   getAdmin2FAStatus,

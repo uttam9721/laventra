@@ -1,11 +1,11 @@
-const express = require('express');
-// const rateLimit = require('express-rate-limit');
-const testimonialController = require('../controllers/testimonial.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { validate } = require('../middlewares/validate.middleware');
-const { createTestimonialSchema } = require('../validators/testimonial.validator');
-const { verifyAccessToken } = require('../services/token.service');
-const User = require('../models/User.model');
+import express from 'express';
+// import rateLimit from 'express-rate-limit';
+import * as testimonialController from '../controllers/testimonial.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { createTestimonialSchema } from '../validators/testimonial.validator.js';
+import { verifyAccessToken } from '../services/token.service.js';
+import User from '../models/User.model.js';
 
 const router = express.Router();
 
@@ -64,4 +64,4 @@ router.delete(
   testimonialController.deleteMyTestimonial,
 );
 
-module.exports = router;
+export default router;

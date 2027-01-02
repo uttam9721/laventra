@@ -1,7 +1,7 @@
-const express = require('express');
-const boostController = require('../controllers/boost.controller');
-const { requireAuth } = require('../middlewares/auth.middleware');
-const { writeActionLimiter } = require('../middlewares/rateLimit.middleware');
+import express from 'express';
+import * as boostController from '../controllers/boost.controller.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { writeActionLimiter } from '../middlewares/rateLimit.middleware.js';
 
 const router = express.Router();
 
@@ -12,4 +12,4 @@ router.get('/status', boostController.getBoostStatus);
 router.get('/usage', boostController.getBoostUsage);
 router.get('/history', boostController.getBoostHistory);
 
-module.exports = router;
+export default router;

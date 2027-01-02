@@ -1,6 +1,6 @@
-const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
-const { env } = require('../config/env');
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 
 function signAccessToken(user) {
   return jwt.sign(
@@ -37,7 +37,7 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-module.exports = {
+export {
   signAccessToken,
   signRefreshToken,
   verifyAccessToken,

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const deletedAccountArchiveSchema = new mongoose.Schema(
   {
@@ -26,4 +26,4 @@ const deletedAccountArchiveSchema = new mongoose.Schema(
 
 deletedAccountArchiveSchema.index({ deletedAt: -1 });
 
-module.exports = mongoose.model('DeletedAccountArchive', deletedAccountArchiveSchema);
+export default mongoose.model('DeletedAccountArchive', deletedAccountArchiveSchema);
