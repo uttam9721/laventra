@@ -1053,13 +1053,14 @@ export default function HomePage({
                           </button>
                           <button
                             type="button"
+                            disabled={status === 'sent'}
                             onClick={(e) => {
                               e.stopPropagation();
                               if (status === 'mutual') onOpenChat(p.id);
-                              else onSendInterest(p.id);
+                              else if (status !== 'sent') onSendInterest(p.id);
                             }}
                             className={`flex-1 min-w-[110px] py-2.5 rounded-xl ${status !== 'none'
-                              ? 'surface-subtle opacity-80'
+                              ? 'surface-subtle opacity-80 cursor-not-allowed'
                               : 'btn-primary'
                               } text-xs font-semibold flex items-center justify-center gap-1.5`}
                           >
@@ -2280,13 +2281,14 @@ export default function HomePage({
                         </button>
                         <button
                           type="button"
+                          disabled={p.status === 'sent'}
                           onClick={(e) => {
                             e.stopPropagation();
                             if (p.status === 'mutual') onOpenChat(p.id);
-                            else onSendInterest(p.id);
+                            else if (p.status !== 'sent') onSendInterest(p.id);
                           }}
                           className={`flex-1 py-2.5 rounded-xl ${p.status !== 'none'
-                            ? 'surface-subtle opacity-80'
+                            ? 'surface-subtle opacity-80 cursor-not-allowed'
                             : 'btn-primary'
                             } text-xs font-semibold flex items-center justify-center gap-1.5`}
                         >

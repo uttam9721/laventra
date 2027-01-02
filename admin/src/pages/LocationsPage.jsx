@@ -10,6 +10,8 @@ export default function LocationsPage() {
   const [tab, setTab] = useState('locations');
   const [locations, setLocations] = useState([]);
   const [waitlist, setWaitlist] = useState([]);
+  const [locationRestrictionEnabled, setLocationRestrictionEnabled] = useState(true);
+  const [togglingRestriction, setTogglingRestriction] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stateFilter, setStateFilter] = useState('');
   const [cityFilter, setCityFilter] = useState('');
@@ -29,7 +31,7 @@ export default function LocationsPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [locs, wl] = await Promise.all([
+      const [locs, wl, cfg] = await Promise.all([
         adminApi.getLocations({
           ...(stateFilter ? { state: stateFilter } : {}),
           ...(cityFilter ? { city: cityFilter } : {}),
@@ -39,9 +41,13 @@ export default function LocationsPage() {
           ...(stateFilter ? { state: stateFilter } : {}),
           ...(cityFilter ? { city: cityFilter } : {}),
         }),
+        adminApi.getConfig().catch(() => null),
       ]);
       setLocations(locs || []);
       setWaitlist(wl || []);
+      if (cfg?.settings) {
+        setLocationRestrictionEnabled(cfg.settings.locationRestrictionEnabled !== false);
+      }
     } catch (err) {
       showToast(err.message);
     } finally {
@@ -61,11 +67,15 @@ export default function LocationsPage() {
         ...(stateFilter ? { state: stateFilter } : {}),
         ...(cityFilter ? { city: cityFilter } : {}),
       }),
+      adminApi.getConfig().catch(() => null),
     ])
-      .then(([locs, wl]) => {
+      .then(([locs, wl, cfg]) => {
         if (cancelled) return;
         setLocations(locs || []);
         setWaitlist(wl || []);
+        if (cfg?.settings) {
+          setLocationRestrictionEnabled(cfg.settings.locationRestrictionEnabled !== false);
+        }
       })
       .catch((err) => {
         if (!cancelled) showToast(err.message);
@@ -150,6 +160,25 @@ export default function LocationsPage() {
     }
   };
 
+  const handleToggleRestriction = async () => {
+    if (togglingRestriction) return;
+    const nextValue = !locationRestrictionEnabled;
+    setTogglingRestriction(true);
+    try {
+      await adminApi.updateSettings({ locationRestrictionEnabled: nextValue });
+      setLocationRestrictionEnabled(nextValue);
+      showToast(
+        nextValue
+          ? 'Location boundary enabled: only active launch cities & location UI shown.'
+          : 'Location boundary disabled: all profiles visible & location UI hidden.',
+      );
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setTogglingRestriction(false);
+    }
+  };
+
   return (
     <AdminLayout
       title="Launch Locations & Waitlist"
@@ -157,6 +186,33 @@ export default function LocationsPage() {
       onAction={() => setAddModalOpen(true)}
     >
       <div className="space-y-5">
+        {/* Global Location Boundary Toggle */}
+        <div className="bg-white border border-[#eedde4] rounded-[14px] p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <div className="text-[14px] font-bold text-[#2a0f1e]">
+              Location Boundary &amp; Nearby UI
+            </div>
+            <div className="text-[12.5px] text-[#6b5963]">
+              {locationRestrictionEnabled
+                ? 'ON — Users only see matches in active launch cities and Nearby/Location UI is visible.'
+                : 'OFF — No location boundary; all profiles are visible and Nearby/Location UI is hidden.'}
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={togglingRestriction}
+            onClick={handleToggleRestriction}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] font-semibold transition cursor-pointer disabled:opacity-60 ${
+              locationRestrictionEnabled
+                ? 'bg-[#b51e5e] text-white'
+                : 'bg-[#fcf8fa] border border-[#eedde4] text-[#2a0f1e]'
+            }`}
+          >
+            <Power className="w-4 h-4" />
+            <span>{locationRestrictionEnabled ? 'Location Boundary: ON' : 'Location Boundary: OFF'}</span>
+          </button>
+        </div>
+
         {/* Tabs & Filters */}
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#eedde4] rounded-[14px] p-4">
           <div className="flex items-center gap-2">

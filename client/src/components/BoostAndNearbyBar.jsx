@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { boostApi, matchesApi, profilesApi } from '../api';
-import { useBoostStatusQuery } from '../hooks/useLaventraData';
+import { useBoostStatusQuery, useLocationSettingsQuery } from '../hooks/useLaventraData';
 
 const DISTANCE_OPTIONS = [5, 10, 25, 50, 100];
 const BOOST_TOTAL_SECONDS = 30 * 60;
@@ -34,6 +34,8 @@ export default function BoostAndNearbyBar({
     dataUpdatedAt,
     refetch: refetchBoostStatus,
   } = useBoostStatusQuery(true);
+  const { data: locationSettings } = useLocationSettingsQuery();
+  const locationRestrictionEnabled = locationSettings?.locationRestrictionEnabled !== false;
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmBoostOpen, setConfirmBoostOpen] = useState(false);
   const [activatingBoost, setActivatingBoost] = useState(false);
@@ -177,8 +179,9 @@ export default function BoostAndNearbyBar({
 
   return (
     <div className="surface-card rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 border border-black/5 dark:border-white/10 shadow-sm">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div className={`flex flex-col lg:flex-row lg:items-center ${locationRestrictionEnabled ? 'lg:justify-between' : 'lg:justify-end'} gap-3`}>
         {/* Left: Nearby GPS Discovery */}
+        {locationRestrictionEnabled ? (
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
@@ -243,6 +246,7 @@ export default function BoostAndNearbyBar({
             <span>{locationVisible ? 'Location Visible' : 'Location Hidden'}</span>
           </button>
         </div>
+        ) : null}
 
         {/* Right: Profile Boost */}
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-black/5 dark:border-white/10">

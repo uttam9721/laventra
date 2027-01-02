@@ -978,15 +978,16 @@ export function LikedPage({
                       </button>
                       <button
                         type="button"
+                        disabled={p.status === 'sent'}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (p.status === 'mutual' && onOpenChat) onOpenChat(p.id);
-                          else if (onSendInterest) onSendInterest(p.id);
-                          else onOpenDetail(p.id);
+                          else if (p.status !== 'sent' && onSendInterest) onSendInterest(p.id);
+                          else if (p.status !== 'sent') onOpenDetail(p.id);
                         }}
                         className={`flex-1 py-2.5 rounded-xl ${
                           p.status !== 'none'
-                            ? 'surface-subtle opacity-85'
+                            ? 'surface-subtle opacity-85 cursor-not-allowed'
                             : 'btn-primary'
                         } text-xs font-semibold flex items-center justify-center gap-1.5`}
                       >
@@ -1374,7 +1375,12 @@ export function ChatPage({
                           alt={activeProfile.name}
                           className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover object-top"
                         />
-                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                        {activeProfile.online ? (
+                          <span
+                            className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                            title="Online now"
+                          />
+                        ) : null}
                       </div>
                       <div className="min-w-0">
                         <div className="font-bold text-sm sm:text-base truncate flex items-center gap-1.5">
@@ -1392,9 +1398,14 @@ export function ChatPage({
                         >
                           {isPartnerTyping ? (
                             <span className="text-emerald-500 font-semibold">{t('typing')}</span>
+                          ) : activeProfile.online ? (
+                            <>
+                              <span className="text-emerald-600 font-semibold">Online now</span>
+                              {activeProfile.city ? ` · ${activeProfile.city}` : ''}
+                            </>
                           ) : (
                             <>
-                              {activeProfile.profession || t('verifiedMember')} ·{' '}
+                              {activeProfile.lastActive || t('verifiedMember')} ·{' '}
                               {activeProfile.city || 'India'}
                             </>
                           )}

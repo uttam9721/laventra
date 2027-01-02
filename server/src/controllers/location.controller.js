@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
+const AdminConfig = require('../models/AdminConfig.model');
 const LaunchLocation = require('../models/LaunchLocation.model');
 const Profile = require('../models/Profile.model');
 const Waitlist = require('../models/Waitlist.model');
@@ -19,9 +20,11 @@ const waitlistSchema = z.object({
 
 const getAvailableLocations = asyncHandler(async (_req, res) => {
   await ensureLaunchLocationsSeeded();
-  const locations = await LaunchLocation.find({ isActive: true })
-    .sort({ stateName: 1, cityName: 1 })
-    .lean();
+  const [locations, cfg] = await Promise.all([
+    LaunchLocation.find({ isActive: true }).sort({ stateName: 1, cityName: 1 }).lean(),
+    AdminConfig.findOne({ key: 'default' }).select('settings.locationRestrictionEnabled').lean(),
+  ]);
+  const locationRestrictionEnabled = cfg?.settings?.locationRestrictionEnabled !== false;
 
   const statesMap = new Map();
   for (const loc of locations) {
@@ -49,6 +52,7 @@ const getAvailableLocations = asyncHandler(async (_req, res) => {
     success: true,
     data: {
       country: 'India',
+      locationRestrictionEnabled,
       totalStates: statesMap.size,
       totalCities: locations.length,
       states: Array.from(statesMap.values()),
@@ -116,10 +120,25 @@ const getCitiesByState = asyncHandler(async (req, res) => {
 
 const validateLocation = asyncHandler(async (req, res) => {
   const { state, city, country = 'India' } = req.body || {};
+  const cfg = await AdminConfig.findOne({ key: 'default' })
+    .select('settings.locationRestrictionEnabled')
+    .lean();
+  if (cfg?.settings?.locationRestrictionEnabled === false) {
+    return res.status(200).json({
+      success: true,
+      data: {
+        valid: true,
+        locationRestrictionEnabled: false,
+        canonicalState: String(state || '').trim(),
+        canonicalCity: String(city || '').trim(),
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
   const result = await validateAndResolveLaunchLocation(state, city, country);
   res.status(200).json({
     success: true,
-    data: result,
+    data: { ...result, locationRestrictionEnabled: true },
     timestamp: new Date().toISOString(),
   });
 });

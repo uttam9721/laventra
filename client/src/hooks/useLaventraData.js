@@ -8,6 +8,7 @@ import {
   interestsApi,
   boostApi,
   chatsApi,
+  locationsApi,
   subscriptionsApi,
 } from '../api';
 import { apiRequest } from '../api/client';
@@ -101,13 +102,58 @@ export function useProfilesQuery() {
     const onShortlistReceived = () => {
       queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
     };
+    const onPresenceUpdate = ({ profileId, online, lastActive, lastActiveAt } = {}) => {
+      if (!profileId) return;
+      const pid = String(profileId);
+      const patchProfile = (p) =>
+        p && String(p.id) === pid
+          ? {
+              ...p,
+              online: Boolean(online),
+              lastActive: online ? 'Online now' : lastActive || 'Active recently',
+              ...(lastActiveAt ? { lastActiveAt } : {}),
+            }
+          : p;
+
+      queryClient.setQueriesData({ queryKey: ['profiles'] }, (old) => {
+        if (Array.isArray(old)) return old.map(patchProfile);
+        if (old && Array.isArray(old.pages)) {
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              profiles: (page.profiles || []).map(patchProfile),
+            })),
+          };
+        }
+        return old;
+      });
+      queryClient.setQueryData(['profile', pid], (old) => (old ? patchProfile(old) : old));
+      queryClient.setQueryData(['shortlist'], (old) =>
+        Array.isArray(old) ? old.map(patchProfile) : old,
+      );
+      queryClient.setQueryData(['who-liked-me'], (old) =>
+        Array.isArray(old) ? old.map(patchProfile) : old,
+      );
+      queryClient.setQueryData(['conversations'], (old) =>
+        Array.isArray(old)
+          ? old.map((t) =>
+              t?.profile && String(t.profile.id || t.profile._id) === pid
+                ? { ...t, profile: patchProfile(t.profile) }
+                : t,
+            )
+          : old,
+      );
+    };
     socket.on('profile:updated', onProfileUpdated);
     socket.on('profile:added', onProfileUpdated);
     socket.on('shortlist:received', onShortlistReceived);
+    socket.on('presence:update', onPresenceUpdate);
     return () => {
       socket.off('profile:updated', onProfileUpdated);
       socket.off('profile:added', onProfileUpdated);
       socket.off('shortlist:received', onShortlistReceived);
+      socket.off('presence:update', onPresenceUpdate);
     };
   }, [isAuthenticated, queryClient]);
 
@@ -141,13 +187,58 @@ export function useInfiniteProfilesQuery(limit = 20) {
     const onShortlistReceived = () => {
       queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
     };
+    const onPresenceUpdate = ({ profileId, online, lastActive, lastActiveAt } = {}) => {
+      if (!profileId) return;
+      const pid = String(profileId);
+      const patchProfile = (p) =>
+        p && String(p.id) === pid
+          ? {
+              ...p,
+              online: Boolean(online),
+              lastActive: online ? 'Online now' : lastActive || 'Active recently',
+              ...(lastActiveAt ? { lastActiveAt } : {}),
+            }
+          : p;
+
+      queryClient.setQueriesData({ queryKey: ['profiles'] }, (old) => {
+        if (Array.isArray(old)) return old.map(patchProfile);
+        if (old && Array.isArray(old.pages)) {
+          return {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              profiles: (page.profiles || []).map(patchProfile),
+            })),
+          };
+        }
+        return old;
+      });
+      queryClient.setQueryData(['profile', pid], (old) => (old ? patchProfile(old) : old));
+      queryClient.setQueryData(['shortlist'], (old) =>
+        Array.isArray(old) ? old.map(patchProfile) : old,
+      );
+      queryClient.setQueryData(['who-liked-me'], (old) =>
+        Array.isArray(old) ? old.map(patchProfile) : old,
+      );
+      queryClient.setQueryData(['conversations'], (old) =>
+        Array.isArray(old)
+          ? old.map((t) =>
+              t?.profile && String(t.profile.id || t.profile._id) === pid
+                ? { ...t, profile: patchProfile(t.profile) }
+                : t,
+            )
+          : old,
+      );
+    };
     socket.on('profile:updated', onProfileUpdated);
     socket.on('profile:added', onProfileUpdated);
     socket.on('shortlist:received', onShortlistReceived);
+    socket.on('presence:update', onPresenceUpdate);
     return () => {
       socket.off('profile:updated', onProfileUpdated);
       socket.off('profile:added', onProfileUpdated);
       socket.off('shortlist:received', onShortlistReceived);
+      socket.off('presence:update', onPresenceUpdate);
     };
   }, [isAuthenticated, queryClient]);
 
@@ -430,6 +521,20 @@ export function useBoostStatusQuery(enabled = true) {
   });
 }
 
+export function useLocationSettingsQuery() {
+  return useQuery({
+    queryKey: ['locationSettings'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await locationsApi.getAvailable();
+      return {
+        locationRestrictionEnabled: res?.data?.locationRestrictionEnabled !== false,
+        states: res?.data?.states || [],
+      };
+    },
+  });
+}
+
 export function useRegistrationStepsQuery() {
   return useQuery({
     queryKey: ['registrationSteps'],
@@ -622,28 +727,45 @@ export function useSendInterestMutation(onSuccessToast) {
     mutationFn: (id) => interestsApi.send(id),
     onMutate: async (rawId) => {
       const targetId = String(rawId);
-      await queryClient.cancelQueries({ queryKey: ['profiles'] });
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['profiles'] }),
+        queryClient.cancelQueries({ queryKey: ['shortlist'] }),
+        queryClient.cancelQueries({ queryKey: ['who-liked-me'] }),
+        queryClient.cancelQueries({ queryKey: ['profile', targetId] }),
+      ]);
       const previousProfiles = queryClient.getQueriesData({ queryKey: ['profiles'] });
+      const previousShortlist = queryClient.getQueryData(['shortlist']);
+      const previousWhoLiked = queryClient.getQueryData(['who-liked-me']);
+      const previousDetail = queryClient.getQueryData(['profile', targetId]);
+
+      const markSent = (p) =>
+        p && String(p.id) === targetId ? { ...p, status: 'sent', interestStatus: 'sent' } : p;
+
       queryClient.setQueriesData({ queryKey: ['profiles'] }, (old) => {
         if (Array.isArray(old)) {
-          return old.map((p) =>
-            String(p.id) === targetId ? { ...p, status: 'sent', interestStatus: 'sent' } : p,
-          );
+          return old.map(markSent);
         }
         if (old && Array.isArray(old.pages)) {
           return {
             ...old,
             pages: old.pages.map((page) => ({
               ...page,
-              profiles: (page.profiles || []).map((p) =>
-                String(p.id) === targetId ? { ...p, status: 'sent', interestStatus: 'sent' } : p,
-              ),
+              profiles: (page.profiles || []).map(markSent),
             })),
           };
         }
         return old;
       });
-      return { previousProfiles };
+      queryClient.setQueryData(['shortlist'], (old) =>
+        Array.isArray(old) ? old.map(markSent) : old,
+      );
+      queryClient.setQueryData(['who-liked-me'], (old) =>
+        Array.isArray(old) ? old.map(markSent) : old,
+      );
+      queryClient.setQueryData(['profile', targetId], (old) =>
+        old ? { ...old, status: 'sent', interestStatus: 'sent' } : old,
+      );
+      return { previousProfiles, previousShortlist, previousWhoLiked, previousDetail, targetId };
     },
     onError: (_err, _id, context) => {
       if (context?.previousProfiles) {
@@ -651,9 +773,21 @@ export function useSendInterestMutation(onSuccessToast) {
           queryClient.setQueryData(key, data);
         });
       }
+      if (context?.previousShortlist !== undefined) {
+        queryClient.setQueryData(['shortlist'], context.previousShortlist);
+      }
+      if (context?.previousWhoLiked !== undefined) {
+        queryClient.setQueryData(['who-liked-me'], context.previousWhoLiked);
+      }
+      if (context?.previousDetail !== undefined) {
+        queryClient.setQueryData(['profile', context.targetId], context.previousDetail);
+      }
     },
-    onSuccess: (data) => {
+    onSuccess: (data, rawId) => {
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['shortlist'] });
+      queryClient.invalidateQueries({ queryKey: ['who-liked-me'] });
+      queryClient.invalidateQueries({ queryKey: ['profile', String(rawId)] });
       queryClient.invalidateQueries({ queryKey: ['interests'] });
       if (onSuccessToast) {
         onSuccessToast(data?.message || 'Interest sent!', 'send');

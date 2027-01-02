@@ -671,6 +671,7 @@ export function RegisterPage({
   const [completedSummary, setCompletedSummary] = useState(null);
   const [locating, setLocating] = useState(false);
   const [launchStates, setLaunchStates] = useState([]);
+  const [locationRestrictionEnabled, setLocationRestrictionEnabled] = useState(true);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [waitlistForm, setWaitlistForm] = useState({
     fullName: '',
@@ -691,6 +692,7 @@ export function RegisterPage({
       .then((res) => {
         if (!active) return;
         setLaunchStates(res?.data?.states || []);
+        setLocationRestrictionEnabled(res?.data?.locationRestrictionEnabled !== false);
       })
       .catch(() => {});
     return () => {
@@ -1677,7 +1679,7 @@ export function RegisterPage({
 
             {/* FIELDS (INCLUDING LOCATION WITH LAUNCH STATES & WAITLIST) */}
             {s.type === 'fields' ? (
-              s.id === 'location' ? (
+              s.id === 'location' && locationRestrictionEnabled ? (
                 <div className="space-y-3.5">
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div>

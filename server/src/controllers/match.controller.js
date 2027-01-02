@@ -1,4 +1,5 @@
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
+const AdminConfig = require('../models/AdminConfig.model');
 const LaunchLocation = require('../models/LaunchLocation.model');
 const Profile = require('../models/Profile.model');
 const Interest = require('../models/Interest.model');
@@ -25,7 +26,7 @@ const {
 
 const getDiscoverFeed = asyncHandler(async (req, res) => {
   await ensureLaunchLocationsSeeded();
-  const [userProfile, excluded, shortlistedRows, sentInterestRows, hiddenUsers, allLaunchLocations] = await Promise.all([
+  const [userProfile, excluded, shortlistedRows, sentInterestRows, hiddenUsers, allLaunchLocations, cfg] = await Promise.all([
     Profile.findOne({ userId: req.user._id }).select('gender city state').lean(),
     SkipBlock.find({
       userId: req.user._id,
@@ -35,7 +36,9 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
     Interest.find({ userId: req.user._id, direction: 'sent' }).select('profileId').lean(),
     User.find({ $or: [{ 'privacy.profileVisible': false }, { isSuspended: true }] }).select('_id').lean(),
     LaunchLocation.find().select('cityName cityAliases isActive').lean(),
+    AdminConfig.findOne({ key: 'default' }).select('settings.locationRestrictionEnabled').lean(),
   ]);
+  const locationRestrictionEnabled = cfg?.settings?.locationRestrictionEnabled !== false;
 
   const excludedIdSet = new Set([
     ...excluded.map((e) => String(e.profileId)),
@@ -69,11 +72,11 @@ const getDiscoverFeed = asyncHandler(async (req, res) => {
     'privacySettings.profileVisibility': { $ne: 'Private' },
   };
 
-  if (inactiveCityNames.length > 0) {
+  if (locationRestrictionEnabled && inactiveCityNames.length > 0) {
     discoverFilter.city = { $nin: inactiveCityNames };
   }
 
-  if (req.query.crossCity !== 'true' && userProfile?.city) {
+  if (locationRestrictionEnabled && req.query.crossCity !== 'true' && userProfile?.city) {
     const userCityLower = String(userProfile.city).trim().toLowerCase();
     const matchedLoc = allLaunchLocations.find(
       (loc) =>
@@ -273,12 +276,36 @@ const getShortlist = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 });
 
   const validDocs = rows.filter((r) => r.profileId && !r.profileId.isDemoSeed).map((r) => r.profileId);
-  const privacyCtx = await loadPrivacyContext(validDocs, req.user);
-  const items = validDocs.map((doc) => ({
-    ...serializeCandidate(doc, userProfile, getCandidateSerializationOptions(doc, privacyCtx)),
-    liked: true,
-    isShortlisted: true,
-  }));
+  const profileIds = validDocs.map((d) => d._id);
+  const [privacyCtx, interestRows] = await Promise.all([
+    loadPrivacyContext(validDocs, req.user),
+    profileIds.length
+      ? Interest.find({ userId: req.user._id, profileId: { $in: profileIds } })
+          .select('profileId direction status')
+          .lean()
+      : [],
+  ]);
+
+  const statusByProfileId = new Map();
+  for (const ir of interestRows) {
+    const pid = String(ir.profileId);
+    if (ir.status === 'accepted') {
+      statusByProfileId.set(pid, 'mutual');
+    } else if (ir.direction === 'sent' && ir.status === 'pending' && !statusByProfileId.has(pid)) {
+      statusByProfileId.set(pid, 'sent');
+    }
+  }
+
+  const items = validDocs.map((doc) => {
+    const interestStatus = statusByProfileId.get(String(doc._id)) || 'none';
+    return {
+      ...serializeCandidate(doc, userProfile, getCandidateSerializationOptions(doc, privacyCtx)),
+      liked: true,
+      isShortlisted: true,
+      status: interestStatus,
+      interestStatus,
+    };
+  });
 
   res.status(200).json({
     success: true,

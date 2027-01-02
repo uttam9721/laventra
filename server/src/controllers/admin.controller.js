@@ -1080,10 +1080,18 @@ const inviteAdminRole = asyncHandler(async (req, res) => {
 
 const updateSettingsConfig = asyncHandler(async (req, res) => {
   const cfg = await getOrCreateConfig();
-  const { requireIdForChat, hidePhonesUntilMutual, auditAdminActions } = req.body || {};
+  const {
+    requireIdForChat,
+    hidePhonesUntilMutual,
+    auditAdminActions,
+    locationRestrictionEnabled,
+  } = req.body || {};
   if (typeof requireIdForChat === 'boolean') cfg.settings.requireIdForChat = requireIdForChat;
   if (typeof hidePhonesUntilMutual === 'boolean') cfg.settings.hidePhonesUntilMutual = hidePhonesUntilMutual;
   if (typeof auditAdminActions === 'boolean') cfg.settings.auditAdminActions = auditAdminActions;
+  if (typeof locationRestrictionEnabled === 'boolean') {
+    cfg.settings.locationRestrictionEnabled = locationRestrictionEnabled;
+  }
   await cfg.save();
 
   res.status(200).json({

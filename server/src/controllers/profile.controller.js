@@ -63,22 +63,36 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
   );
 
   if (isUpdatingLocation) {
+    const AdminConfig = require('../models/AdminConfig.model');
+    const cfg = await AdminConfig.findOne({ key: 'default' })
+      .select('settings.locationRestrictionEnabled')
+      .lean();
+    const locationRestrictionEnabled = cfg?.settings?.locationRestrictionEnabled !== false;
     const targetCity = patch.city || existingProfile?.city || '';
     const targetState = patch.state || existingProfile?.state || '';
-    const locCheck = await validateAndResolveLaunchLocation(
-      targetState,
-      targetCity,
-      patch.country || 'India',
-    );
-    if (!locCheck.valid) {
-      throw new ApiError(400, 'UNSUPPORTED_LOCATION', locCheck.reason, 'city', {
-        city: targetCity,
-        state: targetState,
-      });
+    if (locationRestrictionEnabled) {
+      const locCheck = await validateAndResolveLaunchLocation(
+        targetState,
+        targetCity,
+        patch.country || 'India',
+      );
+      if (!locCheck.valid) {
+        throw new ApiError(400, 'UNSUPPORTED_LOCATION', locCheck.reason, 'city', {
+          city: targetCity,
+          state: targetState,
+        });
+      }
+      patch.city = locCheck.canonicalCity;
+      patch.state = locCheck.canonicalState;
+      patch.location = { type: 'Point', coordinates: locCheck.coordinates };
+    } else {
+      if (targetCity) patch.city = String(targetCity).trim();
+      if (targetState) patch.state = String(targetState).trim();
+      const coords = resolveCityCoordinates(patch.city);
+      if (coords) {
+        patch.location = { type: 'Point', coordinates: coords };
+      }
     }
-    patch.city = locCheck.canonicalCity;
-    patch.state = locCheck.canonicalState;
-    patch.location = { type: 'Point', coordinates: locCheck.coordinates };
   } else if (patch.city) {
     const coords = resolveCityCoordinates(patch.city);
     if (coords) {

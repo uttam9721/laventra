@@ -7,6 +7,21 @@ function heightToInches(height) {
   return Number(m[1]) * 12 + Number(m[2]);
 }
 
+function formatRelativeActive(lastActiveAt, fallback) {
+  if (!lastActiveAt) return fallback || 'Active recently';
+  const ts = new Date(lastActiveAt).getTime();
+  if (Number.isNaN(ts)) return fallback || 'Active recently';
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return 'Active just now';
+  if (diffMin < 60) return `Active ${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `Active ${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  if (diffDays === 1) return 'Active yesterday';
+  if (diffDays < 7) return `Active ${diffDays}d ago`;
+  return fallback || 'Active recently';
+}
+
 function calculateAgeFromDob(dob) {
   if (!dob) return 25;
   let iso = dob;
@@ -213,7 +228,9 @@ function serializeCandidate(doc, userProfile, options = {}) {
     partnerSummary: doc.partnerSummary || '',
     verified: doc.verificationStatus === 'verified',
     online: Boolean(doc.online),
-    lastActive: doc.lastActive || 'Active recently',
+    lastActive: doc.online
+      ? 'Online now'
+      : formatRelativeActive(doc.lastActiveAt, doc.lastActive),
     isBoosted,
     photos: photosLocked ? [] : doc.photos || [],
     photosLocked,

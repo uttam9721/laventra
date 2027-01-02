@@ -81,6 +81,7 @@ const adminConfigSchema = new mongoose.Schema(
       requireIdForChat: { type: Boolean, default: true },
       hidePhonesUntilMutual: { type: Boolean, default: true },
       auditAdminActions: { type: Boolean, default: true },
+      locationRestrictionEnabled: { type: Boolean, default: true },
     },
   },
   { timestamps: true },
