@@ -2343,7 +2343,7 @@ export default function HomePage({
                 className={`px-4 py-2 rounded-xl text-xs font-bold ${billing === 'weekly' ? 'btn-primary' : ''
                   }`}
               >
-                Weekly
+                {t('billingWeekly')}
               </button>
               <button
                 type="button"
@@ -2351,7 +2351,7 @@ export default function HomePage({
                 className={`px-4 py-2 rounded-xl text-xs font-bold ${billing === 'monthly' ? 'btn-primary' : ''
                   }`}
               >
-                Monthly
+                {t('billingMonthly')}
               </button>
               <button
                 type="button"
@@ -2359,7 +2359,7 @@ export default function HomePage({
                 className={`px-4 py-2 rounded-xl text-xs font-bold ${billing === 'annual' ? 'btn-primary' : ''
                   }`}
               >
-                Annual (Save 20%)
+                {t('billingAnnual')}
               </button>
             </div>
           </div>
@@ -2447,7 +2447,7 @@ export default function HomePage({
                           className="text-[10px]"
                           style={{ color: 'var(--text-muted)' }}
                         >
-                          {price === 0 ? 'Forever' : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
+                          {price === 0 ? t('forever') : billing === 'weekly' ? '/wk' : billing === 'annual' ? `/mo · ₹${price * 12}/yr` : '/mo'}
                         </div>
                       </div>
                     </div>
@@ -2484,7 +2484,7 @@ export default function HomePage({
               onClick={() => setShowCompare((s) => !s)}
               className="px-5 py-2.5 rounded-xl btn-secondary text-xs font-semibold inline-flex items-center gap-2"
             >
-              <span>Compare All Plan Features</span>
+              <span>{t('comparePlanFeatures')}</span>
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${showCompare ? 'rotate-180' : ''
                   }`}

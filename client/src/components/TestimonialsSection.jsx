@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, MessageSquarePlus, Pencil, RefreshCw, Star, Trash2, X } from 'lucide-react';
 import { testimonialsApi } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 function initialsOf(name) {
   return (
@@ -405,6 +406,7 @@ export function SubmitTestimonialModal({ open, onClose, defaultName = '', onChan
 
 export default function TestimonialsSection({ title }) {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -462,7 +464,7 @@ export default function TestimonialsSection({ title }) {
               {title}
             </h2>
             <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>
-              Real stories and verified reviews shared by our community.
+              {t('storiesSubtitle')}
             </p>
           </div>
           <button
@@ -473,12 +475,12 @@ export default function TestimonialsSection({ title }) {
             {myTestimonial ? (
               <>
                 <Pencil className="w-4 h-4" />
-                <span>Edit Your Review</span>
+                <span>{t('editYourReview')}</span>
               </>
             ) : (
               <>
                 <MessageSquarePlus className="w-4 h-4" />
-                <span>Share Your Review</span>
+                <span>{t('shareYourReview')}</span>
               </>
             )}
           </button>

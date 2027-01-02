@@ -10,6 +10,7 @@ const Notification = require('../models/Notification.model');
 const Payment = require('../models/Payment.model');
 const SkipBlock = require('../models/SkipBlock.model');
 const AdminConfig = require('../models/AdminConfig.model');
+const DeletedAccountArchive = require('../models/DeletedAccountArchive.model');
 const { MEMBERSHIP_PLANS } = require('./subscriptionNotification.controller');
 const {
   setupAdmin2FA,
@@ -1101,6 +1102,85 @@ const updateSettingsConfig = asyncHandler(async (req, res) => {
   });
 });
 
+const listDeletedUsers = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 7));
+  const search = String(req.query.search || '').trim();
+
+  const query = {};
+  if (search) {
+    const rx = new RegExp(escapeRegex(search), 'i');
+    query.$or = [
+      { name: rx },
+      { email: rx },
+      { phone: rx },
+      { city: rx },
+      { community: rx },
+    ];
+  }
+
+  const [total, docs] = await Promise.all([
+    DeletedAccountArchive.countDocuments(query),
+    DeletedAccountArchive.find(query)
+      .select('originalUserId originalProfileId name email phone subscriptionTier gender age city community verificationStatus deletedBy reason deletedAt')
+      .sort({ deletedAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      users: docs.map((d) => ({
+        id: String(d._id),
+        shortId: `DEL-${String(d.originalProfileId || d.originalUserId).slice(-5).toUpperCase()}`,
+        originalUserId: String(d.originalUserId),
+        originalProfileId: d.originalProfileId ? String(d.originalProfileId) : null,
+        name: d.name || 'Member',
+        age: d.age || '—',
+        gender: d.gender === 'Female' ? 'F' : d.gender === 'Male' ? 'M' : '—',
+        city: d.city || 'India',
+        community: d.community || '—',
+        plan: formatPlanLabel(d.subscriptionTier),
+        status: 'Deleted',
+        phone: d.phone || '',
+        email: d.email || '',
+        deletedBy: d.deletedBy || 'self',
+        reason: d.reason || '',
+        deletedAt: d.deletedAt,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        hasMore: page * limit < total,
+      },
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const getDeletedUserById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'BAD_REQUEST', 'Invalid deleted user archive id');
+  }
+  const archive = await DeletedAccountArchive.findById(id).lean();
+  if (!archive) {
+    throw new ApiError(404, 'NOT_FOUND', 'Deleted user archive not found');
+  }
+  res.status(200).json({
+    success: true,
+    data: {
+      ...archive,
+      id: String(archive._id),
+    },
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = {
   adminLogin,
   adminVerify2FA,
@@ -1110,6 +1190,8 @@ module.exports = {
   disableAdmin2FAHandler,
   getDashboard,
   listUsers,
+  listDeletedUsers,
+  getDeletedUserById,
   createUser,
   getUserById,
   updateUserById,

@@ -93,6 +93,8 @@ export const adminApi = {
   getDashboard: () => http.get('/admin/dashboard'),
 
   getUsers: (params, options) => http.get('/admin/users', params, options),
+  getDeletedUsers: (params, options) => http.get('/admin/deleted-users', params, options),
+  getDeletedUser: (id) => http.get(`/admin/deleted-users/${id}`),
   createUser: (payload) => http.post('/admin/users', payload),
   getUser: (id) => http.get(`/admin/users/${id}`),
   updateUser: (id, payload) => http.patch(`/admin/users/${id}`, payload),

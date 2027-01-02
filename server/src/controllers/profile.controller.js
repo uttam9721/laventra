@@ -1,6 +1,7 @@
 const { asyncHandler, ApiError } = require('../middlewares/error.middleware');
 const { RELATIONSHIP_GOAL_OPTIONS } = require('../constants/enums');
 const { ChatThread, Message } = require('../models/Chat.model');
+const DeletedAccountArchive = require('../models/DeletedAccountArchive.model');
 const Interest = require('../models/Interest.model');
 const Notification = require('../models/Notification.model');
 const Profile = require('../models/Profile.model');
@@ -233,8 +234,46 @@ const updateSettings = asyncHandler(async (req, res) => {
 
 const deleteMyAccount = asyncHandler(async (req, res) => {
   const userId = req.user._id;
-  const profile = await Profile.findOne({ userId }).select('_id');
-  const profileId = profile?._id;
+  const [userDoc, profileDoc] = await Promise.all([
+    User.findById(userId).lean(),
+    Profile.findOne({ userId }).lean(),
+  ]);
+  const profileId = profileDoc?._id || null;
+
+  // Archive full user & profile details for Admin audit before deleting active records
+  // Note: Testimonial, Report, and OtpSession records are intentionally preserved.
+  if (userDoc || profileDoc) {
+    const safeUserSnapshot = userDoc ? { ...userDoc } : {};
+    delete safeUserSnapshot.password;
+    delete safeUserSnapshot.passwordHash;
+    delete safeUserSnapshot.refreshTokenHash;
+    delete safeUserSnapshot.resetPasswordOtpHash;
+    delete safeUserSnapshot.twoFactorSecret;
+    delete safeUserSnapshot.twoFactorTempSecret;
+    delete safeUserSnapshot.twoFactorRecoveryCodes;
+
+    await DeletedAccountArchive.create({
+      originalUserId: userId,
+      originalProfileId: profileId,
+      name: profileDoc?.fullName || userDoc?.name || 'Member',
+      email: profileDoc?.email || userDoc?.email || '',
+      phone: profileDoc?.phone || userDoc?.phone || '',
+      dialCode: userDoc?.dialCode || '+91',
+      subscriptionTier: userDoc?.subscriptionTier || 'free',
+      gender: profileDoc?.gender || '',
+      age: profileDoc?.age ?? null,
+      city: profileDoc?.city || '',
+      state: profileDoc?.state || '',
+      community: profileDoc?.religion || profileDoc?.community || '',
+      verificationStatus: profileDoc?.verificationStatus || 'unverified',
+      userSnapshot: safeUserSnapshot,
+      profileSnapshot: profileDoc || null,
+      deletedBy: 'self',
+      reason: String(req.body?.reason || '').trim(),
+      deletedAt: new Date(),
+    });
+  }
+
   const threads = await ChatThread.find({
     $or: [{ userId }, ...(profileId ? [{ profileId }] : [])],
   }).select('_id');

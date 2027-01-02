@@ -37,6 +37,8 @@ router.post('/2fa/disable', admin2faLimiter, adminController.disableAdmin2FAHand
 
 router.get('/dashboard', adminController.getDashboard);
 router.get('/users', adminController.listUsers);
+router.get('/deleted-users', adminController.listDeletedUsers);
+router.get('/deleted-users/:id', adminController.getDeletedUserById);
 router.post('/users', adminController.createUser);
 router.get('/users/:id', adminController.getUserById);
 router.patch('/users/:id', adminController.updateUserById);

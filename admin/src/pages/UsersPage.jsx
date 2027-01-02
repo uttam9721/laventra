@@ -6,7 +6,7 @@ import PageLoader from '../components/PageLoader';
 import { adminApi } from '../api/adminApi';
 import { useAdmin } from '../context/AdminContext';
 
-const FILTERS = ['All', 'Today', 'Verified', 'Premium', 'Suspended', 'Incomplete'];
+const FILTERS = ['All', 'Today', 'Verified', 'Premium', 'Suspended', 'Incomplete', 'Deleted'];
 
 export default function UsersPage() {
   const { searchQuery, showToast } = useAdmin();
@@ -23,6 +23,8 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
   const [showAdd, setShowAdd] = useState(false);
+  const [deletedDetail, setDeletedDetail] = useState(null);
+  const [loadingDeletedDetail, setLoadingDeletedDetail] = useState(false);
   const [form, setForm] = useState({
     name: '',
     age: '26',
@@ -36,11 +38,17 @@ export default function UsersPage() {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    adminApi
-      .getUsers(
-        { page, limit: pageSize, filter, search: searchQuery.trim() },
-        { signal: controller.signal },
-      )
+    const request =
+      filter === 'Deleted'
+        ? adminApi.getDeletedUsers(
+            { page, limit: pageSize, search: searchQuery.trim() },
+            { signal: controller.signal },
+          )
+        : adminApi.getUsers(
+            { page, limit: pageSize, filter, search: searchQuery.trim() },
+            { signal: controller.signal },
+          );
+    request
       .then((res) => {
         if (!active) return;
         setRows(res?.users || []);
@@ -58,6 +66,22 @@ export default function UsersPage() {
       controller.abort();
     };
   }, [page, pageSize, filter, searchQuery, reloadTick, showToast]);
+
+  const handleOpenRow = async (u) => {
+    if (filter !== 'Deleted') {
+      navigate(`/users/${u.id}`);
+      return;
+    }
+    setLoadingDeletedDetail(true);
+    try {
+      const detail = await adminApi.getDeletedUser(u.id);
+      setDeletedDetail(detail);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setLoadingDeletedDetail(false);
+    }
+  };
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -137,7 +161,7 @@ export default function UsersPage() {
                 rows.map((u) => (
                   <tr
                     key={u.id}
-                    onClick={() => navigate(`/users/${u.id}`)}
+                    onClick={() => handleOpenRow(u)}
                     className="hover:bg-[#fcf8fa] cursor-pointer transition"
                   >
                     <td className="py-4 px-5 font-medium text-[#2a0f1e]">{u.name}</td>
@@ -237,6 +261,97 @@ export default function UsersPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* Deleted User Full Archive Modal */}
+      {(loadingDeletedDetail || deletedDetail) && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] w-full max-w-2xl max-h-[88vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#eedde4] pb-3">
+              <div>
+                <h2 className="text-[18px] font-bold text-[#2a0f1e]">
+                  {loadingDeletedDetail ? 'Loading deleted profile...' : `${deletedDetail.name || 'Member'} (Deleted Archive)`}
+                </h2>
+                {deletedDetail?.deletedAt && (
+                  <p className="text-[12px] text-[#6b5963] mt-0.5">
+                    Deleted on {new Date(deletedDetail.deletedAt).toLocaleString()} · By {deletedDetail.deletedBy || 'self'}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeletedDetail(null)}
+                className="h-8 px-3 rounded-[8px] border border-[#eedde4] text-[12px] font-medium"
+              >
+                Close
+              </button>
+            </div>
+
+            {deletedDetail && (
+              <div className="space-y-4 text-[13px] text-[#2a0f1e]">
+                {Array.isArray(deletedDetail.profileSnapshot?.photos) &&
+                  deletedDetail.profileSnapshot.photos.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {deletedDetail.profileSnapshot.photos.map((src, idx) => (
+                        <img
+                          key={idx}
+                          src={src}
+                          alt={`Archived ${idx + 1}`}
+                          className="w-20 h-20 rounded-[10px] object-cover border border-[#eedde4]"
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#fcf8fa] border border-[#eedde4] rounded-[12px] p-3.5">
+                  <div><span className="text-[#6b5963] block text-[11px]">Email</span>{deletedDetail.email || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Phone</span>{deletedDetail.phone || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Gender / Age</span>{deletedDetail.gender || '—'} · {deletedDetail.age || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">City / State</span>{deletedDetail.city || '—'}, {deletedDetail.state || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Community</span>{deletedDetail.community || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Plan</span>{deletedDetail.subscriptionTier || 'free'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Education</span>{deletedDetail.profileSnapshot?.education || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Profession</span>{deletedDetail.profileSnapshot?.profession || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Income</span>{deletedDetail.profileSnapshot?.annualIncome || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Marital Status</span>{deletedDetail.profileSnapshot?.maritalStatus || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Goal</span>{deletedDetail.profileSnapshot?.relationshipGoal || '—'}</div>
+                  <div><span className="text-[#6b5963] block text-[11px]">Verification</span>{deletedDetail.verificationStatus || 'unverified'}</div>
+                </div>
+
+                {deletedDetail.profileSnapshot?.aboutMe && (
+                  <div className="bg-[#fcf8fa] border border-[#eedde4] rounded-[12px] p-3.5">
+                    <span className="text-[#6b5963] block text-[11px] mb-1">Bio</span>
+                    <p>{deletedDetail.profileSnapshot.aboutMe}</p>
+                  </div>
+                )}
+
+                {deletedDetail.reason && (
+                  <div className="bg-rose-50 border border-rose-200 rounded-[12px] p-3.5 text-rose-800">
+                    <span className="block text-[11px] font-semibold mb-0.5">Deletion Reason</span>
+                    <p>{deletedDetail.reason}</p>
+                  </div>
+                )}
+
+                <details className="border border-[#eedde4] rounded-[12px] p-3">
+                  <summary className="cursor-pointer font-semibold text-[12px] text-[#6b5963]">
+                    Full Archived Snapshot (JSON)
+                  </summary>
+                  <pre className="mt-2 text-[11px] overflow-x-auto bg-[#fcf8fa] p-2.5 rounded-[8px]">
+                    {JSON.stringify(
+                      {
+                        originalUserId: deletedDetail.originalUserId,
+                        originalProfileId: deletedDetail.originalProfileId,
+                        userSnapshot: deletedDetail.userSnapshot,
+                        profileSnapshot: deletedDetail.profileSnapshot,
+                      },
+                      null,
+                      2,
+                    )}
+                  </pre>
+                </details>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </AdminLayout>
